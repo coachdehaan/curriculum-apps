@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teacher Studio · Mr. Vox Academy</title>
+<link rel="stylesheet" href="./studio.css"><script type="module" src="./studio.js"></script>
+<header><a href="../">Mr. Vox Academy</a><span>This browser · Device-local drafts</span></header>
+<main><h1>Teacher Studio</h1><p class="storage-note"><strong>Device-local workspace · no sign-in.</strong> Drafts and clips stay in this browser’s storage; there is no upload, account, cloud backup or teacher authorization. This public site shares an origin with Curriculum Apps. Use dummy clips only until private hosting and access are verified.</p><section><h2>Record a lesson</h2>
+<label>Camera <select id="camera"><option value="">Default camera</option></select></label>
+<label>Microphone <select id="mic"><option value="">Default microphone</option></select></label>
+<video id="preview" autoplay muted playsinline></video><label>Mic level <meter id="level" min="0" max="1" value="0"></meter></label>
+<label>Or import a dummy clip (WebM or MP4, up to 32 MiB) <input id="import-clip" type="file" accept="video/webm,video/mp4"></label><button id="start">Preview</button><button id="record" disabled>Record</button><button id="stop" disabled>Stop</button>
+<video id="replay" controls playsinline hidden></video><button id="keep" disabled>Keep clip</button><button id="discard" disabled>Discard clip</button>
+<p id="status" role="status">Select Preview to check your camera and microphone.</p></section>
+<section><h2>Lesson draft</h2><label>Title <input id="title" maxlength="120"></label>
+<p>The interactive exercise below uses H₂ + O₂ → H₂O. Keep your question about that equation.</p><label>Balancing question <textarea id="question" maxlength="1000">Which coefficients balance H₂ + O₂ → H₂O?</textarea></label>
+<button id="save" disabled>Save new draft</button></section>
+<section><h2>Saved drafts</h2><select aria-label="Saved drafts" id="drafts"></select> <button id="open" disabled>Open draft</button>
+<article id="exercise" hidden><h3></h3><video controls playsinline></video><p></p><a id="download-clip" download="academy-lesson.webm">Download clip backup</a>
+<label>H₂ <input type="number" min="1"></label><label>O₂ <input type="number" min="1"></label><label>H₂O <input type="number" min="1"></label><button id="check">Check coefficients</button><output id="feedback"></output></article></section></main></html>

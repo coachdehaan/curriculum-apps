@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CHEM-01 · Mr. Vox Academy</title>
+  <meta name="description" content="Mr. Vox Academy: chemistry lesson notes, browser practice and device-local lesson drafts.">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+
+
+</head>
+<body class="teacher-first">
+  <header class="sidebar academy-header">
+    <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">V<span>•</span></span><span>Mr. Vox<small>ACADEMY</small></span></a>
+    <p class="nav-caption">YOUR CLASSROOM</p>
+    <nav aria-label="Academy"><a class="nav-item" href="./studio/">Teacher Studio</a>
+      <button type="button" class="nav-item active" data-tab="lesson"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M16 5v14M6 9h7M6 13h5"/></svg>Lesson</button>
+      <button type="button" class="nav-item" data-tab="worksheet"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 11l2 2 4-4M9 17h6"/></svg>Assignments</button>
+      <button type="button" class="nav-item" data-tab="activity"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6M10 3v7L4.5 19a1.3 1.3 0 0 0 1.1 2h12.8a1.3 1.3 0 0 0 1.1-2L14 10V3M8 15h8"/></svg>Labs</button>
+      <button type="button" class="nav-item" data-tab="research"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M8 10.5h5M10.5 8v5"/></svg>Research</button>
+      <button type="button" class="nav-item" data-tab="readings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v14c-4-1-7 0-9 2-2-2-5-3-9-2V4Z"/></svg>Readings</button>
+    </nav>
+    <p id="session-nav-help" class="nav-help">Open your lesson to use these tabs.</p>
+    <details class="secondary-tools">
+      <summary>Learning tools <span aria-hidden="true">⌄</span></summary>
+      <div class="learning-tools-menu">
+        <button type="button" class="nav-item" data-tab="assessment">Assessment</button>
+        <button type="button" class="nav-item" data-tab="history">Learning history</button>
+        <button type="button" class="nav-item" data-tab="notes">Personal notes</button>
+      </div>
+    </details>
+  </header>
+  <div class="shell">
+    <div class="topbar" role="region" aria-label="Classroom status">
+      <div class="breadcrumb"><span class="private-classroom">Browser workspace</span><span>/</span> Chemistry <span>/</span> <b>CHEM-01</b></div>
+      <div class="top-actions">
+        <span id="connection" class="pill">Connecting…</span>
+        <label class="sr-only" for="learner">Fictional learner</label>
+        <span class="learner-field"><select id="learner"><option value="student_alpha">Mock Alpha</option><option value="student_beta">Mock Beta</option></select></span>
+        <button type="button" id="reconnect" class="icon-button" aria-label="Reconnect and reload saved progress">↻</button>
+      </div>
+    </div>
+    <main aria-label="Chemistry classroom"><aside class="pages-status" role="note"><strong>Independent browser edition</strong> · CHEM-01 curriculum draft and device-local practice. No sign-in or cloud storage. Fictional examples only; keep student information and private recordings out of this shared-origin site.</aside>
+      <div class="page-title">
+        <div>
+          <p class="eyebrow">CHEMISTRY · LESSON 01 <span class="draft">CURRICULUM DRAFT</span></p>
+          <h1>Conservation of atoms</h1>
+          <p class="subtitle sr-only">Balancing chemical equations</p>
+        </div>
+        <div class="lesson-meta"><span>01 / 07 segments</span><div class="progress-track"><i id="progress-bar"></i></div><small id="progress-label">Open the lesson to resume your progress</small></div>
+      </div>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <div id="classroom">
+        <div class="teacher-layout">
+          <div data-teacher-slot></div>
+          <aside class="teacher-notes"><section class="card"><div class="card-header"><h2>Lesson notes</h2></div><div class="card-body"><p class="subtle">Open your lesson to load its notes. The teacher's current section will be highlighted here.</p></div></section></aside>
+        </div>
+      </div>
+      <div id="teacher-dock" hidden>
+        <section id="teacher-stage-shell" class="card teacher-stage-shell" aria-label="Mr. Vox teacher">
+          <div class="teacher-stage teacher-video-stage">
+            <div class="teacher-top"><span class="small-label">MR. VOX · YOUR TEACHER</span><span class="offline-label" data-video-status data-connected="false">Teacher avatar</span></div>
+            <video id="vox-teacher-video" autoplay playsinline muted hidden aria-label="Mr. Vox live teacher video"></video>
+            <div class="teacher-video-empty" data-video-empty><span class="vox-avatar" aria-hidden="true"><i></i><b></b></span><h2>Mr. Vox</h2><p data-video-caption>Open the lesson for synchronized notes. Live Vox is not connected.</p></div>
+            <div class="teacher-bottom"><span data-stage-cue>CHEM-01</span><span data-stage-voice>Voice not connected</span></div>
+          </div>
+          <div class="teacher-entry"><button type="button" class="primary" data-tab="activity">Open Labs for balancing practice</button></div>
+          <div data-opening-slot><div id="opening" class="teacher-entry"><button type="button" id="start-live-entry" class="primary" disabled>Start Live Class</button><button type="button" id="open-lesson" class="secondary">Open / resume lesson</button></div></div>
+          <div data-vox-slot></div>
+        </section>
+      </div>
+      <div id="voice-dock" hidden>
+        <section id="vox-live-panel" class="voice-panel" aria-label="Talk to Mr. Vox" hidden>
+          <div class="voice-panel-heading"><h3>Talk to Mr. Vox</h3><p class="voice-trial-note">Browser workspace</p><p role="status" aria-live="polite" data-voice-status>Live voice is not configured.</p></div>
+          <div class="voice-actions">
+            <button type="button" class="primary" data-voice-start disabled>Start Live Class</button>
+            <button type="button" class="secondary" data-voice-stop disabled>Stop class</button>
+            <button type="button" class="secondary" data-voice-interrupt disabled>Interrupt</button>
+            <button type="button" class="secondary" data-voice-play hidden>Play voice</button>
+            <button type="button" class="secondary" data-voice-mic aria-pressed="false" disabled>Mute microphone</button>
+            <button type="button" class="secondary" data-voice-audio aria-pressed="false" disabled>Mute audio</button>
+            <button type="button" class="secondary" data-voice-expand>Expand teacher</button>
+          </div>
+          <div class="voice-receipts">
+            <p class="voice-save-status" data-voice-save-status aria-live="polite"></p>
+            <button type="button" class="text-button" data-voice-retry hidden>Retry original timeline save</button>
+            <details class="voice-details"><summary>Conversation transcript</summary><p>AI transcripts are unverified. Save a draft explicitly to add it to personal notes.</p><div class="voice-transcripts" data-voice-rows></div></details>
+          </div>
+        </section>
+      </div>
+      <footer><span>Mr. Vox Academy</span><p>Public browser edition · fictional practice only. Saved data stays in this browser and can be cleared or edited; no accounts, authenticated teacher access, shared drafts or cloud backup. CHEM-01 remains DRAFT. Empirical chemistry and optional interpretation stay separate; AI explanations do not grade your work.</p><button type="button" id="integrations-toggle" class="text-button">Connection details</button></footer>
+      <section id="integrations" hidden></section>
+    </main>
+  </div>
+</body>
+</html>

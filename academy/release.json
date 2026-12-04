@@ -1,0 +1,84 @@
+{
+  "edition": "independent-browser",
+  "built": "2026-12-04T00:57:21.237Z",
+  "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
+  "backend": "not_connected",
+  "authentication": false,
+  "files": [
+    {
+      "path": "ai-text-ui.mjs",
+      "bytes": 12073,
+      "sha256": "dbd75abc4f08e8868645b679e6ccc9e872336645ad22ba9e5695da7f2e2c52c5"
+    },
+    {
+      "path": "app.js",
+      "bytes": 38444,
+      "sha256": "132163282be9e370221e3b45a26357f6942a14a92b993734724bb3bba8723564"
+    },
+    {
+      "path": "domain.mjs",
+      "bytes": 9581,
+      "sha256": "9284acb8a9363d9b7f71cd8f5b7a14996d67c9402d4f4cb21829f807ba14df02"
+    },
+    {
+      "path": "index.html",
+      "bytes": 8098,
+      "sha256": "07bb43af553bf309f50aac0b6663995d2464d7ca73873c75986ee34791051285"
+    },
+    {
+      "path": "lesson.json",
+      "bytes": 3091,
+      "sha256": "4d984d572007e9bd32aa9e875b6e466cf70da1ba7d948d80d33e04c6c1044d7f"
+    },
+    {
+      "path": "pages-api.mjs",
+      "bytes": 7290,
+      "sha256": "f0c253299b4cd2e55ee9969468dfd444f4d6fff2dbb4cd974328ce4f3de731d4"
+    },
+    {
+      "path": "pages-studio-store.mjs",
+      "bytes": 1871,
+      "sha256": "82b1ce06dea0a99d4d3193879c8bb725340fbf9117cc5b9c0e48da489d38207c"
+    },
+    {
+      "path": "realtime-voice.mjs",
+      "bytes": 6539,
+      "sha256": "0b96420aa9cb3b28d7ff3b8e1fdee041c786449ac14add322dd278a3d1cd7c48"
+    },
+    {
+      "path": "replies.json",
+      "bytes": 342,
+      "sha256": "791eb642ccc254086e5af8401836d6e4ac613a3a8cdc823d6cd35954333a55cd"
+    },
+    {
+      "path": "studio/index.html",
+      "bytes": 2511,
+      "sha256": "be75aeaa8e1428d4bc15fb0b660e84f980d710856056ddf6749f190a30ac3995"
+    },
+    {
+      "path": "studio/studio.css",
+      "bytes": 915,
+      "sha256": "7fad4f23ecc77effa2ce8ccaef4305a8fcd17533ed874f5a10b493b86c07ffe2"
+    },
+    {
+      "path": "studio/studio.js",
+      "bytes": 6469,
+      "sha256": "589eeb3b4ea28880c06999117a4d8350add8772a9fb296b599e98ca487db378f"
+    },
+    {
+      "path": "styles.css",
+      "bytes": 40161,
+      "sha256": "68f4242a3fb956208903ad2e556e69069f0d62e067ab2e8509d7fed07d7fac97"
+    },
+    {
+      "path": "teacher-stage.mjs",
+      "bytes": 3182,
+      "sha256": "8e9f4d787745a3eda4ca9e850b261274117fad3870f34ce1db558688eab938b4"
+    },
+    {
+      "path": "voice-ui.mjs",
+      "bytes": 9359,
+      "sha256": "361713c9d719fd17d5c7d9067a7215a22dcc336b57295f40a2f7e4416afb6304"
+    }
+  ]
+}
