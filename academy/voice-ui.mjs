@@ -138,4 +138,3 @@ if(typeof window!=='undefined'&&window.academyVoiceHost){
   window.academyLiveVoice=mountVoicePanel();
   window.academyVoiceHost.refreshControls?.();
 }
-

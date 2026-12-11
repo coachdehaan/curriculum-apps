@@ -162,8 +162,8 @@ window.academyVoiceHost={
   post:async(action,body)=>{if(busy||pending)throw Error('Resolve the pending Academy action first');const data=await api('/api/voice/'+action,{method:'POST',body});if(data.state&&body.learner===learner&&body.session_id===sid){state=data.state;render()}return data}
 };
 window.addEventListener('academy-owner-connected',async()=>{generation++;learner=$('#learner').value;sid='';sessionValue('');state=null;pending=null;keepPending(null);lastResult=null;drafts={};render();await reconnect()});
-updateVoices();reconnect();
+window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
+updateVoices();if(ownerSession.connected)reconnect();
 
 await import('./teacher-stage.mjs');
 await import('./voice-ui.mjs');
-

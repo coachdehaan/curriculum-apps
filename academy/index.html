@@ -34,7 +34,7 @@
   <div class="shell">
     <div class="topbar" role="region" aria-label="Classroom status">
       <div class="breadcrumb"><span class="private-classroom">Owner-connected classroom</span><span>/</span> Chemistry <span>/</span> <b>CHEM-01</b></div>
-      <div class="top-actions"><button type="button" id="owner-connect" class="secondary">Connect owner account</button><span id="owner-session-status" role="status" aria-live="polite">Owner sign-in required for private Academy data and live voice.</span>
+      <div class="top-actions"><form id="owner-login-form" class="owner-login"><label class="sr-only" for="owner-pin">Four-digit owner code</label><input id="owner-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" aria-label="Four-digit owner code" placeholder="4-digit code" required><button type="submit" class="secondary">Unlock</button><button type="button" id="owner-logout" class="secondary" hidden>Sign out</button><span id="owner-session-status" role="status" aria-live="polite">Enter the four-digit owner code to open the Academy.</span></form>
         <span id="connection" class="pill">Connecting…</span>
         <label class="sr-only" for="learner">Fictional learner</label>
         <span class="learner-field"><select id="learner"><option value="student_alpha">Mock Alpha</option><option value="student_beta">Mock Beta</option></select></span>
@@ -97,4 +97,3 @@
   </div>
 </body>
 </html>
-
