@@ -1,4 +1,4 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=vox-v1-20261211-r3';
 
 // Stable controller; the existing Academy owns identity, state and timeline writes.
 export function mountVoicePanel({host=window.academyVoiceHost,panel=document.getElementById('vox-live-panel'),doc=document,win=window,media=navigator.mediaDevices,Peer=window.RTCPeerConnection,createVoice=options=>new OpenAIRealtimeVoice(options)}={}){
@@ -49,7 +49,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
           queue.shift();
         }
         saveFailed=false;
-      }catch{saveFailed=true;voice.stop()}
+      }catch{saveFailed=true}
       finally{flushing=null;sync()}
     })();
     return flushing;
@@ -95,7 +95,8 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     const s=host.snapshot(),slot=doc.querySelector('[data-vox-slot]'),dock=doc.getElementById('voice-dock');
     panel.hidden=!slot;
     if(slot)slot.append(panel);else if(dock)dock.append(panel);
-    if(active()&&(!s||s.view!=='lesson'||s.session_id!==binding?.session_id||s.learner!==binding?.learner||s.cue_index!==binding?.cue_index||s.purpose!=='LEARNING'||s.connected===false||s.busy||s.pending))voice.stop();
+    const termination=!s?'academy_state_missing':s.learner!==binding?.learner?'learner_changed':s.session_id!==binding?.session_id?'session_changed':s.connected===false?'connection_lost':s.purpose!=='LEARNING'?'session_purpose_changed':s.view!=='lesson'?'left_lesson':null;
+    if(active()&&termination)voice.stop(termination);
     rows.replaceChildren();
     for(const event of host.voiceEvents()){
       const p=doc.createElement('p');

@@ -1,8 +1,10 @@
 import {ownerSession} from './owner-session.mjs';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=vox-v1-20261211-r3';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
-let bootstrap=null,state=null,learner='student_alpha',sid='',tab=location.hash.slice(1)||'lesson',busy=false,connected=false,lastResult=null,lastAction='',drafts={},follow=true,notesScroll=0,pending=null,generation=0;
+let bootstrap=null,state=null,learner='student_alpha',sid='',tab=location.hash.slice(1)||'lesson',busy=false,connected=false,lastResult=null,lastAction='',drafts={},follow=true,notesScroll=0,lastNotesCueKey=null,pending=null,generation=0;
+const boundNotesBoxes=new WeakSet();
 const sessions=new Map(),pendingByLearner=new Map();let recoveryStorageAvailable=true,voice=null,voices=[],remoteVoicePhase='disconnected';
 function notice(message,bad=false){const warning=pending&&!recoveryStorageAvailable?' Temporary browser storage is unavailable. Keep this page open until the save is reconciled; reloading or closing it can lose this recovery ID.':'';$('#notice').innerHTML=message?`<div class="notice ${bad?'bad':''}">${esc(message+warning)}${pending?' <button class="text-button" id="check-pending">Check saved action</button> <button class="text-button" id="retry-pending">Retry original action safely</button>':''}</div>`:''}
 function keepPending(value){pending=value;if(value)pendingByLearner.set(learner,value);else pendingByLearner.delete(learner);try{if(value)sessionStorage.setItem('academy-web-pending:'+learner,JSON.stringify(value));else sessionStorage.removeItem('academy-web-pending:'+learner);recoveryStorageAvailable=true}catch{recoveryStorageAvailable=false}}
@@ -98,9 +100,14 @@ function historyView(){
   return`<div class="content-grid"><section class="card"><div class="card-body"><p class="eyebrow">ONE LESSON TIMELINE • SCHEMA ${state.timeline_schema_version}</p><h2>Teaching, questions &amp; evidence.</h2><p class="subtle">Server sequence/time and source provenance. Objective events are append-only; personal text stays in editable notes. Cursor ${state.cursor}.</p>${state.events.length?state.events.map(e=>`<article class="timeline-row"><span class="sequence">${e.sequence}</span><div><b>${esc(e.kind.replaceAll('.',' / '))}</b><p>${esc(historySummary(e,byId))}</p><small>${e.session_id===state.session.id?'This session':'Earlier session'} • ${esc(e.source_type)} • ${esc(e.review_state)} • segment ${e.cue_index+1} • ${esc(new Date(e.created_at).toLocaleString())}</small><small class="record-id">${esc(e.event_id)}</small><details><summary>Inspect event provenance</summary><pre>${esc(JSON.stringify(e,null,2))}</pre></details></div></article>`).join(''):'<p class="empty">No history yet.</p>'}</div></section>${progressCard()}</div>`}
 function retention(){const q=state.retention_question;return`<section class="card"><div class="card-body"><p class="eyebrow">INDEPENDENT RETENTION • SEPARATE SESSION</p><h2>Balance without the learning tools.</h2><p class="subtle">${esc(q.prompt)} This response is bound to one qualifying quiz. Course notes, tutor, personal notes and prior feedback are not sent in this session.</p>${state.session.consumed?'<p class="result-box">Response consumed. Open a new learning session to inspect evidence.</p>':`${vector(q,'retention')}<button class="primary" id="submit-retention" data-mutate>Submit independent response once</button>`}${lastAction==='retention'?resultPanel():''}<div class="form-actions"><button class="secondary" id="return-learning" data-mutate>Return to learning</button></div><p class="subtle">This controlled software path cannot prove a person had no outside help. One observation is not permanent mastery.</p></div></section>`}
 function notesHelp(){const help=$('#classroom .note-foot');if(help)help.textContent=follow?'Synchronized with the active teacher segment. Personal notes stay separate.':'Manual reading. Re-enable Follow teacher to synchronize. Personal notes stay separate.'}
-function syncNotes(){const box=$('#notes-scroll');if(!box)return;notesHelp();if(follow){const active=box.querySelector('.note-segment.active');if(active)box.scrollTo({top:active.offsetTop-box.offsetTop-12,behavior:'smooth'})}else box.scrollTop=notesScroll;
-  const manual=()=>{follow=false;const c=$('#follow-notes');if(c)c.checked=false;notesScroll=box.scrollTop;notesHelp()};box.addEventListener('wheel',manual,{passive:true});box.addEventListener('touchstart',manual,{passive:true});}
+function syncNotes({force=false}={}){const box=$('#notes-scroll');if(!box)return;notesHelp();
+  const cueKey=state?String(state.session.id)+':'+state.progress.cue_index:'none';
+  const next=syncNotesScroll({box,cueKey,follow,force,lastCueKey:lastNotesCueKey,scrollTop:notesScroll});
+  lastNotesCueKey=next.cueKey;notesScroll=next.scrollTop;
+  if(!boundNotesBoxes.has(box)){const manual=()=>{follow=false;const c=$('#follow-notes');if(c)c.checked=false;notesScroll=box.scrollTop;notesHelp()};box.addEventListener('wheel',manual,{passive:true});box.addEventListener('touchstart',manual,{passive:true});boundNotesBoxes.add(box)}
+}
 function render(){
+  notesScroll=$('#notes-scroll')?.scrollTop??notesScroll;
   window.academyTeacherStage?.park();
   if(!state||!['lesson','readings','worksheet','activity','assessment','research','history','notes'].includes(tab)){tab='lesson';if(location.hash!=='#lesson')window.history.replaceState(null,'','#lesson')}
   if(!state){$('#progress-label').textContent='Open the lesson to retrieve saved progress';$('#progress-bar').style.width='0%';$('.lesson-meta>span').textContent='00 / 07 segments';$('#classroom').innerHTML="<div class=\"teacher-layout\"><div data-teacher-slot></div><aside class=\"teacher-notes\"><section class=\"card\"><div class=\"card-header\"><h2>Lesson notes</h2></div><div class=\"card-body\"><p class=\"subtle\">Notes load with your saved lesson. The current section will be highlighted here.</p></div></section></aside></div>";controls();return}
@@ -110,7 +117,7 @@ function render(){
 }
 function updateVoices(){voices=window.speechSynthesis?window.speechSynthesis.getVoices().filter(v=>v.localService):[];const status=$('#voice-status');if(status)status.textContent=voices.length?'Local device voice available':'No local device voice available';controls()}
 async function stopVoice(){if(!voice)return;const v=voice;voice=null;window.speechSynthesis.cancel();if(state?.session.id===v.sid)await mutate('speech',{phase:'cancelled',cue_index:v.cue,playhead_ms:Math.round(performance.now()-v.started)})}
-async function readVoice(){if(!state||!voices.length||busy)return;await stopVoice();const c=cue(),index=state.progress.cue_index,snapshot=sid,u=new SpeechSynthesisUtterance(c.text);u.voice=voices.find(v=>v.lang.startsWith('en'))||voices[0];u.rate=.95;const token={sid:snapshot,cue:index,started:performance.now()};voice=token;
+async function readVoice(){if(!state||!voices.length||busy)return;await stopVoice();const c=cue(),index=state.progress.cue_index,snapshot=sid,u=new SpeechSynthesisUtterance(c.text);u.voice=chooseLocalNarrationVoice(voices);u.rate=.95;const token={sid:snapshot,cue:index,started:performance.now()};voice=token;
   u.onstart=()=>{if(voice===token)mutate('speech',{phase:'started',cue_index:index,playhead_ms:0})};
   const finish=phase=>{if(voice!==token)return;voice=null;if(sid===snapshot)mutate('speech',{phase,cue_index:index,playhead_ms:Math.round(performance.now()-token.started)})};u.onend=()=>finish('ended');u.onerror=()=>finish('error');window.speechSynthesis.speak(u);}
 document.addEventListener('click',async event=>{const b=event.target.closest('button');if(!b||b.disabled)return;try{
@@ -128,7 +135,7 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
   if(b.id==='read-cue')return await readVoice();if(b.id==='stop-voice')return await stopVoice();
   if(b.id==='ask-question'){await stopVoice();return await mutate('question',{message:$('#student-question').value})}
   if(b.id==='resume-lesson')return await mutate('resume');
-  if(b.id==='next-cue'||b.id==='previous-cue'||b.dataset.cue!==undefined){await stopVoice();const i=b.dataset.cue!==undefined?Number(b.dataset.cue):state.progress.cue_index+(b.id==='next-cue'?1:-1);return await mutate('cue',{cue_index:i,playhead_ms:0})}
+  if(b.id==='next-cue'||b.id==='previous-cue'||b.dataset.cue!==undefined){const i=b.dataset.cue!==undefined?Number(b.dataset.cue):state.progress.cue_index+(b.id==='next-cue'?1:-1);return await mutate('cue',{cue_index:i,playhead_ms:0})}
   if(b.id==='save-explanation'){const e=state.events.find(e=>e.id===b.dataset.event);return await mutate('note',{text:e.payload.text,source_event_id:e.id,cue_index:e.cue_index,kind:'personal'})}
   if(b.id==='save-annotation')return await mutate('note',{text:$('#personal-note').value,source_event_id:null,cue_index:state.progress.cue_index,kind:'annotation'});
   if(b.dataset.editNote)return await mutate('edit_note',{note_id:b.dataset.editNote,revision:Number(b.dataset.revision),text:$('#note-edit-'+b.dataset.editNote).value,reason:$('#note-reason-'+b.dataset.editNote).value});
@@ -143,7 +150,7 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
   if(b.id==='download-worksheet'){const q=state.adaptive.question,text=`Mr. Vox Academy • CHEM-01 DRAFT\nBalance: ${q.reactants.join(' + ')} -> ${q.products.join(' + ')}\n\nCoefficients: ____________________\n\nElement / Reactant atoms / Product atoms\n______________________________________\n\nExplain why subscripts stay unchanged:\n______________________________________\n\nOptional interpretation is not part of the science score.`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download='CHEM-01-worksheet.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 }catch(e){notice(e.message,true)}});
 document.addEventListener('input',event=>{if(event.target.id&&event.target.closest('#classroom'))drafts[event.target.id]=event.target.type==='checkbox'?event.target.checked:event.target.value});
-document.addEventListener('change',event=>{if(event.target.id==='follow-notes'){follow=event.target.checked;if(!follow)notesScroll=$('#notes-scroll')?.scrollTop??notesScroll;syncNotes()}});
+document.addEventListener('change',event=>{if(event.target.id==='follow-notes'){follow=event.target.checked;if(!follow)notesScroll=$('#notes-scroll')?.scrollTop??notesScroll;syncNotes({force:follow})}});
 $('#learner').addEventListener('change',async()=>{await stopVoice();generation++;learner=$('#learner').value;sid=oldSession();state=null;drafts={};lastResult=null;pending=recallPending();tab='lesson';render();await reconnect()});
 if(window.speechSynthesis)window.speechSynthesis.addEventListener('voiceschanged',updateVoices);
 window.academyVoiceHost={
@@ -159,11 +166,11 @@ window.academyVoiceHost={
   textEvents:()=>state?.events?.filter(e=>['ai_text.requested','ai_text.completed','ai_text.failed'].includes(e.kind))||[],
   textPost:async(action,body)=>{if(busy||pending)throw Error('Resolve the pending Academy action first');const data=await api('/api/ai-text/'+action,{method:'POST',body,timeoutMs:22000});if(data.state&&body.learner===learner&&body.session_id===sid){state=data.state;render()}return data},
   textResult:async body=>{const data=await api('/api/ai-text/result?'+new URLSearchParams({learner:body.learner,session_id:body.session_id,operation_id:body.operation_id}));if(data.state&&body.learner===learner&&body.session_id===sid){state=data.state;render()}return data},
-  post:async(action,body)=>{if(busy||pending)throw Error('Resolve the pending Academy action first');const data=await api('/api/voice/'+action,{method:'POST',body});if(data.state&&body.learner===learner&&body.session_id===sid){state=data.state;render()}return data}
+  post:async(action,body)=>{if(busy||pending)throw Error('Resolve the pending Academy action first');const data=await api('/api/voice/'+action,{method:'POST',body});applyVoiceReceipt({data,body,learner,sessionId:sid,update:next=>{state=next;controls()}});return data}
 };
 window.addEventListener('academy-owner-connected',async()=>{generation++;learner=$('#learner').value;sid='';sessionValue('');state=null;pending=null;keepPending(null);lastResult=null;drafts={};render();await reconnect()});
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected)reconnect();
 
-await import('./teacher-stage.mjs?build=vox-v1-20261211-r2');
-await import('./voice-ui.mjs?build=vox-v1-20261211-r2');
+await import('./teacher-stage.mjs?build=vox-v1-20261211-r3');
+await import('./voice-ui.mjs?build=vox-v1-20261211-r3');
