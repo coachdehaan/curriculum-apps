@@ -61,7 +61,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     queue.push(item);
     status();flush();
   }
-  const voice=createVoice({media:media||{},Peer:Peer||null,
+  const voice=createVoice({media:media||{},Peer:Peer||null,fetchImpl:win.fetch.bind(win),
     onStatus:s=>{
       const wasActive=active();
       transportState=s;
