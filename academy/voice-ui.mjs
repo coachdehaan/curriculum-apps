@@ -14,7 +14,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   function status(){
     const s=host.snapshot(),available=s&&s.view==='lesson'&&s.purpose==='LEARNING'&&s.connected!==false&&!s.busy&&!s.pending;
     $('[data-voice-start]').hidden=!s;
-    $('[data-voice-start]').disabled=!supported||!host.enabled()||!available||active()||queue.length>0;
+    $('[data-voice-start]').disabled=!supported||!host.enabled()||!available||active()||attempted||queue.length>0;
     // Stop remains usable during every Academy save and re-render.
     $('[data-voice-stop]').disabled=!active();
     $('[data-voice-interrupt]').disabled=!['responding','speaking'].includes(transportState);
@@ -29,7 +29,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     $('[data-voice-retry]').disabled=!!s?.busy||!!s?.pending||!!flushing;
     if(active()||attempted||lastError)label.textContent=lastError||(transportState==='interrupted'?'Interrupted — listening.':phrases[transportState]);
     else if(!supported)label.textContent='Microphone unavailable here. You can continue by text.';
-    else if(!host.enabled())label.textContent='Live voice is not configured for this browser edition.';
+    else if(!host.enabled())label.textContent='Live voice is not configured for this private classroom.';
     else if(!available)label.textContent='Open a learning lesson to talk to Mr. Vox.';
     else label.textContent='Ready to connect. The microphone starts only when you choose Start.';
     const key=scope(s),confirmed=confirmedTranscripts.get(key)?.size||0,observed=observedTranscripts.get(key)?.size||0;
@@ -65,11 +65,14 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     onStatus:s=>{
       const wasActive=active();
       transportState=s;
+      if(!active())attempted=false;
       if(wasActive&&!active())win.dispatchEvent(new Event('academy-class-stopped'));
       host.onVoiceState?.(s);
+      win.academyTeacherStage?.setVoiceState?.(s);
       if(s==='connecting')lastError='';
       status();
     },
+    onRemoteAudioStream:stream=>win.academyTeacherStage?.setAudioStream?.(stream),
     onEvent:e=>{if(binding?.reserved)enqueue('event',{run_id:binding.run_id,...e})}
   });
   async function start(){
@@ -135,3 +138,4 @@ if(typeof window!=='undefined'&&window.academyVoiceHost){
   window.academyLiveVoice=mountVoicePanel();
   window.academyVoiceHost.refreshControls?.();
 }
+

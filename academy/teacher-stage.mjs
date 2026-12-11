@@ -1,10 +1,18 @@
 import {mountAITextPanel} from './ai-text-ui.mjs';
-// Stage presentation and a separate Academy-backed text controller; no provider key here.
-export function mountTeacherStage({host=window.academyVoiceHost,doc=document,win=window}={}){
+import {mountAvatarRenderer} from './vox-avatar.mjs';
+
+// Academy owns teacher identity and lesson placement. The replaceable renderer owns
+// only the browser face; a decoded live teacher video always takes precedence.
+export function mountTeacherStage({host=window.academyVoiceHost,doc=document,win=window,createAvatar=mountAvatarRenderer}={}){
   const stage=doc.getElementById('teacher-stage-shell'),dock=doc.getElementById('teacher-dock');
-  const video=doc.getElementById('vox-teacher-video'),empty=stage.querySelector('[data-video-empty]');
+  const video=doc.getElementById('vox-teacher-video'),canvas=stage.querySelector('[data-avatar-canvas]');
+  const empty=stage.querySelector('[data-video-empty]'),controls=stage.querySelector('[data-avatar-controls]');
+  const fileInput=stage.querySelector('[data-avatar-file]'),saveButton=stage.querySelector('[data-avatar-save]');
+  const forgetButton=stage.querySelector('[data-avatar-forget]'),avatarStatus=stage.querySelector('[data-avatar-status]');
   const videoStatus=stage.querySelector('[data-video-status]'),voiceStatus=stage.querySelector('[data-stage-voice]');
   const cue=stage.querySelector('[data-stage-cue]'),caption=stage.querySelector('[data-video-caption]');
+  const canRender=typeof canvas?.getContext==='function'||createAvatar!==mountAvatarRenderer;
+  const avatarRenderer=canRender?createAvatar({canvas,status:avatarStatus,empty,controls,fileInput,saveButton,forgetButton,win}):null;
   const phases={responding:'Vox is preparing a response',disconnected:'Voice not connected',connecting:'Voice connecting',listening:'Voice listening',speaking:'Vox speaking',interrupted:'Interrupted — listening',playback_blocked:'Audio needs a click',provider_error:'Voice provider error',error:'Voice connection failed'};
   const watchedTracks=new WeakSet();
   function place(parent){if(stage.parentNode!==parent)parent.append(stage)}
@@ -13,17 +21,18 @@ export function mountTeacherStage({host=window.academyVoiceHost,doc=document,win
     const tracks=video.srcObject?.getVideoTracks?.()||[];
     for(const t of tracks)if(!watchedTracks.has(t)){watchedTracks.add(t);for(const event of ['ended','mute','unmute'])t.addEventListener?.(event,media)}
     const live=tracks.some(t=>t.readyState==='live'&&!t.muted&&t.enabled!==false)&&video.videoWidth>0&&video.readyState>=2;
-    video.hidden=!live;empty.hidden=live;
-    videoStatus.textContent=live?'Live video stream connected':'Teacher avatar';
-    // A renderer must supply a live track and a decoded frame. A token is not video.
-    if(live)videoStatus.dataset.connected='true';else videoStatus.dataset.connected='false';
+    const hasAvatar=avatarRenderer?.hasAvatar===true;
+    video.hidden=!live;if(canvas)canvas.hidden=!hasAvatar||live;empty.hidden=live||hasAvatar;
+    videoStatus.textContent=live?'Live video stream connected':hasAvatar?'Temporary licensed face model':'Loading licensed human model';
+    videoStatus.dataset.connected=live?'true':'false';
     const p=host.presentation();
     stage.dataset.voicePhase=p.voice_phase;
     caption.textContent=live?'Teacher video connected.':
       p.voice_phase==='speaking'?'Mr. Vox is speaking. You can interrupt.':
       p.voice_phase==='listening'?'Listening for your question.':
       p.voice_phase==='responding'?'Preparing a chemistry response.':
-      p.opened?'Your chemistry lesson is open.':'Open the lesson for synchronized notes. Live Vox is not connected.';
+      p.opened?'Your chemistry lesson is open.':'Open your lesson to speak with Mr. Vox.';
+    avatarRenderer?.setVisible(!stage.hidden&&!live);
   }
   function sync(){
     const p=host.presentation(),slot=doc.querySelector('[data-teacher-slot]');
@@ -33,10 +42,12 @@ export function mountTeacherStage({host=window.academyVoiceHost,doc=document,win
     media();
   }
   for(const event of ['loadeddata','playing','emptied','ended'])video.addEventListener(event,media);
-  video.addEventListener('error',()=>{video.hidden=true;empty.hidden=false;videoStatus.dataset.connected='false';videoStatus.textContent='Video playback error'});
+  video.addEventListener('error',()=>{videoStatus.textContent='Teacher video playback error';media()});
   win.addEventListener('academy-state',sync);
   win.addEventListener('academy-teacher-state',sync);
   sync();
-  return{park,sync,videoElement:video};
+  return{park,sync,videoElement:video,avatarRenderer,
+    setVoiceState(state){avatarRenderer?.setVoiceState(state)},
+    setAudioStream(stream){avatarRenderer?.setAudioStream(stream)}};
 }
 if(typeof window!=='undefined'&&window.academyVoiceHost){window.academyTeacherStage=mountTeacherStage();mountAITextPanel()}

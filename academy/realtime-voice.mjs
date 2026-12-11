@@ -1,7 +1,7 @@
 // Provider transport only. No Academy identity, grading, note or memory APIs.
 export class OpenAIRealtimeVoice {
-  constructor({onEvent=()=>{},onStatus=()=>{},media=navigator.mediaDevices,Peer=RTCPeerConnection,fetchImpl=fetch,audio=document.createElement('audio')}={}){
-    Object.assign(this,{onEvent,onStatus,media,Peer,fetchImpl,audio});
+  constructor({onEvent=()=>{},onStatus=()=>{},onRemoteAudioStream=()=>{},media=navigator.mediaDevices,Peer=RTCPeerConnection,fetchImpl=fetch,audio=document.createElement('audio')}={}){
+    Object.assign(this,{onEvent,onStatus,onRemoteAudioStream,media,Peer,fetchImpl,audio});
     this.epoch=0;this.audio.autoplay=true;this.microphoneEnabled=true;
   }
   async start(mint){
@@ -13,7 +13,7 @@ export class OpenAIRealtimeVoice {
       stream.getAudioTracks?.().forEach(t=>t.enabled=this.microphoneEnabled);
       const pc=this.pc=new this.Peer();
       stream.getTracks().forEach(t=>pc.addTrack(t,stream));
-      pc.ontrack=e=>{if(epoch===this.epoch){this.audio.srcObject=e.streams[0];this.audio.play().catch(()=>{if(epoch===this.epoch)this.onStatus('playback_blocked')})}};
+      pc.ontrack=e=>{if(epoch===this.epoch){const remote=e.streams?.[0]||null;this.audio.srcObject=remote;try{this.onRemoteAudioStream(remote)}catch{}this.audio.play().catch(()=>{if(epoch===this.epoch)this.onStatus('playback_blocked')})}};
       pc.onconnectionstatechange=()=>{if(epoch===this.epoch&&['failed','closed','disconnected'].includes(pc.connectionState))this.stop(pc.connectionState==='failed'?'error':'disconnected')};
       const dc=this.dc=pc.createDataChannel('oai-events');
       dc.onopen=()=>{
@@ -57,6 +57,8 @@ export class OpenAIRealtimeVoice {
       const offer=await pc.createOffer();await pc.setLocalDescription(offer);
       if(epoch!==this.epoch)return;
       const token=await mint();if(epoch!==this.epoch)return;
+      const duration=Number.isFinite(token.max_duration_ms)?Math.min(token.max_duration_ms,60*60*1000):60*60*1000;
+      this.timer=setTimeout(()=>this.stop(),duration);
       const request=this.negotiation=new AbortController();
       const res=await this.fetchImpl('https://api.openai.com/v1/realtime/calls',{method:'POST',body:offer.sdp,headers:{Authorization:'Bearer '+token.value,'Content-Type':'application/sdp'},signal:AbortSignal.any([request.signal,AbortSignal.timeout(10000)])});
       if(!res.ok)throw Error('Voice connection failed (HTTP '+res.status+'). No automatic retry.');
@@ -100,11 +102,11 @@ export class OpenAIRealtimeVoice {
   }
   stop(reason='disconnected'){
     const pc=this.pc,tracks=this.stream?.getTracks()||[],active=!!(pc||this.stream);
-    ++this.epoch;this.closing=true;this.interrupt();this.negotiation?.abort();
+    ++this.epoch;this.closing=true;this.interrupt();clearTimeout(this.timer);this.negotiation?.abort();
     this.dc?.close();pc?.close();tracks.forEach(t=>t.stop());
     this.audio.pause();
     this.audio.srcObject?.getTracks?.().forEach(track=>track.stop());
-    this.audio.srcObject=null;
+    this.audio.srcObject=null;try{this.onRemoteAudioStream(null)}catch{};
     this.dc=null;this.pc=null;this.stream=null;this.negotiation=null;this.speaking=false;this.responseId=null;this.cancelSent=false;this.closing=false;
     this.onStatus(reason);
     if(active){

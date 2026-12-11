@@ -60,7 +60,7 @@ export function mountAITextPanel({host=window.academyVoiceHost,doc=document,win=
     $('[data-ai-check]').hidden=!pending;$('[data-ai-check]').disabled=working||s?.connected===false||!!s?.busy||!!s?.pending;
     $('[data-ai-retry]').hidden=!pending||!canRetry;$('[data-ai-retry]').disabled=working||s?.connected===false||!!s?.busy||!!s?.pending;
     $('[data-ai-new]').hidden=!pending||!canLeave;$('[data-ai-new]').disabled=working;
-    status.textContent=message||(pending?'Earlier AI request is unconfirmed. Check its original result.':!enabled?'Live AI text is not configured for this browser edition.':!available?'Open a learning lesson to ask Mr. Vox.':'Ready for an AI-generated response.');
+    status.textContent=message||(pending?'Earlier AI request is unconfirmed. Check its original result.':!enabled?'Live AI text is not configured for this private classroom.':!available?'Open a learning lesson to ask Mr. Vox.':'Ready for an AI-generated response.');
     if(pending&&!storageOK)status.textContent+=' Browser recovery storage is unavailable; keep this page open until reconciled.';
   }
   function sync(){
