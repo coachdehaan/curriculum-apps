@@ -165,5 +165,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected)reconnect();
 
-await import('./teacher-stage.mjs');
-await import('./voice-ui.mjs');
+await import('./teacher-stage.mjs?build=vox-v1-20261211-r2');
+await import('./voice-ui.mjs?build=vox-v1-20261211-r2');

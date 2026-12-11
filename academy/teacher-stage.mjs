@@ -1,5 +1,5 @@
 import {mountAITextPanel} from './ai-text-ui.mjs';
-import {mountAvatarRenderer} from './vox-avatar.mjs';
+import {mountAvatarRenderer} from './vox-avatar.mjs?build=vox-v1-20261211-r2';
 
 // Academy owns teacher identity and lesson placement. The replaceable renderer owns
 // only the browser face; a decoded live teacher video always takes precedence.

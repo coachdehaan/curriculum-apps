@@ -67,7 +67,7 @@ export function mountAvatarRenderer({canvas,status,empty,controls,fileInput,save
 
   async function dependencies(){
     if(THREE&&GLTFLoader)return;
-    const [t,l]=await Promise.all([import('./vendor/three/three.module.js'),import('./vendor/three/GLTFLoader.js')]);
+    const [t,l]=await Promise.all([import('./vendor/three/three.module.js?build=vox-v1-20261211-r2'),import('./vendor/three/GLTFLoader.js?build=vox-v1-20261211-r2')]);
     THREE=t;GLTFLoader=l.GLTFLoader;
   }
   function resize(){
