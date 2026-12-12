@@ -6,11 +6,11 @@
   <title>CHEM-01 · Mr. Vox Academy</title>
   <meta name="description" content="Mr. Vox Academy: owner-authenticated chemistry lessons, saved practice and live voice.">
   <link rel="stylesheet" href="./styles.css?build=vox-focus-20261212-r2">
-  <script type="module" src="./app.js?build=vox-v1-20261211-r8"></script>
+  <script type="module" src="./app.js?build=owner-conversation-v2"></script>
   
   
 </head>
-<!-- Reversible owner focus view: remove data-focus-mode to restore the full Academy controls. -->
+<!-- Reversible owner focus view: remove data-focus-mode to restore the full Academy navigation and tools. -->
 <body class="teacher-first" data-focus-mode="voice-medulla">
   <header class="sidebar academy-header">
     <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">V<span>•</span></span><span>Mr. Vox<small>ACADEMY</small></span></a>
@@ -37,13 +37,14 @@
       <div class="breadcrumb"><span class="private-classroom">Owner-connected classroom</span><span>/</span> Chemistry <span>/</span> <b>CHEM-01</b></div>
       <div class="top-actions"><form id="owner-login-form" class="owner-login"><label class="sr-only" for="owner-pin">Four-digit owner code</label><input id="owner-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" aria-label="Four-digit owner code" placeholder="4-digit code" required><button type="submit" class="secondary">Unlock</button><button type="button" id="owner-logout" class="secondary" hidden>Sign out</button><span id="owner-session-status" role="status" aria-live="polite">Enter the four-digit owner code to open the Academy.</span></form>
         <span id="connection" class="pill">Connecting…</span>
+        <button type="button" id="start-owner-conversation-top" class="secondary">Talk to Mr. Vox</button>
         <label class="sr-only" for="learner">Fictional learner</label>
         <span class="learner-field"><select id="learner"><option value="student_alpha">Mock Alpha</option><option value="student_beta">Mock Beta</option></select></span>
         <button type="button" id="reconnect" class="icon-button" aria-label="Reconnect and reload saved progress">↻</button>
       </div>
     </div>
     <main aria-label="Chemistry classroom"><aside class="pages-status" role="note"><strong>Mr. Vox Academy</strong> · Owner sign-in is required for lesson records, persistence and live voice. The public page contains only the application shell and generic character assets.</aside>
-      <div class="page-title">
+      <div class="page-title" id="page-title">
         <div>
           <p class="eyebrow">CHEMISTRY · LESSON 01 <span class="draft">CURRICULUM DRAFT</span></p>
           <h1>Conservation of atoms</h1>
@@ -69,15 +70,15 @@
             <p class="avatar-status" data-avatar-status aria-live="polite">Loading the temporary human character.</p>
             <div class="teacher-bottom"><span data-stage-cue>CHEM-01</span><span data-stage-voice>Voice not connected</span></div>
           </div>
-          <div data-opening-slot><div id="opening" class="teacher-entry"><button type="button" id="start-live-entry" class="primary" disabled>Start Live Class</button><button type="button" id="open-lesson" class="secondary">Open / resume lesson</button></div></div>
+          <div data-opening-slot><div id="opening" class="teacher-entry"><button type="button" id="start-owner-conversation" class="primary">Start private conversation</button><button type="button" id="start-live-entry" class="secondary" disabled>Start lesson voice</button><button type="button" id="open-lesson" class="secondary">Open / resume lesson</button></div></div>
           <div data-vox-slot></div>
         </section>
       </div>
       <div id="voice-dock" hidden>
         <section id="vox-live-panel" class="voice-panel" aria-label="Talk to Mr. Vox" hidden>
-          <div class="voice-panel-heading"><h3>Talk to Mr. Vox</h3><p class="focus-provider-path">Selected test route: OpenAI Realtime + Academy 3D face</p><p class="voice-trial-note">Private owner conversation · up to 60 minutes</p><p role="status" aria-live="polite" data-voice-status>Live voice is not configured.</p></div>
+          <div class="voice-panel-heading"><h3>Talk to Mr. Vox</h3><p class="focus-provider-path">Current test route: <span data-focus-provider-path>OpenAI Realtime + Academy 3D face</span></p><p class="voice-trial-note">Private owner conversation · up to 60 minutes</p><p role="status" aria-live="polite" data-voice-status>Live voice is not configured.</p></div>
           <details class="provider-settings" data-provider-settings>
-            <summary>Voice and face providers</summary>
+            <summary>Current voice path</summary>
             <label class="form-label" for="voice-provider">Select an integration</label>
             <select class="standard" id="voice-provider" data-voice-provider>
               <option value="openai_local">OpenAI Realtime + Academy 3D face</option>
@@ -143,7 +144,7 @@
           </details>
           <div class="voice-actions">
             <button type="button" class="primary" data-voice-start disabled>Start Live Class</button>
-            <button type="button" class="secondary" data-voice-stop disabled>Stop class</button>
+            <button type="button" class="secondary" data-voice-stop disabled>Stop voice</button>
             <button type="button" class="secondary" data-voice-interrupt disabled>Interrupt</button>
             <button type="button" class="secondary" data-voice-play hidden>Play voice</button>
             <button type="button" class="secondary" data-voice-mic aria-pressed="false" disabled>Mute microphone</button>
@@ -163,5 +164,3 @@
   </div>
 </body>
 </html>
-
-

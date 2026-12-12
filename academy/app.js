@@ -4,7 +4,7 @@ import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=vox-v1-20261211-r7
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
-let bootstrap=null,state=null,learner='student_alpha',sid='',tab=location.hash.slice(1)||'lesson',busy=false,connected=false,lastResult=null,lastAction='',drafts={},follow=true,notesScroll=0,lastNotesCueKey=null,pending=null,generation=0,dismissedDiagramEventId=null;
+let bootstrap=null,state=null,ownerConversation=null,learner='student_alpha',sid='',tab=location.hash.slice(1)||'lesson',busy=false,connected=false,lastResult=null,lastAction='',drafts={},follow=true,notesScroll=0,lastNotesCueKey=null,pending=null,generation=0,dismissedDiagramEventId=null;
 const boundNotesBoxes=new WeakSet();
 const sessions=new Map(),pendingByLearner=new Map();let recoveryStorageAvailable=true,voice=null,voices=[],remoteVoicePhase='disconnected';
 function notice(message,bad=false){const warning=pending&&!recoveryStorageAvailable?' Temporary browser storage is unavailable. Keep this page open until the save is reconciled; reloading or closing it can lose this recovery ID.':'';$('#notice').innerHTML=message?`<div class="notice ${bad?'bad':''}">${esc(message+warning)}${pending?' <button class="text-button" id="check-pending">Check saved action</button> <button class="text-button" id="retry-pending">Retry original action safely</button>':''}</div>`:''}
@@ -27,7 +27,8 @@ function controls(){
   const retention=$('#start-retention');if(retention)retention.disabled=busy||!connected||!!pending||!state?.retention_eligible;
   const startLive=$('#start-live-entry');
   if(startLive)startLive.disabled=busy||!connected||!!pending||!bootstrap?.voice_experiment?.enabled||!window.academyLiveVoice;
-  $('#opening').hidden=!!state;document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab===tab));
+  for(const id of ['start-owner-conversation','start-owner-conversation-top']){const button=$('#'+id);if(button)button.disabled=busy||!connected||!!pending||!window.academyLiveVoice}
+  $('#opening').hidden=!!state||!!ownerConversation;document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab===tab));
   if(window.academyVoiceHost&&typeof window.dispatchEvent==='function'&&typeof queueMicrotask==='function')queueMicrotask(()=>window.dispatchEvent(new Event('academy-state')));
 }
 async function api(path,{method='GET',body,timeoutMs=12000}={}){
@@ -115,6 +116,14 @@ function syncNotes({force=false}={}){const box=$('#notes-scroll');if(!box)return
 function render(){
   notesScroll=$('#notes-scroll')?.scrollTop??notesScroll;
   window.academyTeacherStage?.park();
+  if(ownerConversation){
+    document.body.dataset.focusMode='conversation';$('#page-title').hidden=true;
+    $('.breadcrumb').hidden=true;$('.learner-field').hidden=true;$('#reconnect').hidden=true;
+    $('#classroom').innerHTML=`<section class="card owner-conversation-card"><div class="card-body"><p class="eyebrow">PRIVATE OWNER CONVERSATION</p><h1>Talk with Mr. Vox</h1><p class="subtle">This conversation is separate from lessons, learner records, notes, and grades. Live voice is started only when you choose Start voice conversation.</p><div class="owner-conversation-stage" data-conversation-teacher-slot></div><p class="subtle">Medulla context is requested only for the owner namespace. Spoken text is shown in this browser session and is not written to learner records.</p><details class="owner-memory"><summary>Save a note for future conversations</summary><p class="subtle">Only the note you write below is sent to owner-scoped Medulla. Voice transcripts are not saved.</p><label class="form-label" for="owner-context-summary">Memory note (maximum 1,000 characters)</label><textarea class="standard" id="owner-context-summary" maxlength="1000" placeholder="A preference or fact you want Mr. Vox to remember."></textarea><div class="form-actions"><button type="button" class="secondary" id="save-owner-context">Save note to Medulla</button><span id="owner-context-status" role="status" aria-live="polite"></span></div></details><button type="button" class="secondary" id="end-owner-conversation">End conversation</button></div></section>`;
+    controls();return;
+  }
+  document.body.dataset.focusMode='voice-medulla';$('#page-title').hidden=false;
+  $('.breadcrumb').hidden=false;$('.learner-field').hidden=false;$('#reconnect').hidden=false;
   if(!state||!['lesson','readings','worksheet','activity','assessment','research','history','notes'].includes(tab)){tab='lesson';if(location.hash!=='#lesson')window.history.replaceState(null,'','#lesson')}
   if(!state){$('#progress-label').textContent='Open the lesson to retrieve saved progress';$('#progress-bar').style.width='0%';$('.lesson-meta>span').textContent='00 / 07 segments';$('#classroom').innerHTML="<div class=\"teacher-layout\"><div data-teacher-slot></div><aside class=\"teacher-notes\"><section class=\"card\"><div class=\"card-header\"><h2>Lesson notes</h2></div><div class=\"card-body\"><p class=\"subtle\">Notes load with your saved lesson. The current section will be highlighted here.</p></div></section></aside></div>";controls();return}
   const isRetention=state.session.purpose==='RETENTION';$('#classroom').innerHTML=isRetention?retention():tab==='lesson'?studio():tab==='readings'?readings():tab==='worksheet'?worksheet():tab==='activity'?worksheet(true):tab==='assessment'?assessment():tab==='research'?research()+tutor():tab==='notes'?notes():historyView();
@@ -128,6 +137,27 @@ async function readVoice(){if(!state||!voices.length||busy)return;await stopVoic
   const finish=phase=>{if(voice!==token)return;voice=null;if(sid===snapshot)mutate('speech',{phase,cue_index:index,playhead_ms:Math.round(performance.now()-token.started)})};u.onend=()=>finish('ended');u.onerror=()=>finish('error');window.speechSynthesis.speak(u);}
 document.addEventListener('click',async event=>{const b=event.target.closest('button');if(!b||b.disabled)return;try{
   if(b.id==='integrations-toggle'){$('#integrations').hidden=!$('#integrations').hidden;return}
+  if(b.id==='start-owner-conversation'||b.id==='start-owner-conversation-top'){
+    if(busy||pending||!connected||!window.academyLiveVoice)return;
+    ownerConversation={session_id:crypto.randomUUID(),purpose:'OWNER_CONVERSATION',view:'conversation',transcripts:[]};render();notice('Private conversation opened. No lesson or learner record is attached.');
+    if(bootstrap?.voice_experiment?.enabled===true)void window.academyLiveVoice.start();return;
+  }
+  if(b.id==='save-owner-context'){
+    if(!ownerConversation)return;
+    const summary=$('#owner-context-summary').value.trim(),status=$('#owner-context-status');
+    if(!summary){status.textContent='Write a short note first.';return}
+    b.disabled=true;status.textContent='Sending your note to owner-scoped Medulla…';
+    try{
+      const data=await api('/api/voice/conversation_memory_save',{method:'POST',body:{conversation_id:ownerConversation.session_id,operation_id:uid(),summary},timeoutMs:5000});
+      const result=data.result||{};status.textContent=result.saved===true?`Saved to Medulla (${result.provenance}; ${result.revision||'revision confirmed'}).`:result.status==='pending'||result.status==='claimed'?`Queued for Medulla (${result.request_id}); save is not confirmed yet.`:`Medulla did not confirm the save (${result.status||'unavailable'}).`;
+    }catch(e){status.textContent=`Save was not confirmed: ${e.message}`}
+    finally{b.disabled=false}
+    return;
+  }
+  if(b.id==='end-owner-conversation'){
+    if(ownerConversation){window.academyLiveVoice?.stop('owner_stop');await window.academyVoiceHost?.closeOwnerConversation?.({conversation_id:ownerConversation.session_id});}
+    return;
+  }
   if(b.id==='dismiss-diagram'){dismissedDiagramEventId=b.dataset.event;render();return}
   if(b.id==='reconnect')return await reconnect();if(b.id==='check-pending')return await checkPending();if(b.id==='retry-pending')return await retryPending();
   if(b.id==='start-live-entry'){
@@ -162,13 +192,19 @@ $('#learner').addEventListener('change',async()=>{await stopVoice();generation++
 if(window.speechSynthesis)window.speechSynthesis.addEventListener('voiceschanged',updateVoices);
 window.academyVoiceHost={
   refreshControls:controls,
-  presentation:()=>({view:state?.session.purpose==='RETENTION'?'retention':state?tab:'lesson',opened:!!state,cue_index:state?.progress?.cue_index||0,cue_label:state?.lesson?.instruction_flow?.[state?.progress?.cue_index||0]?.label||'',voice_phase:remoteVoicePhase}),
+  presentation:()=>ownerConversation?{view:'conversation',opened:true,cue_index:0,cue_label:'Private owner conversation',voice_phase:remoteVoicePhase}:{view:state?.session.purpose==='RETENTION'?'retention':state?tab:'lesson',opened:!!state,cue_index:state?.progress?.cue_index||0,cue_label:state?.lesson?.instruction_flow?.[state?.progress?.cue_index||0]?.label||'',voice_phase:remoteVoicePhase},
   onVoiceState:phase=>{remoteVoicePhase=phase;if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('academy-teacher-state'))},
-  snapshot:()=>state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,view:tab,connected,busy,pending:!!pending}:null,
+  snapshot:()=>ownerConversation?{learner:'mr_vox_owner',session_id:ownerConversation.session_id,purpose:'OWNER_CONVERSATION',cue_index:0,view:'conversation',connected,busy,pending:false}:state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,view:tab,connected,busy,pending:!!pending}:null,
   providerCatalog:()=>api('/api/voice/providers'),
+  voiceReadiness:()=>api('/api/voice/status'),
   enabled:()=>bootstrap?.voice_experiment?.enabled===true,
+  medullaEnabled:()=>bootstrap?.integrations?.medulla==='configured_unverified'||bootstrap?.integrations?.medulla==='connected',
   reason:()=>bootstrap?.voice_experiment?.reason,
-  voiceEvents:()=>state?.events?.filter(e=>['voice.assistant_transcript','voice.question_transcript'].includes(e.kind))||[],
+  prefetchContext:async body=>{if(busy||pending)throw Error('Resolve the pending Academy action first');return await api('/api/voice/prefetch',{method:'POST',body,timeoutMs:5000})},
+  prefetchOwnerConversation:async body=>api('/api/voice/conversation_prefetch',{method:'POST',body,timeoutMs:5000}),
+  voiceEvents:()=>ownerConversation?.transcripts||state?.events?.filter(e=>['voice.assistant_transcript','voice.question_transcript'].includes(e.kind))||[],
+  onConversationTranscript:event=>{if(!ownerConversation||ownerConversation.session_id!==event.conversation_id)return;ownerConversation.transcripts.push({id:event.event_key,kind:event.phase==='assistant_transcript'?'voice.assistant_transcript':'voice.question_transcript',payload:{text:event.text},session_id:event.conversation_id,learner:'mr_vox_owner'});window.dispatchEvent(new Event('academy-state'))},
+  closeOwnerConversation:async({conversation_id}={})=>{let confirmed=false;try{await api('/api/voice/conversation_stop',{method:'POST',body:{conversation_id,operation_id:crypto.randomUUID()},timeoutMs:5000});confirmed=true}catch{}if(ownerConversation?.session_id===conversation_id){ownerConversation=null;render();notice(confirmed?'Conversation ended. No learner record was created.':'Voice stopped locally; conversation close was not confirmed.',!confirmed)}},
   visionEnabled:()=>bootstrap?.ai_text?.vision_enabled===true,
   textEnabled:()=>bootstrap?.ai_text?.enabled===true,
   textEvents:()=>state?.events?.filter(e=>['ai_text.requested','ai_text.completed','ai_text.failed'].includes(e.kind))||[],
@@ -182,11 +218,11 @@ window.academyVoiceHost={
     if(data.state&&call.learner===learner&&call.session_id===sid){state=data.state;if(call.name==='show_diagram')dismissedDiagramEventId=null;render()}
     return data.tool_result;
   },
-  post:async(action,body)=>{if(busy||pending)throw Error('Resolve the pending Academy action first');const data=await api('/api/voice/'+action,{method:'POST',body});applyVoiceReceipt({data,body,learner,sessionId:sid,update:next=>{state=next;controls()}});return data}
+  post:async(action,body)=>{if(action.startsWith('conversation_'))return await api('/api/voice/'+action,{method:'POST',body});if(busy||pending)throw Error('Resolve the pending Academy action first');const data=await api('/api/voice/'+action,{method:'POST',body});applyVoiceReceipt({data,body,learner,sessionId:sid,update:next=>{state=next;controls()}});return data}
 };
 window.addEventListener('academy-owner-connected',async()=>{generation++;learner=$('#learner').value;sid='';sessionValue('');state=null;pending=null;keepPending(null);lastResult=null;drafts={};render();await reconnect()});
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected)reconnect();
 
-await import('./teacher-stage.mjs?build=vox-v1-20261211-r8');
-await import('./voice-ui.mjs?build=vox-v1-20261211-r8');
+await import('./teacher-stage.mjs?build=owner-conversation-v2');
+await import('./voice-ui.mjs?build=owner-conversation-v2');

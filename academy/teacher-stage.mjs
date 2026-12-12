@@ -31,15 +31,15 @@ export function mountTeacherStage({host=window.academyVoiceHost,doc=document,win
     stage.dataset.voicePhase=p.voice_phase;
     caption.textContent=live?'Teacher video connected.':
       p.voice_phase==='speaking'?'Mr. Vox is speaking. You can interrupt.':
-      p.voice_phase==='listening'?'Listening for your question.':
-      p.voice_phase==='responding'?'Preparing a chemistry response.':
-      p.opened?'Your chemistry lesson is open.':'Open your lesson to speak with Mr. Vox.';
+      p.voice_phase==='listening'?'Listening for you.':
+      p.voice_phase==='responding'?'Mr. Vox is preparing a response.':
+      p.view==='conversation'?'Private owner conversation.':p.opened?'Your chemistry lesson is open.':'Open your lesson or start a private conversation.';
     avatarRenderer?.setVisible(!stage.hidden&&!live);
   }
   function sync(){
-    const p=host.presentation(),slot=doc.querySelector('[data-teacher-slot]');
-    if(p.view==='lesson'&&slot){place(slot);stage.hidden=false}else{park();stage.hidden=true}
-    cue.textContent=p.opened?'Section '+(p.cue_index+1)+' · '+p.cue_label:'CHEM-01 · Open your lesson';
+    const p=host.presentation(),slot=p.view==='conversation'?doc.querySelector('[data-conversation-teacher-slot]'):doc.querySelector('[data-teacher-slot]');
+    if((p.view==='lesson'||p.view==='conversation')&&slot){place(slot);stage.hidden=false}else{park();stage.hidden=true}
+    cue.textContent=p.view==='conversation'?'PRIVATE OWNER CONVERSATION':p.opened?'Section '+(p.cue_index+1)+' · '+p.cue_label:'CHEM-01 · Open your lesson';
     voiceStatus.textContent=phases[p.voice_phase]||'Voice not connected';
     media();
   }

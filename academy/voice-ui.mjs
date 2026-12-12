@@ -10,11 +10,13 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   const $=selector=>panel.querySelector(selector),label=$('[data-voice-status]'),saved=$('[data-voice-save-status]'),rows=$('[data-voice-rows]');
   const providerSelect=$('[data-voice-provider]'),providerStatus=$('[data-provider-status]'),providerEligibility=$('[data-provider-eligibility]'),providerChoices=$('[data-provider-choices]');
   const supported=!!media?.getUserMedia&&typeof Peer==='function'&&win.isSecureContext;
-  let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false;
+  let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false,providerReadiness=null;
+  let medullaPrefetchScope='',medullaPrefetchId=null,medullaPrefetchPromise=null;
   const toolOperations=new Map();
   let selectedProviderId='openai_local',providerStates=typeof host.providerCatalog==='function'?unavailableProviderCatalog():normalizeProviderCatalog(null,{openAIEnabled:!!host.enabled()}),voice=null,adapterEpoch=0;
   const observedTranscripts=new Map(),confirmedTranscripts=new Map();
   const scope=s=>s?JSON.stringify([s.learner,s.session_id]):'';
+  const isOwnerConversation=s=>s?.purpose==='OWNER_CONVERSATION';
   const isTranscript=item=>item.action==='event'&&['assistant_transcript','question_transcript'].includes(item.body.phase);
   function record(map,key,id){if(!map.has(key))map.set(key,new Set());map.get(key).add(id)}
   const active=()=>['connecting','responding','listening','speaking','interrupted','playback_blocked'].includes(transportState);
@@ -26,8 +28,12 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   function renderProviderSettings(){
     if(providerSelect)providerSelect.value=selectedProviderId;
     const selected=providerFor(selectedProviderId);if(!selected)return;
+    const focusProviderPath=$('[data-focus-provider-path]');if(focusProviderPath)focusProviderPath.textContent=selected.label;
     const readiness=selected.available&&!adapterInstalled(selected.id)?'Server configured; browser adapter is not installed':providerStatusText(selected);
-    if(providerStatus)providerStatus.textContent=`${selected.label}: ${readiness}.${selected.reason?' '+selected.reason:''}`;
+    const gateLabels={enable_flag_ok:'voice enable flag is off',owner_approval_ok:'owner approval is missing',api_key_present:'OpenAI API key is missing',owner_binding_present:'owner binding is missing',owner_binding_matches:'owner binding does not match',model_allowed:'Realtime model is not allowed'};
+    const failedGates=Object.entries(providerReadiness||{}).filter(([key,value])=>key!=='ready'&&value===false).map(([key])=>gateLabels[key]||key);
+    const diagnostics=failedGates.length?` Setup check: ${failedGates.join('; ')}.`:'';
+    if(providerStatus)providerStatus.textContent=`${selected.label}: ${readiness}.${selected.reason?' '+selected.reason:''}${diagnostics}`;
     if(providerEligibility)providerEligibility.textContent=selected.studentEligibility==='owner_only'?'Eligibility: owner-only test with fictional learners.':selected.studentEligibility==='not_eligible_under_current_beta'?'Eligibility: not available for learners under 18 under current published Beta policy.':`Eligibility: ${selected.studentEligibility.replaceAll('_',' ')}; student use remains disabled until verified.`;
     if(providerChoices){const choices=[['Personas',selected.personas],['Voices',selected.voices],['Models',selected.models]].filter(([,values])=>values.length).map(([name,values])=>`${name}: ${values.join(', ')}`);providerChoices.textContent=choices.length?choices.join(' · '):'Persona, voice and model choices will appear after the provider adapter is configured.'}
   }
@@ -40,7 +46,10 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
         if(generation!==adapterEpoch)return;
         const wasActive=active();transportState=s;
         if(!active())attempted=false;
-        if(wasActive&&!active())win.dispatchEvent(new Event('academy-class-stopped'));
+        if(wasActive&&!active()){
+          win.dispatchEvent(new Event('academy-class-stopped'));
+          if(isOwnerConversation(binding)&&typeof host.closeOwnerConversation==='function')void host.closeOwnerConversation({conversation_id:binding.session_id});
+        }
         host.onVoiceState?.(s);win.academyTeacherStage?.setVoiceState?.(s);
         if(s==='connecting')lastError='';status();
       },
@@ -53,16 +62,25 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
         while(toolOperations.size>100)toolOperations.delete(toolOperations.keys().next().value);
         return host.classroomTool({...call,operation_id:toolOperations.get(key),learner:binding.learner,session_id:binding.session_id,run_id:binding.run_id});
       },
-      onEvent:e=>{if(generation===adapterEpoch&&binding?.reserved){benchmark.observeEvent(e);enqueue('event',{run_id:binding.run_id,...e})}}
+      onEvent:e=>{if(generation===adapterEpoch&&binding?.reserved){
+        benchmark.observeEvent(e);
+        if(isOwnerConversation(binding)){
+          if(['assistant_transcript','question_transcript'].includes(e.phase))host.onConversationTranscript?.({...e,conversation_id:binding.session_id});
+          else enqueue('conversation_event',{run_id:binding.run_id,...e},binding);
+          return;
+        }
+        enqueue('event',{run_id:binding.run_id,...e});
+      }}
     }));
     if(adapter.capabilities.features.toolCalls)adapter.setTools(CLASSROOM_TOOL_DEFINITIONS);
     return adapter;
   }
   voice=makeAdapter(selectedProviderId);
   function status(){
-    const s=host.snapshot(),available=s&&s.view==='lesson'&&s.purpose==='LEARNING'&&s.connected!==false&&!s.busy&&!s.pending;
+    const s=host.snapshot(),conversation=isOwnerConversation(s),available=s&&(conversation?s.view==='conversation':s.view==='lesson'&&s.purpose==='LEARNING')&&s.connected!==false&&!s.busy&&!s.pending;
     const selected=providerFor(selectedProviderId),providerReady=!!selected?.available&&!!voice;
     $('[data-voice-start]').hidden=!s;
+    $('[data-voice-start]').textContent=conversation?'Start voice conversation':'Start Live Class';
     $('[data-voice-start]').disabled=!supported||!providerReady||!available||active()||attempted||queue.length>0;
     // Stop remains usable during every Academy save and re-render.
     $('[data-voice-stop]').disabled=!active();
@@ -79,11 +97,29 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     if(active()||attempted||lastError)label.textContent=lastError||(transportState==='interrupted'?'Interrupted — listening.':phrases[transportState]);
     else if(!supported)label.textContent='Microphone unavailable here. You can continue by text.';
     else if(!providerReady)label.textContent=`${selected?.label||'Selected provider'} is unavailable. ${selected?providerStatusText(selected):'Choose an available provider.'}`;
-    else if(!available)label.textContent='Open a learning lesson to talk to Mr. Vox.';
-    else label.textContent='Ready to connect. The microphone starts only when you choose Start.';
+    else if(!available)label.textContent=conversation?'Open a private conversation to talk to Mr. Vox.':'Open a learning lesson to talk to Mr. Vox.';
+    else label.textContent=conversation?'Ready for a private conversation. The microphone starts only when you choose Start.':'Ready to connect. The microphone starts only when you choose Start.';
     const key=scope(s),confirmed=confirmedTranscripts.get(key)?.size||0,observed=observedTranscripts.get(key)?.size||0;
-    saved.textContent=saveFailed?'Timeline save unconfirmed. Retry the original save before leaving this page.':queue.length?'Saving voice timeline…':confirmed?`${confirmed} transcript${confirmed===1?'':'s'} confirmed saved; AI text remains unverified.`:observed?'Transcript observed; save not yet confirmed.':host.voiceEvents().some(e=>e.learner_id===s?.learner&&e.session_id===s?.session_id)?'Saved transcript history retrieved for this session.':binding?.reserved&&scope(binding)===key?'Voice session reserved. No transcript received or confirmed saved.':'No voice transcript received for this session.';
+    saved.textContent=conversation?'Conversation transcripts stay in this page only; no learner record is created.':saveFailed?'Timeline save unconfirmed. Retry the original save before leaving this page.':queue.length?'Saving voice timeline…':confirmed?`${confirmed} transcript${confirmed===1?'':'s'} confirmed saved; AI text remains unverified.`:observed?'Transcript observed; save not yet confirmed.':host.voiceEvents().some(e=>e.learner_id===s?.learner&&e.session_id===s?.session_id)?'Saved transcript history retrieved for this session.':binding?.reserved&&scope(binding)===key?'Voice session reserved. No transcript received or confirmed saved.':'No voice transcript received for this session.';
     renderProviderSettings();benchmark.refresh();
+  }
+  function ensureMedullaPrefetch(s=host.snapshot()){
+    const ownerMode=isOwnerConversation(s),prefetch=ownerMode?host.prefetchOwnerConversation:host.prefetchContext;
+    const key=s&&((ownerMode&&s.view==='conversation')||s.view==='lesson'&&s.purpose==='LEARNING')&&host.enabled?.()===true&&host.medullaEnabled?.()===true&&typeof prefetch==='function'?scope(s):'';
+    if(!key){medullaPrefetchScope='';medullaPrefetchId=null;medullaPrefetchPromise=null;return Promise.resolve(null)}
+    if(key===medullaPrefetchScope)return medullaPrefetchPromise||Promise.resolve(medullaPrefetchId);
+    medullaPrefetchScope=key;medullaPrefetchId=null;
+    medullaPrefetchPromise=Promise.resolve().then(()=>ownerMode?host.prefetchOwnerConversation({conversation_id:s.session_id}):host.prefetchContext({learner:s.learner,session_id:s.session_id})).then(result=>{
+      const requestId=result?.result?.request_id||result?.request_id;
+      if(medullaPrefetchScope===key&&typeof requestId==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(requestId))medullaPrefetchId=requestId;
+      return medullaPrefetchId;
+    }).catch(()=>null);
+    return medullaPrefetchPromise;
+  }
+  async function readyMedullaPrefetch(s){
+    let timer;
+    try{return await Promise.race([ensureMedullaPrefetch(s),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),250)})])}
+    finally{clearTimeout(timer)}
   }
   function flush(){
     if(flushing)return flushing;
@@ -106,7 +142,8 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   }
   function enqueue(action,fields,snapshot=binding){
     if(!snapshot)return;
-    const item={action,body:{learner:snapshot.learner,session_id:snapshot.session_id,operation_id:crypto.randomUUID(),...fields}};
+    const body=isOwnerConversation(snapshot)?{conversation_id:snapshot.session_id,operation_id:crypto.randomUUID(),...fields}:{learner:snapshot.learner,session_id:snapshot.session_id,operation_id:crypto.randomUUID(),...fields};
+    const item={action,body};
     if(isTranscript(item))record(observedTranscripts,scope(item.body),item.body.event_key);
     queue.push(item);
     status();flush();
@@ -115,6 +152,8 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     if(typeof host.providerCatalog!=='function')return;
     try{providerStates=normalizeProviderCatalog(await host.providerCatalog(),{openAIEnabled:!!host.enabled()})}
     catch{providerStates=unavailableProviderCatalog()}
+    try{const diagnostic=await host.voiceReadiness?.();providerReadiness=diagnostic?.readiness||null}
+    catch{providerReadiness=null}
     renderProviderSettings();status();
   }
   async function selectProvider(id){
@@ -133,14 +172,30 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   async function start(){
     status();if($('[data-voice-start]').disabled)return;
     benchmark.start();
-    const snapshot=host.snapshot(),run=binding={...snapshot,run_id:crypto.randomUUID(),reserved:false};
+    const snapshot=host.snapshot();void ensureMedullaPrefetch(snapshot);
+    const run=binding={...snapshot,run_id:crypto.randomUUID(),reserved:false};
     try{
+      if(voice.capabilities.features.toolCalls)voice.setTools(isOwnerConversation(run)?[]:CLASSROOM_TOOL_DEFINITIONS);
       if(voice.capabilities.input.video==='adapter')win.dispatchEvent(new Event('academy-provider-capture-start'));
       await voice.start(async()=>{
         const current=host.snapshot();
+        if(isOwnerConversation(run)){
+          if(!current||!isOwnerConversation(current)||current.session_id!==run.session_id||current.view!=='conversation')throw Error('The owner conversation changed. Voice stayed stopped.');
+          attempted=true;
+          await readyMedullaPrefetch(run);
+          const request={conversation_id:run.session_id,operation_id:run.run_id};
+          if(medullaPrefetchScope===scope(run)&&medullaPrefetchId)request.medulla_prefetch_id=medullaPrefetchId;
+          const token=await host.post('conversation_start',request);
+          run.reserved=true;
+          if(!active())enqueue('conversation_event',{run_id:run.run_id,event_key:'cancelled-before-connect',phase:'cancelled',text:'Stopped before voice connected.'},run);
+          return token;
+        }
         if(!current||current.view!=='lesson'||current.session_id!==run.session_id||current.learner!==run.learner||current.cue_index!==run.cue_index||current.purpose!=='LEARNING')throw Error('The lesson changed. Voice stayed stopped.');
         attempted=true;
-        const token=await host.post('start',{learner:run.learner,session_id:run.session_id,operation_id:run.run_id});
+        await readyMedullaPrefetch(run);
+        const request={learner:run.learner,session_id:run.session_id,operation_id:run.run_id};
+        if(medullaPrefetchScope===scope(run)&&medullaPrefetchId)request.medulla_prefetch_id=medullaPrefetchId;
+        const token=await host.post('start',request);
         run.reserved=true;
         if(!active())enqueue('event',{run_id:run.run_id,event_key:'cancelled-before-connect',phase:'cancelled',text:'Stopped before voice connected.'},run);
         if(token?.context&&voice.capabilities.features.contextUpdates)await voice.setContext({type:'teaching_context',context:token.context});
@@ -153,14 +208,15 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     const s=host.snapshot(),slot=doc.querySelector('[data-vox-slot]'),dock=doc.getElementById('voice-dock');
     panel.hidden=!slot;
     if(slot)slot.append(panel);else if(dock)dock.append(panel);
-    const termination=!s?'academy_state_missing':s.learner!==binding?.learner?'learner_changed':s.session_id!==binding?.session_id?'session_changed':s.connected===false?'connection_lost':s.purpose!=='LEARNING'?'session_purpose_changed':s.view!=='lesson'?'left_lesson':null;
+    void ensureMedullaPrefetch(s);
+    const termination=!s?'academy_state_missing':isOwnerConversation(binding)?!isOwnerConversation(s)?'conversation_ended':s.session_id!==binding?.session_id?'conversation_changed':s.connected===false?'connection_lost':s.view!=='conversation'?'left_conversation':null:s.learner!==binding?.learner?'learner_changed':s.session_id!==binding?.session_id?'session_changed':s.connected===false?'connection_lost':s.purpose!=='LEARNING'?'session_purpose_changed':s.view!=='lesson'?'left_lesson':null;
     if(active()&&termination)voice?.stop(termination);
     rows.replaceChildren();
     for(const event of host.voiceEvents()){
       const p=doc.createElement('p');
       p.textContent=(event.kind==='voice.assistant_transcript'?'Mr. Vox · AI draft: ':'You · unverified transcript: ')+event.payload.text;
       rows.append(p);
-      if(event.kind==='voice.assistant_transcript'){
+      if(event.kind==='voice.assistant_transcript'&&!isOwnerConversation(s)){
         const b=doc.createElement('button');b.textContent='Save draft to personal notes';
         const sameSession=event.session_id===s?.session_id;
         b.disabled=queue.length>0||!!s?.busy||!!s?.pending||s?.purpose!=='LEARNING'||!sameSession;
