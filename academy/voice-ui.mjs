@@ -1,4 +1,4 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=vox-v1-20261211-r7';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=vox-v1-20261212-fetchfix';
 import {assertConversationAdapter} from './conversation-adapter.mjs?build=vox-v1-20261211-r7';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=vox-v1-20261211-r7';
