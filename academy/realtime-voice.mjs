@@ -131,7 +131,7 @@ export class OpenAIRealtimeVoice {
       const duration=Number.isFinite(token.max_duration_ms)?Math.min(token.max_duration_ms,60*60*1000):60*60*1000;
       this.timer=setTimeout(()=>this.stop(),duration);
       stage='provider_negotiation';const request=this.negotiation=new AbortController();
-      const res=await this.fetchImpl('https://api.openai.com/v1/realtime/calls',{method:'POST',body:offer.sdp,headers:{Authorization:'Bearer '+token.value,'Content-Type':'application/sdp'},signal:AbortSignal.any([request.signal,AbortSignal.timeout(10000)])});
+      const res=await this.fetchImpl.call(globalThis,'https://api.openai.com/v1/realtime/calls',{method:'POST',body:offer.sdp,headers:{Authorization:'Bearer '+token.value,'Content-Type':'application/sdp'},signal:AbortSignal.any([request.signal,AbortSignal.timeout(10000)])});
       if(!res.ok){
         let details={};try{const payload=await res.clone().json();details=this.providerDetails(payload.error||payload)}catch{}
         this.record('provider_error',details.request_id,{provider_http_status:res.status,error_type:details.error_type,error_code:details.error_code,elapsed_ms:Date.now()-this.startedAt,stage:'realtime_negotiation'});
