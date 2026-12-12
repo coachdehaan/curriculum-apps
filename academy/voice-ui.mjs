@@ -96,7 +96,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     $('[data-voice-retry]').disabled=!!s?.busy||!!s?.pending||!!flushing;
     if(active()||attempted||lastError)label.textContent=lastError||(transportState==='interrupted'?'Interrupted — listening.':phrases[transportState]);
     else if(!supported)label.textContent='Microphone unavailable here. You can continue by text.';
-    else if(!providerReady)label.textContent=`${selected?.label||'Selected provider'} is unavailable. ${selected?providerStatusText(selected):'Choose an available provider.'}`;
+    else if(!providerReady){const checks=Object.entries(providerReadiness||{}).filter(([,value])=>typeof value==='boolean').map(([key,value])=>`${key}=${value?'yes':'no'}`).join(', ');const enabled=typeof host.enabled==='function'&&host.enabled()===true;const detail=checks?` Runtime checks: ${checks}; bootstrap voice=${enabled?'yes':'no'}.`:` Runtime readiness=${providerReadinessState}; bootstrap voice=${enabled?'yes':'no'}.`;label.textContent=`${selected?.label||'Selected provider'} is unavailable. ${selected?providerStatusText(selected):'Choose an available provider.'}${detail}`}
     else if(!available)label.textContent=conversation?'Open a private conversation to talk to Mr. Vox.':'Open a learning lesson to talk to Mr. Vox.';
     else label.textContent=conversation?'Ready for a private conversation. The microphone starts only when you choose Start.':'Ready to connect. The microphone starts only when you choose Start.';
     const key=scope(s),confirmed=confirmedTranscripts.get(key)?.size||0,observed=observedTranscripts.get(key)?.size||0;
