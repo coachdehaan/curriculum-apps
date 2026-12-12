@@ -10,7 +10,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   const $=selector=>panel.querySelector(selector),label=$('[data-voice-status]'),saved=$('[data-voice-save-status]'),rows=$('[data-voice-rows]');
   const providerSelect=$('[data-voice-provider]'),providerStatus=$('[data-provider-status]'),providerEligibility=$('[data-provider-eligibility]'),providerChoices=$('[data-provider-choices]');
   const supported=!!media?.getUserMedia&&typeof Peer==='function'&&win.isSecureContext;
-  let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false,providerReadiness=null,providerReadinessState='not_checked',providerCatalogState='not_checked';
+  let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false,providerReadiness=null,providerReadinessState='not_checked',providerCatalogState='not_checked',providerRefreshEpoch=0;
   let medullaPrefetchScope='',medullaPrefetchId=null,medullaPrefetchPromise=null;
   const toolOperations=new Map();
   let selectedProviderId='openai_local',providerStates=typeof host.providerCatalog==='function'?unavailableProviderCatalog():normalizeProviderCatalog(null,{openAIEnabled:!!host.enabled()}),voice=null,adapterEpoch=0;
@@ -150,11 +150,14 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   }
   async function refreshProviderCatalog(){
     if(typeof host.providerCatalog!=='function')return;
+    const refresh=++providerRefreshEpoch;
     let catalog=null;
     try{catalog=await host.providerCatalog();providerCatalogState='received'}
     catch(error){providerCatalogState=Number.isSafeInteger(error?.status)&&error.status>=100&&error.status<=599?'http_'+error.status:'request_failed'}
+    if(refresh!==providerRefreshEpoch)return;
     try{const diagnostic=await host.voiceReadiness?.();providerReadiness=diagnostic?.readiness||null;providerReadinessState=providerReadiness&&typeof providerReadiness==='object'?'received':typeof host.voiceReadiness==='function'?'response_missing':'not_available'}
     catch(error){providerReadiness=null;providerReadinessState=Number.isSafeInteger(error?.status)&&error.status>=100&&error.status<=599?'http_'+error.status:'request_failed'}
+    if(refresh!==providerRefreshEpoch)return;
     providerStates=catalog?normalizeProviderCatalog(catalog,{openAIEnabled:host.enabled()===true&&providerReadiness?.ready===true}):unavailableProviderCatalog();
     renderProviderSettings();status();
   }
