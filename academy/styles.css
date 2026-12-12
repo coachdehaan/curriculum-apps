@@ -352,3 +352,15 @@
 
 .pages-status{padding:1rem;margin:0 0 1.25rem;border:1px solid #6ba89a;background:#e9f5f1;color:#153c37;line-height:1.5;border-radius:.7rem;font-size:1rem}.owner-login{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.owner-login input{width:8.5rem;padding:.55rem .65rem;border:1px solid #d9e2dc;border-radius:6px;letter-spacing:.18em}.owner-login [hidden]{display:none!important}#owner-session-status{font-size:.82rem;color:#31514b}
 @media(max-width:800px){.top-actions{height:auto;min-height:79px;flex-wrap:wrap}.owner-login{justify-content:flex-end}.owner-login #owner-session-status{flex-basis:100%;text-align:right}}
+
+/* Reversible owner test slice. Remove body data-focus-mode to restore these Academy controls. */
+body[data-focus-mode="voice-medulla"] .academy-header nav [data-tab]:not([data-tab="lesson"]),
+body[data-focus-mode="voice-medulla"] #session-nav-help,
+body[data-focus-mode="voice-medulla"] .secondary-tools,
+body[data-focus-mode="voice-medulla"] [data-provider-settings],
+body[data-focus-mode="voice-medulla"] [data-provider-benchmark],
+body[data-focus-mode="voice-medulla"] #integrations-toggle,
+body[data-focus-mode="voice-medulla"] [data-avatar-controls],
+body[data-focus-mode="voice-medulla"] #teacher-stage-shell section[aria-label="Write to Mr. Vox"] fieldset {display:none!important}
+body[data-focus-mode="voice-medulla"] .focus-provider-path {margin:0 0 .4rem;font-weight:650;color:#214d42}
+
