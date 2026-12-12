@@ -225,4 +225,4 @@ window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoic
 updateVoices();if(ownerSession.connected)reconnect();
 
 await import('./teacher-stage.mjs?build=owner-conversation-v2');
-await import('./voice-ui.mjs?build=owner-conversation-v2');
+await import('./voice-ui.mjs?build=owner-conversation-v3');
