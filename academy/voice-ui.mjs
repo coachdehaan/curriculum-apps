@@ -10,7 +10,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   const $=selector=>panel.querySelector(selector),label=$('[data-voice-status]'),saved=$('[data-voice-save-status]'),rows=$('[data-voice-rows]');
   const providerSelect=$('[data-voice-provider]'),providerStatus=$('[data-provider-status]'),providerEligibility=$('[data-provider-eligibility]'),providerChoices=$('[data-provider-choices]');
   const supported=!!media?.getUserMedia&&typeof Peer==='function'&&win.isSecureContext;
-  let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false,providerReadiness=null,providerReadinessState='not_checked';
+  let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false,providerReadiness=null,providerReadinessState='not_checked',providerCatalogState='not_checked';
   let medullaPrefetchScope='',medullaPrefetchId=null,medullaPrefetchPromise=null;
   const toolOperations=new Map();
   let selectedProviderId='openai_local',providerStates=typeof host.providerCatalog==='function'?unavailableProviderCatalog():normalizeProviderCatalog(null,{openAIEnabled:!!host.enabled()}),voice=null,adapterEpoch=0;
@@ -96,7 +96,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     $('[data-voice-retry]').disabled=!!s?.busy||!!s?.pending||!!flushing;
     if(active()||attempted||lastError)label.textContent=lastError||(transportState==='interrupted'?'Interrupted — listening.':phrases[transportState]);
     else if(!supported)label.textContent='Microphone unavailable here. You can continue by text.';
-    else if(!providerReady){const checks=Object.entries(providerReadiness||{}).filter(([,value])=>typeof value==='boolean').map(([key,value])=>`${key}=${value?'yes':'no'}`).join(', ');const enabled=typeof host.enabled==='function'&&host.enabled()===true;const detail=checks?` Runtime checks: ${checks}; bootstrap voice=${enabled?'yes':'no'}.`:` Runtime readiness=${providerReadinessState}; bootstrap voice=${enabled?'yes':'no'}.`;label.textContent=`${selected?.label||'Selected provider'} is unavailable. ${selected?providerStatusText(selected):'Choose an available provider.'}${detail}`}
+    else if(!providerReady){const checks=Object.entries(providerReadiness||{}).filter(([,value])=>typeof value==='boolean').map(([key,value])=>key+'='+(value?'yes':'no')).join(', ');const enabled=typeof host.enabled==='function'&&host.enabled()===true;const catalog=' Provider catalog='+providerCatalogState+'; configured='+(selected?.configured===true?'yes':'no')+'; adapter='+(selected?.adapterReady===true?'yes':'no')+'; available='+(selected?.available===true?'yes':'no')+'; status='+(selected?.status||'unknown')+'.';const detail=' Runtime readiness='+providerReadinessState+(checks?' ['+checks+']':'')+'; bootstrap voice='+(enabled?'yes':'no')+'.'+catalog;label.textContent=(selected?.label||'Selected provider')+' is unavailable. '+(selected?providerStatusText(selected):'Choose an available provider.')+detail}
     else if(!available)label.textContent=conversation?'Open a private conversation to talk to Mr. Vox.':'Open a learning lesson to talk to Mr. Vox.';
     else label.textContent=conversation?'Ready for a private conversation. The microphone starts only when you choose Start.':'Ready to connect. The microphone starts only when you choose Start.';
     const key=scope(s),confirmed=confirmedTranscripts.get(key)?.size||0,observed=observedTranscripts.get(key)?.size||0;
@@ -150,10 +150,10 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   }
   async function refreshProviderCatalog(){
     if(typeof host.providerCatalog!=='function')return;
-    try{providerStates=normalizeProviderCatalog(await host.providerCatalog(),{openAIEnabled:!!host.enabled()})}
-    catch{providerStates=unavailableProviderCatalog()}
+    try{providerStates=normalizeProviderCatalog(await host.providerCatalog(),{openAIEnabled:!!host.enabled()});providerCatalogState='received'}
+    catch(error){providerStates=unavailableProviderCatalog();providerCatalogState=Number.isSafeInteger(error?.status)&&error.status>=100&&error.status<=599?'http_'+error.status:'request_failed'}
     try{const diagnostic=await host.voiceReadiness?.();providerReadiness=diagnostic?.readiness||null;providerReadinessState=providerReadiness&&typeof providerReadiness==='object'?'received':typeof host.voiceReadiness==='function'?'response_missing':'not_available'}
-    catch{providerReadiness=null;providerReadinessState='request_failed'}
+    catch(error){providerReadiness=null;providerReadinessState=Number.isSafeInteger(error?.status)&&error.status>=100&&error.status<=599?'http_'+error.status:'request_failed'}
     renderProviderSettings();status();
   }
   async function selectProvider(id){
