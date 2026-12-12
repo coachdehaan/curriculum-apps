@@ -33,3 +33,7 @@ SOFTWARE.
 ## Three.js
 
 Three.js 0.170.0 is bundled under public/vendor/three/ for local browser loading. The upstream MIT license is retained at public/vendor/three/LICENSE. The glTF loader import was adjusted to reference that local module.
+
+## LiveKit JavaScript client
+
+`livekit-client` 2.26.3 is pinned in `package.json` and `pnpm-lock.yaml`; its UMD browser build is bundled at `public/vendor/livekit-client.umd.js` for LiveAvatar LITE video-room access. The package is licensed under Apache-2.0. The complete license text is retained at `public/vendor/LICENSE.livekit-client.txt`. The SDK is loaded only when the owner selects and starts the LiveAvatar renderer.

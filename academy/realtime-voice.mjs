@@ -1,8 +1,13 @@
-// Provider transport only. No Academy identity, grading, note or memory APIs.
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=vox-v1-20261211-r7';
+
+// Provider transport only. Academy identity, authorization and records stay host-owned.
 export class OpenAIRealtimeVoice {
-  constructor({onEvent=()=>{},onStatus=()=>{},onRemoteAudioStream=()=>{},media=navigator.mediaDevices,Peer=RTCPeerConnection,fetchImpl=fetch,audio=document.createElement('audio')}={}){
-    Object.assign(this,{onEvent,onStatus,onRemoteAudioStream,media,Peer,fetchImpl,audio});
-    this.epoch=0;this.audio.autoplay=true;this.microphoneEnabled=true;this.eventSequence=0;
+  constructor({onEvent=()=>{},onStatus=()=>{},onRemoteAudioStream=()=>{},onRemoteVideoStream=()=>{},onToolCall=()=>{},media=navigator.mediaDevices,Peer=RTCPeerConnection,fetchImpl=fetch,audio=document.createElement('audio')}={}){
+    Object.assign(this,{onEvent,onStatus,onRemoteAudioStream,onRemoteVideoStream,onToolCall,media,Peer,fetchImpl,audio});
+    this.contractVersion=1;
+    this.capabilities={input:{audio:'adapter',video:'none',acceptsHostTracks:false},output:{audio:'remote-track',video:'none'},features:{transcripts:true,turnEvents:true,interruption:true,contextUpdates:false,toolCalls:true}};
+    this.toolNames=new Set(CLASSROOM_TOOL_NAMES);
+    this.epoch=0;this.audio.autoplay=true;this.microphoneEnabled=true;this.eventSequence=0;this.sourceAudioStream=null;this.avatarPlaybackStream=null;
   }
   eventKey(type,eventId){
     if(typeof eventId==='string'&&eventId.trim())return eventId.slice(0,128);
@@ -15,7 +20,18 @@ export class OpenAIRealtimeVoice {
   providerDetails(value){
     const allowed=s=>typeof s==='string'&&/^[A-Za-z0-9_.-]{1,80}$/.test(s)?s:undefined;
     const error=value?.error||value?.status_details?.error||value;
-    return{status:allowed(value?.status),error_type:allowed(error?.type),error_code:allowed(error?.code),request_id:allowed(value?.request_id||value?.id)};
+    const reason=value?.status_details?.reason;
+    return{status:allowed(value?.status),reason:['turn_detected','client_cancelled','max_output_tokens','content_filter'].includes(reason)?reason:undefined,error_type:allowed(error?.type),error_code:allowed(error?.code),request_id:allowed(value?.request_id||value?.id)};
+  }
+  responseUsage(value){
+    const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=10000000?n:undefined;
+    const usage=value?.usage||{},input=usage.input_token_details||{},output=usage.output_token_details||{},result={};
+    for(const [key,n] of Object.entries({input_tokens:usage.input_tokens,output_tokens:usage.output_tokens,total_tokens:usage.total_tokens,input_audio_tokens:input.audio_tokens,input_text_tokens:input.text_tokens,input_image_tokens:input.image_tokens,output_audio_tokens:output.audio_tokens,output_text_tokens:output.text_tokens})){
+      const safe=count(n);if(safe!==undefined)result[key]=safe;
+    }
+    const maximum=value?.max_output_tokens;
+    if(maximum==='inf')result.max_output_tokens='inf';else{const safe=count(maximum);if(safe!==undefined)result.max_output_tokens=safe}
+    return Object.keys(result).length?result:undefined;
   }
   responseHasAudio(response){
     if(!Array.isArray(response?.output))return null;
@@ -30,7 +46,8 @@ export class OpenAIRealtimeVoice {
       this.onStatus('listening');
     },3000);
   }
-  async start(mint){
+  async start(mint,{inputMedia=null}={}){
+    if(inputMedia?.audioTrack||inputMedia?.videoTrack)throw Error('OpenAI Realtime owns its microphone and does not accept host media tracks.');
     this.stop();const epoch=++this.epoch;this.startedAt=Date.now();let stage='microphone_capture';this.onStatus('connecting');
     try{
       const stream=await this.media.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -40,7 +57,7 @@ export class OpenAIRealtimeVoice {
       const pc=this.pc=new this.Peer();
       stage='peer_setup';
       stream.getTracks().forEach(t=>pc.addTrack(t,stream));
-      pc.ontrack=e=>{if(epoch===this.epoch){const remote=e.streams?.[0]||null;this.audio.srcObject=remote;try{this.onRemoteAudioStream(remote)}catch{}this.audio.play().catch(()=>{if(epoch===this.epoch)this.onStatus('playback_blocked')})}};
+      pc.ontrack=e=>{if(epoch!==this.epoch)return;const remote=e.streams?.[0]||null;if(e.track?.kind==='video'){try{this.onRemoteVideoStream(remote)}catch{}return}this.sourceAudioStream=remote;this.audio.srcObject=this.avatarPlaybackStream||remote;try{this.onRemoteAudioStream(remote)}catch{}this.audio.play().catch(()=>{if(epoch===this.epoch)this.onStatus('playback_blocked')})};
       pc.onconnectionstatechange=()=>{if(epoch===this.epoch&&['failed','closed','disconnected'].includes(pc.connectionState))this.stop(pc.connectionState==='failed'?'error':'disconnected')};
       const dc=this.dc=pc.createDataChannel('oai-events');
       dc.onopen=()=>{
@@ -86,7 +103,8 @@ export class OpenAIRealtimeVoice {
             const response=this.responseMeta||{id:m.response.id,startedAt:Date.now()};
             response.status=m.response.status||'unknown';
             const hasAudio=this.responseHasAudio(m.response);
-            this.record('response_status',m.event_id||m.response.id,{...this.providerDetails(m.response),response_id:m.response.id,status:response.status,
+            const usage=this.responseUsage(m.response);
+            this.record('response_status',m.event_id||m.response.id,{...this.providerDetails(m.response),...(usage?{usage}:{}),response_id:m.response.id,status:response.status,
               elapsed_ms:Math.max(0,Date.now()-(response.startedAt||Date.now())),playback:this.speaking?'playing':response.playbackEnded?'ended':response.playbackCleared?'cleared':hasAudio===false?'none':'pending'});
             this.responseId=null;
             if(m.response.status==='failed'){
@@ -97,6 +115,8 @@ export class OpenAIRealtimeVoice {
             if(this.speaking||response.playbackEnded||response.playbackCleared)this.onStatus(response.playbackCleared?'interrupted':this.speaking?'speaking':'listening');
             else if(hasAudio===false)this.onStatus('listening');
             else{this.onStatus('responding');this.waitForPlayback(epoch,response)}
+            const calls=m.response.status==='completed'&&Array.isArray(m.response.output)?m.response.output.filter(item=>item?.type==='function_call'&&this.toolNames.has(item.name)&&typeof item.call_id==='string'&&typeof item.arguments==='string'):[];
+            if(calls.length)void this.executeFunctionCalls(calls,epoch);
           }
           if(m.type==='error'){
             clearTimeout(this.playbackTimer);
@@ -121,6 +141,26 @@ export class OpenAIRealtimeVoice {
       await pc.setRemoteDescription({type:'answer',sdp});
     }catch(e){if(epoch!==this.epoch)return;if(!e?.diagnosticRecorded)this.record('error',undefined,{stage,error_name:typeof e?.name==='string'?e.name.slice(0,64):'Error',elapsed_ms:Date.now()-this.startedAt});this.stop('error');throw e}
   }
+  async executeFunctionCalls(calls,epoch){
+    const outputs=await Promise.all(calls.map(async call=>{
+      let output;
+      try{
+        const args=JSON.parse(call.arguments);
+        if(!args||Array.isArray(args)||typeof args!=='object')throw new Error('invalid_arguments');
+        output=await this.onToolCall({call_id:call.call_id,name:call.name,arguments:args});
+      }catch{output={ok:false,error:'The classroom action could not be confirmed. Do not claim that it completed.'}}
+      return{call_id:call.call_id,output};
+    }));
+    if(epoch!==this.epoch||this.dc?.readyState!=='open')return;
+    try{
+      for(const item of outputs){
+        const serialized=JSON.stringify(item.output??{ok:false,error:'No classroom result was confirmed.'});
+        if(serialized.length>12000)throw new Error('tool_result_too_large');
+        this.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:item.call_id,output:serialized}}));
+      }
+      this.dc.send(JSON.stringify({type:'response.create'}));
+    }catch{if(!this.closing)this.stop('error')}
+  }
   shareObservation(text){
     if(typeof text!=='string'||!text.trim()||this.dc?.readyState!=='open')return false;
     try{
@@ -131,6 +171,20 @@ export class OpenAIRealtimeVoice {
       }}));
       if(!this.responseId&&!this.speaking)this.dc.send(JSON.stringify({type:'response.create'}));
       return true;
+    }catch{return false}
+  }
+  setContext(){return false}
+  setTools(tools){
+    if(!Array.isArray(tools)||tools.some(tool=>!CLASSROOM_TOOL_NAMES.includes(typeof tool==='string'?tool:tool?.name)))return false;
+    this.toolNames=new Set(tools.map(tool=>typeof tool==='string'?tool:tool.name));return true;
+  }
+  sendToolResult({call_id,output}={}){
+    if(typeof call_id!=='string'||!call_id||call_id.length>128||this.dc?.readyState!=='open')return false;
+    try{
+      const serialized=JSON.stringify(output);
+      if(typeof serialized!=='string'||serialized.length>12000)return false;
+      this.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id,output:serialized}}));
+      this.dc.send(JSON.stringify({type:'response.create'}));return true;
     }catch{return false}
   }
   interrupt(reason='learner_interrupt'){
@@ -152,6 +206,11 @@ export class OpenAIRealtimeVoice {
     this.stream?.getAudioTracks?.().forEach(t=>t.enabled=this.microphoneEnabled);
   }
   setOutputMuted(muted){this.audio.muted=!!muted}
+  setPlaybackStream(stream){
+    this.avatarPlaybackStream=stream||null;
+    this.audio.srcObject=this.avatarPlaybackStream||this.sourceAudioStream||null;
+    if(this.audio.srcObject)this.audio.play().catch(()=>this.onStatus('playback_blocked'));
+  }
   resumePlayback(){
     const epoch=this.epoch;
     return this.audio.play().then(()=>{if(epoch===this.epoch)this.onStatus(this.speaking?'speaking':'listening')}).catch(()=>{if(epoch===this.epoch)this.onStatus('playback_blocked')});
@@ -162,7 +221,7 @@ export class OpenAIRealtimeVoice {
     this.dc?.close();pc?.close();tracks.forEach(t=>t.stop());
     this.audio.pause();
     this.audio.srcObject?.getTracks?.().forEach(track=>track.stop());
-    this.audio.srcObject=null;try{this.onRemoteAudioStream(null)}catch{};
+    this.audio.srcObject=null;this.sourceAudioStream=null;this.avatarPlaybackStream=null;try{this.onRemoteAudioStream(null);this.onRemoteVideoStream(null)}catch{};
     this.dc=null;this.pc=null;this.stream=null;this.negotiation=null;this.speaking=false;this.responseId=null;this.responseMeta=null;this.cancelSent=false;this.closing=false;
     this.onStatus(reason);
     if(active){

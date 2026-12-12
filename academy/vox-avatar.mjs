@@ -1,4 +1,5 @@
 // Replaceable browser-only GLB face renderer. Vox owns replies; this module owns appearance.
+import {AVATAR_RENDERER_VERSION} from './avatar-renderer.mjs?build=vox-v1-20261211-r6';
 export const DEFAULT_AVATAR_URL='https://raw.githubusercontent.com/memoriesrohit/avatar-studio/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models/daniel_formal.glb';
 export const MAX_AVATAR_BYTES=25*1024*1024;
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,Number.isFinite(v)?v:0));
@@ -67,7 +68,7 @@ export function mountAvatarRenderer({canvas,status,empty,controls,fileInput,save
 
   async function dependencies(){
     if(THREE&&GLTFLoader)return;
-    const [t,l]=await Promise.all([import('./vendor/three/three.module.js?build=vox-v1-20261211-r2'),import('./vendor/three/GLTFLoader.js?build=vox-v1-20261211-r2')]);
+    const [t,l]=await Promise.all([import('./vendor/three/three.module.js'),import('./vendor/three/GLTFLoader.js')]);
     THREE=t;GLTFLoader=l.GLTFLoader;
   }
   function resize(){
@@ -237,6 +238,8 @@ export function mountAvatarRenderer({canvas,status,empty,controls,fileInput,save
   if(empty)empty.hidden=false;
   init();
   return{
+    contractVersion:AVATAR_RENDERER_VERSION,
+    capabilities:{audioDrivenLipSync:'approximate-audio-envelope',expressions:true,gaze:true,blink:true},
     setVoiceState,setAudioStream,setExpression,
     setVisible(value){visible=!!value;if(visible)start();else stop()},
     install,loadURL,get hasAvatar(){return !!model},get localPreviewEnabled(){return preview},

@@ -1,18 +1,20 @@
 import {mountAITextPanel} from './ai-text-ui.mjs';
-import {mountAvatarRenderer} from './vox-avatar.mjs?build=vox-v1-20261211-r2';
+import {mountAvatarRenderer} from './vox-avatar.mjs';
+import {assertAvatarRenderer} from './avatar-renderer.mjs?build=vox-v1-20261211-r6';
 
 // Academy owns teacher identity and lesson placement. The replaceable renderer owns
 // only the browser face; a decoded live teacher video always takes precedence.
 export function mountTeacherStage({host=window.academyVoiceHost,doc=document,win=window,createAvatar=mountAvatarRenderer}={}){
   const stage=doc.getElementById('teacher-stage-shell'),dock=doc.getElementById('teacher-dock');
   const video=doc.getElementById('vox-teacher-video'),canvas=stage.querySelector('[data-avatar-canvas]');
+  video.muted=true;video.playsInline=true;
   const empty=stage.querySelector('[data-video-empty]'),controls=stage.querySelector('[data-avatar-controls]');
   const fileInput=stage.querySelector('[data-avatar-file]'),saveButton=stage.querySelector('[data-avatar-save]');
   const forgetButton=stage.querySelector('[data-avatar-forget]'),avatarStatus=stage.querySelector('[data-avatar-status]');
   const videoStatus=stage.querySelector('[data-video-status]'),voiceStatus=stage.querySelector('[data-stage-voice]');
   const cue=stage.querySelector('[data-stage-cue]'),caption=stage.querySelector('[data-video-caption]');
   const canRender=typeof canvas?.getContext==='function'||createAvatar!==mountAvatarRenderer;
-  const avatarRenderer=canRender?createAvatar({canvas,status:avatarStatus,empty,controls,fileInput,saveButton,forgetButton,win}):null;
+  const avatarRenderer=canRender?assertAvatarRenderer(createAvatar({canvas,status:avatarStatus,empty,controls,fileInput,saveButton,forgetButton,win})):null;
   const phases={responding:'Vox is preparing a response',disconnected:'Voice not connected',connecting:'Voice connecting',listening:'Voice listening',speaking:'Vox speaking',interrupted:'Interrupted — listening',playback_blocked:'Audio needs a click',provider_error:'Voice provider error',error:'Voice connection failed'};
   const watchedTracks=new WeakSet();
   function place(parent){if(stage.parentNode!==parent)parent.append(stage)}
@@ -41,13 +43,21 @@ export function mountTeacherStage({host=window.academyVoiceHost,doc=document,win
     voiceStatus.textContent=phases[p.voice_phase]||'Voice not connected';
     media();
   }
+  function setVideoStream(stream){
+    if(video.srcObject===stream)return;
+    video.srcObject=stream||null;
+    if(stream)video.play?.().catch?.(()=>{videoStatus.textContent='Teacher video playback needs a click';media()});
+    else video.pause?.();
+    media();
+  }
   for(const event of ['loadeddata','playing','emptied','ended'])video.addEventListener(event,media);
   video.addEventListener('error',()=>{videoStatus.textContent='Teacher video playback error';media()});
   win.addEventListener('academy-state',sync);
   win.addEventListener('academy-teacher-state',sync);
   sync();
-  return{park,sync,videoElement:video,avatarRenderer,
+  return{contractVersion:1,park,sync,videoElement:video,avatarRenderer,setVideoStream,
     setVoiceState(state){avatarRenderer?.setVoiceState(state)},
-    setAudioStream(stream){avatarRenderer?.setAudioStream(stream)}};
+    setAudioStream(stream){avatarRenderer?.setAudioStream(stream)},
+    setExpression(value){avatarRenderer?.setExpression(value)}};
 }
 if(typeof window!=='undefined'&&window.academyVoiceHost){window.academyTeacherStage=mountTeacherStage();mountAITextPanel()}

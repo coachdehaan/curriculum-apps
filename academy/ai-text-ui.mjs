@@ -48,6 +48,7 @@ export function mountAITextPanel({host=window.academyVoiceHost,doc=document,win=
     }finally{canvas.width=canvas.height=0}
   };
   win.addEventListener('academy-class-stopped',()=>stopCamera());
+  win.addEventListener('academy-provider-capture-start',()=>stopCamera('Camera preview stopped for the live conversation.'));
   win.addEventListener('pagehide',()=>stopCamera());
   doc.addEventListener?.('visibilitychange',()=>{if(doc.hidden)stopCamera()});
   function update(){
