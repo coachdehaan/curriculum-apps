@@ -10,7 +10,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   const $=selector=>panel.querySelector(selector),label=$('[data-voice-status]'),saved=$('[data-voice-save-status]'),rows=$('[data-voice-rows]');
   const providerSelect=$('[data-voice-provider]'),providerStatus=$('[data-provider-status]'),providerEligibility=$('[data-provider-eligibility]'),providerChoices=$('[data-provider-choices]');
   const supported=!!media?.getUserMedia&&typeof Peer==='function'&&win.isSecureContext;
-  let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false,providerReadiness=null;
+  let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false,providerReadiness=null,providerReadinessState='not_checked';
   let medullaPrefetchScope='',medullaPrefetchId=null,medullaPrefetchPromise=null;
   const toolOperations=new Map();
   let selectedProviderId='openai_local',providerStates=typeof host.providerCatalog==='function'?unavailableProviderCatalog():normalizeProviderCatalog(null,{openAIEnabled:!!host.enabled()}),voice=null,adapterEpoch=0;
@@ -30,9 +30,9 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     const selected=providerFor(selectedProviderId);if(!selected)return;
     const focusProviderPath=$('[data-focus-provider-path]');if(focusProviderPath)focusProviderPath.textContent=selected.label;
     const readiness=selected.available&&!adapterInstalled(selected.id)?'Server configured; browser adapter is not installed':providerStatusText(selected);
-    const gateLabels={enable_flag_ok:'voice enable flag is off',owner_approval_ok:'owner approval is missing',api_key_present:'OpenAI API key is missing',owner_binding_present:'owner binding is missing',owner_binding_matches:'owner binding does not match',model_allowed:'Realtime model is not allowed'};
-    const failedGates=Object.entries(providerReadiness||{}).filter(([key,value])=>key!=='ready'&&value===false).map(([key])=>gateLabels[key]||key);
-    const diagnostics=failedGates.length?` Setup check: ${failedGates.join('; ')}.`:'';
+    const gateLabels={ready:'ready',enable_flag_ok:'enable flag',owner_approval_ok:'owner approval',api_key_present:'OpenAI key present',owner_binding_present:'owner binding configured',owner_binding_matches:'owner binding matches',model_allowed:'Realtime model allowed'};
+    const gateFacts=Object.entries(providerReadiness||{}).filter(([key,value])=>key==='ready'||typeof value==='boolean').map(([key,value])=>`${gateLabels[key]||key}=${value?'yes':'no'}`);
+    const diagnostics=!selected.available||!host.enabled()?` Runtime check: ${providerReadinessState}${gateFacts.length?` [${gateFacts.join(', ')}]`:''}; bootstrap availability=${host.enabled()?'yes':'no'}.`:'';
     if(providerStatus)providerStatus.textContent=`${selected.label}: ${readiness}.${selected.reason?' '+selected.reason:''}${diagnostics}`;
     if(providerEligibility)providerEligibility.textContent=selected.studentEligibility==='owner_only'?'Eligibility: owner-only test with fictional learners.':selected.studentEligibility==='not_eligible_under_current_beta'?'Eligibility: not available for learners under 18 under current published Beta policy.':`Eligibility: ${selected.studentEligibility.replaceAll('_',' ')}; student use remains disabled until verified.`;
     if(providerChoices){const choices=[['Personas',selected.personas],['Voices',selected.voices],['Models',selected.models]].filter(([,values])=>values.length).map(([name,values])=>`${name}: ${values.join(', ')}`);providerChoices.textContent=choices.length?choices.join(' · '):'Persona, voice and model choices will appear after the provider adapter is configured.'}
@@ -152,8 +152,8 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     if(typeof host.providerCatalog!=='function')return;
     try{providerStates=normalizeProviderCatalog(await host.providerCatalog(),{openAIEnabled:!!host.enabled()})}
     catch{providerStates=unavailableProviderCatalog()}
-    try{const diagnostic=await host.voiceReadiness?.();providerReadiness=diagnostic?.readiness||null}
-    catch{providerReadiness=null}
+    try{const diagnostic=await host.voiceReadiness?.();providerReadiness=diagnostic?.readiness||null;providerReadinessState=providerReadiness&&typeof providerReadiness==='object'?'received':typeof host.voiceReadiness==='function'?'response_missing':'not_available'}
+    catch{providerReadiness=null;providerReadinessState='request_failed'}
     renderProviderSettings();status();
   }
   async function selectProvider(id){
