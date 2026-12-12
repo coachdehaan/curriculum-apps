@@ -361,6 +361,6 @@ body[data-focus-mode="voice-medulla"] [data-provider-settings],
 body[data-focus-mode="voice-medulla"] [data-provider-benchmark],
 body[data-focus-mode="voice-medulla"] #integrations-toggle,
 body[data-focus-mode="voice-medulla"] [data-avatar-controls],
-body[data-focus-mode="voice-medulla"] #teacher-stage-shell section[aria-label="Write to Mr. Vox"] fieldset {display:none!important}
+body[data-focus-mode="voice-medulla"] #teacher-stage-shell section[aria-label="Write to Mr. Vox"] {display:none!important}
 body[data-focus-mode="voice-medulla"] .focus-provider-path {margin:0 0 .4rem;font-weight:650;color:#214d42}
 
