@@ -140,7 +140,7 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
   if(b.id==='start-owner-conversation'||b.id==='start-owner-conversation-top'){
     if(busy||pending||!connected||!window.academyLiveVoice)return;
     ownerConversation={session_id:crypto.randomUUID(),purpose:'OWNER_CONVERSATION',view:'conversation',transcripts:[]};render();notice('Private conversation opened. No lesson or learner record is attached.');
-    if(bootstrap?.voice_experiment?.enabled===true)void window.academyLiveVoice.start();return;
+    return;
   }
   if(b.id==='save-owner-context'){
     if(!ownerConversation)return;
