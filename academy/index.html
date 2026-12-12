@@ -10,7 +10,8 @@
   
   
 </head>
-<body class="teacher-first">
+<!-- Reversible owner focus view: remove data-focus-mode to restore the full Academy controls. -->
+<body class="teacher-first" data-focus-mode="voice-medulla">
   <header class="sidebar academy-header">
     <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">V<span>•</span></span><span>Mr. Vox<small>ACADEMY</small></span></a>
     <p class="nav-caption">YOUR CLASSROOM</p>
@@ -74,7 +75,7 @@
       </div>
       <div id="voice-dock" hidden>
         <section id="vox-live-panel" class="voice-panel" aria-label="Talk to Mr. Vox" hidden>
-          <div class="voice-panel-heading"><h3>Talk to Mr. Vox</h3><p class="voice-trial-note">Private owner conversation · up to 60 minutes</p><p role="status" aria-live="polite" data-voice-status>Live voice is not configured.</p></div>
+          <div class="voice-panel-heading"><h3>Talk to Mr. Vox</h3><p class="focus-provider-path">Selected test route: OpenAI Realtime + Academy 3D face</p><p class="voice-trial-note">Private owner conversation · up to 60 minutes</p><p role="status" aria-live="polite" data-voice-status>Live voice is not configured.</p></div>
           <details class="provider-settings" data-provider-settings>
             <summary>Voice and face providers</summary>
             <label class="form-label" for="voice-provider">Select an integration</label>
@@ -162,4 +163,5 @@
   </div>
 </body>
 </html>
+
 
