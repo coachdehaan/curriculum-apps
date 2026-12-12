@@ -150,10 +150,12 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   }
   async function refreshProviderCatalog(){
     if(typeof host.providerCatalog!=='function')return;
-    try{providerStates=normalizeProviderCatalog(await host.providerCatalog(),{openAIEnabled:!!host.enabled()});providerCatalogState='received'}
-    catch(error){providerStates=unavailableProviderCatalog();providerCatalogState=Number.isSafeInteger(error?.status)&&error.status>=100&&error.status<=599?'http_'+error.status:'request_failed'}
+    let catalog=null;
+    try{catalog=await host.providerCatalog();providerCatalogState='received'}
+    catch(error){providerCatalogState=Number.isSafeInteger(error?.status)&&error.status>=100&&error.status<=599?'http_'+error.status:'request_failed'}
     try{const diagnostic=await host.voiceReadiness?.();providerReadiness=diagnostic?.readiness||null;providerReadinessState=providerReadiness&&typeof providerReadiness==='object'?'received':typeof host.voiceReadiness==='function'?'response_missing':'not_available'}
     catch(error){providerReadiness=null;providerReadinessState=Number.isSafeInteger(error?.status)&&error.status>=100&&error.status<=599?'http_'+error.status:'request_failed'}
+    providerStates=catalog?normalizeProviderCatalog(catalog,{openAIEnabled:host.enabled()===true&&providerReadiness?.ready===true}):unavailableProviderCatalog();
     renderProviderSettings();status();
   }
   async function selectProvider(id){
