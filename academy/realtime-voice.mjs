@@ -1,4 +1,5 @@
 import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=vox-v1-20261211-r7';
+import {OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261213-r1';
 
 // Provider transport only. Academy identity, authorization and records stay host-owned.
 export class OpenAIRealtimeVoice {
@@ -6,7 +7,7 @@ export class OpenAIRealtimeVoice {
     Object.assign(this,{onEvent,onStatus,onRemoteAudioStream,onRemoteVideoStream,onToolCall,media,Peer,fetchImpl,audio});
     this.contractVersion=1;
     this.capabilities={input:{audio:'adapter',video:'none',acceptsHostTracks:false},output:{audio:'remote-track',video:'none'},features:{transcripts:true,turnEvents:true,interruption:true,contextUpdates:false,toolCalls:true}};
-    this.toolNames=new Set(CLASSROOM_TOOL_NAMES);
+    this.toolNames=new Set([...CLASSROOM_TOOL_NAMES,...OWNER_MEMORY_TOOL_NAMES]);
     this.epoch=0;this.audio.autoplay=true;this.microphoneEnabled=true;this.eventSequence=0;this.sourceAudioStream=null;this.avatarPlaybackStream=null;
   }
   eventKey(type,eventId){
@@ -175,7 +176,8 @@ export class OpenAIRealtimeVoice {
   }
   setContext(){return false}
   setTools(tools){
-    if(!Array.isArray(tools)||tools.some(tool=>!CLASSROOM_TOOL_NAMES.includes(typeof tool==='string'?tool:tool?.name)))return false;
+    const allowed=new Set([...CLASSROOM_TOOL_NAMES,...OWNER_MEMORY_TOOL_NAMES]);
+    if(!Array.isArray(tools)||tools.some(tool=>!allowed.has(typeof tool==='string'?tool:tool?.name)))return false;
     this.toolNames=new Set(tools.map(tool=>typeof tool==='string'?tool:tool.name));return true;
   }
   sendToolResult({call_id,output}={}){
