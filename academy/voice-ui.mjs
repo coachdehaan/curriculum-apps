@@ -1,8 +1,9 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=vox-v1-20261212-fetchfix';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=vox-v1-20261213-memory';
 import {assertConversationAdapter} from './conversation-adapter.mjs?build=vox-v1-20261211-r7';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=vox-v1-20261211-r7';
 import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=vox-v1-20261211-r7';
+import {OWNER_MEMORY_TOOL_DEFINITIONS} from './owner-memory-tools.mjs?build=vox-v1-20261213-r1';
 import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=vox-v1-20261211-r8';
 
 // Stable controller; the existing Academy owns identity, state and timeline writes.
@@ -56,11 +57,12 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
       onRemoteAudioStream:stream=>{if(generation===adapterEpoch)win.academyTeacherStage?.setAudioStream?.(stream)},
       onRemoteVideoStream:stream=>{if(generation===adapterEpoch)win.academyTeacherStage?.setVideoStream?.(stream)},
       onToolCall:call=>{
-        if(generation!==adapterEpoch||!binding?.reserved||typeof host.classroomTool!=='function')return{ok:false,error:'The classroom action could not be confirmed.'};
+        if(generation!==adapterEpoch||!binding?.reserved)return{ok:false,error:'The requested action could not be confirmed.'};
         const key=`${binding.run_id}:${call.call_id}`;
         if(!toolOperations.has(key))toolOperations.set(key,crypto.randomUUID());
         while(toolOperations.size>100)toolOperations.delete(toolOperations.keys().next().value);
-        return host.classroomTool({...call,operation_id:toolOperations.get(key),learner:binding.learner,session_id:binding.session_id,run_id:binding.run_id});
+        if(isOwnerConversation(binding))return typeof host.ownerMemoryTool==='function'?host.ownerMemoryTool({...call,operation_id:toolOperations.get(key),conversation_id:binding.session_id}):{ok:false,error:'Owner memory is unavailable.'};
+        return typeof host.classroomTool==='function'?host.classroomTool({...call,operation_id:toolOperations.get(key),learner:binding.learner,session_id:binding.session_id,run_id:binding.run_id}):{ok:false,error:'The classroom action could not be confirmed.'};
       },
       onEvent:e=>{if(generation===adapterEpoch&&binding?.reserved){
         benchmark.observeEvent(e);
@@ -180,7 +182,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     const snapshot=host.snapshot();void ensureMedullaPrefetch(snapshot);
     const run=binding={...snapshot,run_id:crypto.randomUUID(),reserved:false};
     try{
-      if(voice.capabilities.features.toolCalls)voice.setTools(isOwnerConversation(run)?[]:CLASSROOM_TOOL_DEFINITIONS);
+      if(voice.capabilities.features.toolCalls)voice.setTools(isOwnerConversation(run)?OWNER_MEMORY_TOOL_DEFINITIONS:CLASSROOM_TOOL_DEFINITIONS);
       if(voice.capabilities.input.video==='adapter')win.dispatchEvent(new Event('academy-provider-capture-start'));
       await voice.start(async()=>{
         const current=host.snapshot();
@@ -191,6 +193,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
           const request={conversation_id:run.session_id,operation_id:run.run_id};
           if(medullaPrefetchScope===scope(run)&&medullaPrefetchId)request.medulla_prefetch_id=medullaPrefetchId;
           const token=await host.post('conversation_start',request);
+           host.onOwnerMemoryReceipt?.(token?.medulla_receipt||null);
           run.reserved=true;
           if(!active())enqueue('conversation_event',{run_id:run.run_id,event_key:'cancelled-before-connect',phase:'cancelled',text:'Stopped before voice connected.'},run);
           return token;
