@@ -8,7 +8,16 @@ export class OpenAIRealtimeVoice {
     this.contractVersion=1;
     this.capabilities={input:{audio:'adapter',video:'none',acceptsHostTracks:false},output:{audio:'remote-track',video:'none'},features:{transcripts:true,turnEvents:true,interruption:true,contextUpdates:false,toolCalls:true}};
     this.toolNames=new Set([...CLASSROOM_TOOL_NAMES,...OWNER_MEMORY_TOOL_NAMES]);
-    this.epoch=0;this.audio.autoplay=true;this.microphoneEnabled=true;this.eventSequence=0;this.sourceAudioStream=null;this.avatarPlaybackStream=null;
+    this.epoch=0;this.audio.autoplay=true;this.microphoneEnabled=true;this.eventSequence=0;this.sourceAudioStream=null;this.avatarPlaybackStream=null;this.pendingInputItemIds=[];this.lastInputItemId=null;this.inputTurnSequence=0;this.inputTurnOrders=new Map();this.responseTurns=new Map();
+  }
+  rememberInputItem(itemId,{queue=false}={}){
+    if(typeof itemId!=='string'||!itemId)return null;
+    let order=this.inputTurnOrders.get(itemId);
+    if(!Number.isSafeInteger(order)){order=++this.inputTurnSequence;this.inputTurnOrders.set(itemId,order)}
+    this.lastInputItemId=itemId;
+    if(queue&&!this.pendingInputItemIds.includes(itemId))this.pendingInputItemIds.push(itemId);
+    while(this.inputTurnOrders.size>100){const oldest=this.inputTurnOrders.keys().next().value;this.inputTurnOrders.delete(oldest);this.responseTurns.forEach((value,key)=>{if(value.turn_id===oldest)this.responseTurns.delete(key)})}
+    return order;
   }
   eventKey(type,eventId){
     if(typeof eventId==='string'&&eventId.trim())return eventId.slice(0,128);
@@ -49,7 +58,7 @@ export class OpenAIRealtimeVoice {
   }
   async start(mint,{inputMedia=null}={}){
     if(inputMedia?.audioTrack||inputMedia?.videoTrack)throw Error('OpenAI Realtime owns its microphone and does not accept host media tracks.');
-    this.stop();const epoch=++this.epoch;this.startedAt=Date.now();let stage='microphone_capture';this.onStatus('connecting');
+    this.stop();this.pendingInputItemIds=[];this.lastInputItemId=null;this.inputTurnSequence=0;this.inputTurnOrders.clear();this.responseTurns.clear();const epoch=++this.epoch;this.startedAt=Date.now();let stage='microphone_capture';this.onStatus('connecting');
     try{
       const stream=await this.media.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(epoch!==this.epoch){stream.getTracks().forEach(t=>t.stop());return}
@@ -74,8 +83,15 @@ export class OpenAIRealtimeVoice {
         if(epoch!==this.epoch)return;
         try{
           const m=JSON.parse(e.data);
-          if(m.type==='response.output_audio_transcript.done'&&typeof m.transcript==='string')this.onEvent({phase:'assistant_transcript',event_key:this.eventKey(m.type,m.event_id||m.item_id),text:m.transcript});
-          if(m.type==='conversation.item.input_audio_transcription.completed'&&typeof m.transcript==='string')this.onEvent({phase:'question_transcript',event_key:this.eventKey(m.type,m.event_id||m.item_id),text:m.transcript});
+          if(m.type==='input_audio_buffer.committed'&&typeof m.item_id==='string')this.rememberInputItem(m.item_id,{queue:true});
+          if(m.type==='response.output_audio_transcript.done'&&typeof m.transcript==='string'){
+            const turn=this.responseTurns.get(m.response_id)||this.responseMeta;
+            this.onEvent({phase:'assistant_transcript',event_key:this.eventKey(m.type,m.event_id||m.item_id),text:m.transcript,turn_id:turn?.turn_id||null,turn_order:turn?.turn_order||null,response_id:m.response_id||null,item_id:m.item_id||null});
+          }
+          if(m.type==='conversation.item.input_audio_transcription.completed'&&typeof m.transcript==='string'){
+            const order=this.rememberInputItem(m.item_id);
+            this.onEvent({phase:'question_transcript',event_key:this.eventKey(m.type,m.event_id||m.item_id),text:m.transcript,turn_id:m.item_id||null,turn_order:order});
+          }
           if(m.type==='input_audio_buffer.speech_started'){
             const duringResponse=!!(this.responseId||this.speaking);
             if(duringResponse)this.pendingInterruptionReason='server_vad_speech_started';
@@ -96,8 +112,11 @@ export class OpenAIRealtimeVoice {
           if(m.type==='response.created'&&m.response?.id){
             this.cancelSent=false;
             this.responseId=m.response.id;
-            this.responseMeta={id:m.response.id,startedAt:Date.now(),status:'in_progress',playbackStarted:false};
-            this.record('response_status',m.event_id||m.response.id,{response_id:m.response.id,status:'created'});
+            const inputItemId=this.pendingInputItemIds.shift()||this.lastInputItemId||null;
+            const turnOrder=inputItemId?this.inputTurnOrders.get(inputItemId)||null:null;
+            this.responseMeta={id:m.response.id,startedAt:Date.now(),status:'in_progress',playbackStarted:false,turn_id:inputItemId,turn_order:turnOrder};
+            this.responseTurns.set(m.response.id,{turn_id:inputItemId,turn_order:turnOrder});
+            this.record('response_status',m.event_id||m.response.id,{response_id:m.response.id,status:'created',turn_id:inputItemId,turn_order:turnOrder});
             this.onStatus('responding');
           }
           if(m.type==='response.done'&&m.response?.id===this.responseId){
@@ -105,8 +124,9 @@ export class OpenAIRealtimeVoice {
             response.status=m.response.status||'unknown';
             const hasAudio=this.responseHasAudio(m.response);
             const usage=this.responseUsage(m.response);
-            this.record('response_status',m.event_id||m.response.id,{...this.providerDetails(m.response),...(usage?{usage}:{}),response_id:m.response.id,status:response.status,
+            this.record('response_status',m.event_id||m.response.id,{...this.providerDetails(m.response),...(usage?{usage}:{}),response_id:m.response.id,status:response.status,turn_id:response.turn_id||null,turn_order:response.turn_order||null,
               elapsed_ms:Math.max(0,Date.now()-(response.startedAt||Date.now())),playback:this.speaking?'playing':response.playbackEnded?'ended':response.playbackCleared?'cleared':hasAudio===false?'none':'pending'});
+            this.responseTurns.delete(m.response.id);
             this.responseId=null;
             if(m.response.status==='failed'){
               clearTimeout(this.playbackTimer);
@@ -224,7 +244,7 @@ export class OpenAIRealtimeVoice {
     this.audio.pause();
     this.audio.srcObject?.getTracks?.().forEach(track=>track.stop());
     this.audio.srcObject=null;this.sourceAudioStream=null;this.avatarPlaybackStream=null;try{this.onRemoteAudioStream(null);this.onRemoteVideoStream(null)}catch{};
-    this.dc=null;this.pc=null;this.stream=null;this.negotiation=null;this.speaking=false;this.responseId=null;this.responseMeta=null;this.cancelSent=false;this.closing=false;
+    this.dc=null;this.pc=null;this.stream=null;this.negotiation=null;this.speaking=false;this.responseId=null;this.responseMeta=null;this.cancelSent=false;this.closing=false;this.pendingInputItemIds=[];this.lastInputItemId=null;this.responseTurns.clear();
     this.onStatus(reason);
     if(active){
       this.lastStop={microphone_tracks:tracks.length,microphone_released:tracks.every(t=>t.readyState==='ended'),peer_state:pc?.connectionState||'closed'};
@@ -232,3 +252,4 @@ export class OpenAIRealtimeVoice {
     }
   }
 }
+
