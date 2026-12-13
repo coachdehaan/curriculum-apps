@@ -236,7 +236,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     status();
   }
   $('[data-voice-start]').onclick=start;
-  $('[data-voice-stop]').onclick=async()=>{if(isOwnerConversation(host.snapshot()))await host.flushOwnerSummary?.();voice?.stop('owner_stop')};
+  $('[data-voice-stop]').onclick=async()=>{if(isOwnerConversation(host.snapshot()))await host.flushOwnerMemory?.();voice?.stop('owner_stop')};
   $('[data-voice-interrupt]').onclick=()=>{benchmark.markInterrupt();voice?.interrupt()};
   $('[data-voice-play]').onclick=()=>voice?.resumePlayback();
   $('[data-voice-mic]').onclick=()=>{if(!active())return;micMuted=!micMuted;voice?.setMicrophoneEnabled(!micMuted);status()};
@@ -259,7 +259,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   win.addEventListener('academy-owner-connected',refreshProviderCatalog);
   sync();
   refreshProviderCatalog();
-  return{sync,start,selectProvider,refreshProviderCatalog,runId:()=>active()&&binding?.reserved?binding.run_id:null,requestOwnerSummary:({final=false}={})=>typeof voice?.requestOwnerSummary==='function'?voice.requestOwnerSummary({final}):Promise.resolve({ok:false,saved:false,status:'unsupported'}),stop:(reason='owner_stop')=>voice?.stop(reason),whenIdle:()=>flushing||Promise.resolve()};
+  return{sync,start,selectProvider,refreshProviderCatalog,runId:()=>active()&&binding?.reserved?binding.run_id:null,stop:(reason='owner_stop')=>voice?.stop(reason),whenIdle:()=>flushing||Promise.resolve()};
 }
 if(typeof window!=='undefined'&&window.academyVoiceHost){
   window.academyLiveVoice=mountVoicePanel();

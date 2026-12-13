@@ -92,7 +92,6 @@ export class OpenAIRealtimeVoice {
             if(reason)this.pendingInterruptionReason=null;
             this.onStatus(this.speaking?'speaking':m.type==='output_audio_buffer.cleared'?'interrupted':'listening');
             this.record(playback[m.type],m.event_id,{event:m.type,...(reason?{reason}:{}),response_id:response?.id});
-            if(m.type==='output_audio_buffer.stopped')this.tryStartOwnerSummary(epoch);
           }
           if(m.type==='response.created'&&m.response?.id){
             this.cancelSent=false;
@@ -119,7 +118,6 @@ export class OpenAIRealtimeVoice {
             else{this.onStatus('responding');this.waitForPlayback(epoch,response)}
             const calls=m.response.status==='completed'&&Array.isArray(m.response.output)?m.response.output.filter(item=>item?.type==='function_call'&&this.toolNames.has(item.name)&&typeof item.call_id==='string'&&typeof item.arguments==='string'):[];
             if(calls.length)void this.executeFunctionCalls(calls,epoch);
-            else if(hasAudio===false||response.playbackEnded)this.tryStartOwnerSummary(epoch);
           }
           if(m.type==='error'){
             clearTimeout(this.playbackTimer);
@@ -161,38 +159,8 @@ export class OpenAIRealtimeVoice {
         if(serialized.length>12000)throw new Error('tool_result_too_large');
         this.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:item.call_id,output:serialized}}));
       }
-      const summaryCall=calls.find(call=>call.name==='save_owner_session_summary');
-      if(summaryCall){
-        const result=outputs.find(item=>item.call_id===summaryCall.call_id)?.output||{ok:false,saved:false,status:'unconfirmed'};
-        this.resolveOwnerSummary(result);
-        this.dc.send(JSON.stringify({type:'response.create',response:{output_modalities:['text'],tool_choice:'none',conversation:'none',instructions:'The background summary operation is complete. Do not produce user-facing content.'}}));
-      }else this.dc.send(JSON.stringify({type:'response.create'}));
+      this.dc.send(JSON.stringify({type:'response.create'}));
     }catch{if(!this.closing)this.stop('error')}
-  }
-  requestOwnerSummary({final=false}={}){
-    if(this.dc?.readyState!=='open')return Promise.resolve({ok:false,saved:false,status:'not_connected'});
-    if(this.ownerSummaryRequest)return this.ownerSummaryRequest.promise;
-    let resolve;
-    const promise=new Promise(done=>{resolve=done});
-    const request={final:!!final,started:false,resolve,promise,timer:setTimeout(()=>this.resolveOwnerSummary({ok:false,saved:false,status:'timeout'}),12000)};
-    this.ownerSummaryRequest=request;
-    this.tryStartOwnerSummary(this.epoch);
-    return promise;
-  }
-  tryStartOwnerSummary(epoch=this.epoch){
-    const request=this.ownerSummaryRequest;
-    if(!request||request.started||epoch!==this.epoch||this.responseId||this.speaking||this.dc?.readyState!=='open')return false;
-    request.started=true;
-    try{
-      this.dc.send(JSON.stringify({type:'response.create',response:{output_modalities:['text'],tool_choice:{type:'function',name:'save_owner_session_summary'},instructions:'Create a silent background summary of the private owner conversation so far and call save_owner_session_summary with only that summary. Include a few useful, non-sensitive topics or preferences Mr. D stated. Do not include verbatim dialogue, sensitive personal or health information, financial details, credentials, secrets, or temporary details. Keep it under 1000 characters. Do not answer the owner or speak aloud.'}}));
-      return true;
-    }catch{this.resolveOwnerSummary({ok:false,saved:false,status:'unavailable'});return false}
-  }
-  resolveOwnerSummary(result){
-    const request=this.ownerSummaryRequest;
-    if(!request)return;
-    clearTimeout(request.timer);this.ownerSummaryRequest=null;
-    try{request.resolve(result||{ok:false,saved:false,status:'unconfirmed'})}catch{}
   }
   shareObservation(text){
     if(typeof text!=='string'||!text.trim()||this.dc?.readyState!=='open')return false;
@@ -250,7 +218,6 @@ export class OpenAIRealtimeVoice {
     return this.audio.play().then(()=>{if(epoch===this.epoch)this.onStatus(this.speaking?'speaking':'listening')}).catch(()=>{if(epoch===this.epoch)this.onStatus('playback_blocked')});
   }
   stop(reason='disconnected'){
-    if(this.ownerSummaryRequest)this.resolveOwnerSummary({ok:false,saved:false,status:'stopped'});
     const pc=this.pc,tracks=this.stream?.getTracks()||[],active=!!(pc||this.stream);
     ++this.epoch;this.closing=true;this.interrupt('transport_stop');clearTimeout(this.timer);clearTimeout(this.playbackTimer);this.negotiation?.abort();
     this.dc?.close();pc?.close();tracks.forEach(t=>t.stop());
