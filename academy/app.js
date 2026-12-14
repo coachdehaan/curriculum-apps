@@ -1,7 +1,7 @@
 import {ownerSession} from './owner-session.mjs';
 import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=vox-v1-20261211-r7';
 import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=vox-v1-20261211-r7';
-import {completedOwnerMemoryTurns} from './owner-memory-client.mjs?build=vox-memory-continuity-v2';
+import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput} from './owner-memory-client.mjs?build=owner-memory-v2-stopfresh-20261214-r1';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
@@ -116,7 +116,10 @@ function syncNotes({force=false}={}){const box=$('#notes-scroll');if(!box)return
 }
 function completedOwnerTurnPairs(){return ownerConversation?completedOwnerMemoryTurns(ownerConversation.transcripts):[]}
 function completedOwnerTurns(){return completedOwnerTurnPairs().length}
-function ownerMemoryStatus(message){if(!ownerConversation)return;ownerConversation.summary_status=message;const status=document.getElementById('owner-summary-status');if(status)status.textContent=message}
+function newOwnerConversation({memory_revision=0,memory_generation=0,automatic_profile=null,memory_status='Medulla memory check is waiting for the first voice connection.',continuity_status='Medulla memory check will run before Vox speaks.',summary_status='Automatic profile status is waiting for completed turns.'}={}){
+  return{session_id:crypto.randomUUID(),purpose:'OWNER_CONVERSATION',view:'conversation',transcripts:[],memory_status,continuity_status,memory_revision,memory_generation,memory_saved_turn:0,memory_requests:{},final_memory_saved:false,final_memory_utterance_count:0,memory_pending:false,memory_promise:null,memory_save_failed:false,memory_next_action:'rotate',finalizing:false,finalize_promise:null,automatic_profile,summary_status};
+}
+function ownerMemoryStatus(message){if(!ownerConversation)return;ownerConversation.summary_status=message;const status=document.getElementById('owner-summary-status');if(status)status.textContent=message;const retry=document.getElementById('retry-owner-memory');if(retry){retry.hidden=!ownerConversation.memory_save_failed;retry.disabled=!!ownerConversation.finalizing;retry.textContent=ownerConversation.memory_next_action==='close'?'Retry save and end conversation':'Retry save and start a fresh conversation'}}
 function latestOwnerSession(profile){return(Array.isArray(profile?.sessions)?profile.sessions:[]).slice().sort((a,b)=>Date.parse(b.updated_at||'')-Date.parse(a.updated_at||''))[0]||null}
 function ownerContinuityMessage(profile,outcome='included',factsCount=0){
   if(outcome==='timeout'||outcome==='error')return`Medulla memory check could not be confirmed (${outcome}). Vox will start without claiming a saved recap.`;
@@ -135,42 +138,84 @@ async function refreshOwnerMemoryProfile(current){
   return true;
 }
 function ownerProfileMarkup(profile){const entries=Array.isArray(profile?.entries)?profile.entries:[],sessions=Array.isArray(profile?.sessions)?profile.sessions:[];return entries.length||sessions.length?`${entries.length?`<h3>Profile observations</h3><ul>${entries.map(item=>`<li><b>${esc(item.category)}</b> (${esc(item.evidence||'unspecified')}, confidence ${esc(item.confidence??'—')}, revision ${esc(item.revision??'—')})<br><small>Updated ${esc(item.updated_at||'unknown')}; turns ${esc((item.turn_numbers||[]).join(', ')||'not recorded')}</small><label class="sr-only" for="owner-auto-memory-${esc(item.id)}">Edit automatic memory observation</label><input class="standard" id="owner-auto-memory-${esc(item.id)}" data-owner-memory-input="${esc(item.id)}" maxlength="240" value="${esc(item.text)}"><div class="form-actions"><button type="button" class="secondary" data-auto-memory-action="replace" data-auto-memory-id="${esc(item.id)}">Save edit</button><button type="button" class="secondary" data-auto-memory-action="delete" data-auto-memory-id="${esc(item.id)}">Remove</button></div></li>`).join('')}</ul>`:''}${sessions.length?`<h3>Recent sessions</h3><ul>${sessions.map(item=>`<li>${esc(item.summary)}<br><small>Updated ${esc(item.updated_at||'unknown')}; session revision ${esc(item.revision??'—')}</small></li>`).join('')}</ul>`:''}`:'<p class="subtle">No automatic profile observations or session summaries have been saved yet.</p>'}
-function requestOwnerMemoryEvaluation({final=false}={}){
+async function requestOwnerMemoryEvaluation({final=false,retry=false}={}){
   const current=ownerConversation;if(!current)return Promise.resolve({saved:false,status:'not_owner'});
   if(current.memory_pending){const pending=current.memory_promise||Promise.resolve({saved:false,status:'pending'});return final?Promise.resolve(pending).then(()=>ownerConversation===current?requestOwnerMemoryEvaluation({final:true}):{saved:false,status:'conversation_closed'}):pending}
-  const allTurns=completedOwnerTurnPairs(),batch=final?allTurns:allTurns.filter(turn=>turn.turn_number>current.memory_saved_turn).slice(0,3);
-  if(final&&current.final_memory_saved&&current.final_memory_turn_count===batch.length)return Promise.resolve(current.last_memory_result||{saved:true,status:'saved',final_session:true});
-  if(!batch.length){if(final)ownerMemoryStatus('No complete user-and-Vox turn pair is available for a whole-session recap.');return Promise.resolve({saved:false,skipped:true,status:'not_due'})}
+  const input=ownerMemoryEvaluationInput(current.transcripts),allTurns=input.turns,batch=final?allTurns:allTurns.filter(turn=>turn.turn_number>current.memory_saved_turn).slice(0,3),unpaired=final?input.unpaired_utterances:[];
+  const transcriptCount=batch.length+unpaired.length;
+  if(final&&current.final_memory_saved&&current.final_memory_utterance_count===transcriptCount)return Promise.resolve(current.last_memory_result||{saved:true,status:'saved',final_session:true});
+  if(!transcriptCount){if(final)ownerMemoryStatus('No usable transcript was received for a whole-session recap.');return Promise.resolve({saved:false,skipped:true,status:'not_due'})}
   if(!final&&batch.length<3)return Promise.resolve({saved:false,skipped:true,status:'not_due'});
-  const range=`${final?'final':'checkpoint'}-${batch[0].turn_number}-${batch.at(-1).turn_number}`;
-  if(current.memory_failed_range===range)return Promise.resolve(current.last_memory_result||{saved:false,status:'previous_attempt_failed'});
+  const range=`${final?'final':'checkpoint'}-${batch.length}-${unpaired.length}-${batch[0]?.turn_number??0}-${batch.at(-1)?.turn_number??0}`;
+  if(current.memory_failed_range===range&&!retry)return Promise.resolve(current.last_memory_result||{saved:false,status:'previous_attempt_failed'});
   current.memory_requests||={};
+  if(current.memory_failed_range===range&&retry){
+    const prior=current.memory_requests[range];
+    if(prior?.request_id){try{
+      const reconciled=(await api('/api/voice/conversation_memory_result',{method:'POST',body:{conversation_id:current.session_id,request_id:prior.request_id},timeoutMs:7000})).result||{};
+      if(reconciled.saved===true){
+        current.memory_saved_turn=Math.max(current.memory_saved_turn,batch.at(-1)?.turn_number||0);current.memory_generation=prior.generation;current.memory_revision=Number.isSafeInteger(reconciled.memory_revision)?reconciled.memory_revision:current.memory_revision+1;
+        current.final_memory_saved=final;current.final_memory_utterance_count=transcriptCount;let readback=false;try{readback=await refreshOwnerMemoryProfile(current)}catch{}
+        current.last_memory_result={...reconciled,final_session:final,memory_revision:current.memory_revision,profile_readback:readback};current.memory_failed_range=null;current.memory_save_failed=false;
+        ownerMemoryStatus(`Medulla confirmed the prior save at revision ${current.memory_revision}; a fresh profile readback ${readback?'also succeeded':'is still unconfirmed'}.`);return reconciled;
+      }
+      if(reconciled.status==='failed')current.memory_requests[range]={request_id:uid().replaceAll('-',''),generation:current.memory_generation+1};
+    }catch{}}
+    current.memory_failed_range=null;current.memory_save_failed=false;
+  }
   if(!current.memory_requests[range])current.memory_requests[range]={request_id:uid().replaceAll('-',''),generation:current.memory_generation+1};
   const {request_id:requestId,generation}=current.memory_requests[range];current.memory_pending=true;
-  ownerMemoryStatus(final?`Reviewing all ${batch.length} completed turn pairs for a whole-session recap…`:'Evaluating a short completed-turn checkpoint separately from live voice…');
+  if(final)current.memory_save_failed=false;
+  ownerMemoryStatus(final?`Reviewing ${batch.length} completed turn pair(s) and ${unpaired.length} usable unpaired utterance(s) for a whole-session recap…`:'Evaluating a short completed-turn checkpoint separately from live voice…');
   const task=(async()=>{
-    const data=await api('/api/voice/conversation_memory_evaluate',{method:'POST',body:{conversation_id:current.session_id,operation_id:requestId,expected_revision:current.memory_revision,generation,final_session:final,turns:batch},timeoutMs:45000});
+    const data=await api('/api/voice/conversation_memory_evaluate',{method:'POST',body:{conversation_id:current.session_id,operation_id:requestId,expected_revision:current.memory_revision,generation,final_session:final,turns:batch,unpaired_utterances:unpaired},timeoutMs:45000});
     let result=data.result||{};if(result.request_id)current.memory_request_id=result.request_id;
     for(let attempt=0;!result.saved&&['pending','claimed','processing'].includes(result.status)&&attempt<7;attempt++){
       await new Promise(resolve=>setTimeout(resolve,Math.min(500*2**attempt,5000)));
       const receipt=await api('/api/voice/conversation_memory_result',{method:'POST',body:{conversation_id:current.session_id,request_id:result.request_id},timeoutMs:5000});result=receipt.result||result;
     }
     if(result.saved===true){
-      current.memory_saved_turn=Math.max(current.memory_saved_turn,batch.at(-1).turn_number);current.memory_generation=generation;current.memory_revision=Number.isSafeInteger(result.memory_revision)?result.memory_revision:current.memory_revision+1;
-      if(final){current.final_memory_saved=true;current.final_memory_turn_count=batch.length}
+      current.memory_saved_turn=Math.max(current.memory_saved_turn,batch.at(-1)?.turn_number||0);current.memory_generation=generation;current.memory_revision=Number.isSafeInteger(result.memory_revision)?result.memory_revision:current.memory_revision+1;
+      if(final){current.final_memory_saved=true;current.final_memory_utterance_count=transcriptCount;current.memory_failed_range=null;current.memory_save_failed=false}
       let readback=false;try{readback=await refreshOwnerMemoryProfile(current)}catch{}
-      ownerMemoryStatus(readback?(final?`Whole-session Medulla save and fresh readback confirmed at revision ${current.memory_revision} from ${batch.length} completed turn pairs.`:`Medulla checkpoint and fresh profile readback confirmed at revision ${current.memory_revision}.`):`Medulla acknowledged revision ${current.memory_revision}, but a fresh profile readback was not confirmed. No local placeholder records were created.`);
+      ownerMemoryStatus(readback?(final?`Whole-session Medulla save and fresh readback confirmed at revision ${current.memory_revision} from ${transcriptCount} transcript item(s).`:`Medulla checkpoint and fresh profile readback confirmed at revision ${current.memory_revision}.`):`Medulla acknowledged revision ${current.memory_revision}, but a fresh profile readback was not confirmed. No local placeholder records were created.`);
       current.last_memory_result={...result,final_session:final,memory_revision:current.memory_revision,profile_readback:readback};
     }else{
-      current.memory_failed_range=range;
-      ownerMemoryStatus(`Automatic memory was not confirmed (${result.error_code||result.status||'unavailable'}). This batch will not be retried automatically; raw turns remain only in this browser session.`);
+      current.memory_failed_range=range;if(final)current.memory_save_failed=true;
+      ownerMemoryStatus(`Automatic memory was not confirmed (${result.error_code||result.status||'unavailable'}). The ordered transcript remains only in this browser session; retry the save before starting a fresh voice session.`);
       current.last_memory_result={...result,saved:false};
     }
     return result;
-  })().catch(error=>{current.memory_failed_range=range;const code=Number.isSafeInteger(error?.status)?`HTTP ${error.status}`:(error?.code||'request_failed');ownerMemoryStatus(`Automatic memory was not confirmed (${code}). This batch will not be retried automatically; raw turns remain only in this browser session.`);current.last_memory_result={saved:false,status:'unconfirmed',error_code:code};return current.last_memory_result}).finally(()=>{
+  })().catch(error=>{current.memory_failed_range=range;if(final)current.memory_save_failed=true;const code=Number.isSafeInteger(error?.status)?`HTTP ${error.status}`:(error?.code||'request_failed');ownerMemoryStatus(`Automatic memory was not confirmed (${code}). The ordered transcript remains only in this browser session; retry the save before starting a fresh voice session.`);current.last_memory_result={saved:false,status:'unconfirmed',error_code:code};return current.last_memory_result}).finally(()=>{
     if(ownerConversation===current){current.memory_pending=false;current.memory_promise=null}
   });
   current.memory_promise=task;return task;
+}
+async function finalizeOwnerConversation({conversation_id,rotate=false,drain=false,retry=false}={}){
+  const current=ownerConversation;if(!current||current.session_id!==conversation_id)return{saved:false,status:'conversation_changed'};
+  if(current.finalize_promise)return current.finalize_promise;
+  current.finalizing=true;current.memory_next_action=rotate?'rotate':'close';current.memory_save_failed=false;controls();
+  const task=(async()=>{
+    if(drain)try{await window.academyLiveVoice?.stopAndDrain?.('owner_stop')}catch{}
+    let memory=current.final_memory_saved?(current.last_memory_result||{saved:true,status:'saved',final_session:true}):await requestOwnerMemoryEvaluation({final:true,retry});
+    const noTranscript=memory.status==='not_due'&&memory.skipped===true;
+    if(memory.saved!==true&&!noTranscript){current.memory_save_failed=true;ownerMemoryStatus(`Save is still unconfirmed (${memory.error_code||memory.status||'unavailable'}). The transcript is being held in this page. Retry to reconcile it before starting another voice session.`);controls();return memory}
+    try{await api('/api/voice/conversation_stop',{method:'POST',body:{conversation_id,operation_id:uid()},timeoutMs:7000})}
+    catch(error){current.memory_save_failed=true;memory={...memory,saved:false,status:'close_unconfirmed',error_code:Number.isSafeInteger(error?.status)?`HTTP ${error.status}`:'close_unconfirmed'};ownerMemoryStatus('The memory result is saved, but closing the old voice session was not confirmed. Retry to reconcile the session before starting again.');controls();return memory}
+    if(ownerConversation!==current)return{...memory,status:'conversation_changed'};
+    if(rotate){
+      const savedText=memory.saved===true?`Previous session saved at Medulla revision ${memory.memory_revision??current.memory_revision}. A fresh context check will run before Vox speaks.`:'No conversation transcript needed saving. A fresh context check will run before Vox speaks.';
+      ownerConversation=newOwnerConversation({memory_revision:current.memory_revision,memory_generation:current.memory_generation,automatic_profile:current.automatic_profile,memory_status:savedText,continuity_status:'Medulla context will be checked fresh before Vox speaks.',summary_status:savedText});render();notice(memory.saved===true?'Whole-session memory saved. A fresh voice session is ready.':'Voice stopped. A fresh voice session is ready.');
+    }else{ownerConversation=null;render();const memoryText=memory.saved===true?`Whole-session memory saved at revision ${memory.memory_revision??current.memory_revision}.`:noTranscript?'There was no transcript to save.':`Automatic memory was not confirmed (${memory.error_code||memory.status||'unavailable'}).`;notice('Conversation ended. '+memoryText,memory.saved!==true&&!noTranscript)}
+    return memory;
+  })().catch(error=>{current.memory_save_failed=true;const code=Number.isSafeInteger(error?.status)?`HTTP ${error.status}`:'finalization_failed';ownerMemoryStatus(`Conversation finalization was not confirmed (${code}); the current transcript remains in this page. Retry before starting a fresh voice session.`);controls();return{saved:false,status:'unconfirmed',error_code:code}}).finally(()=>{
+    if(ownerConversation===current){current.finalizing=false;current.finalize_promise=null;const retryButton=document.getElementById('retry-owner-memory');if(retryButton)retryButton.disabled=false;controls()}
+  });
+  current.finalize_promise=task;return task;
+}
+async function retryOwnerMemoryFinalization(){
+  const current=ownerConversation;if(!current||!current.memory_save_failed||current.finalizing)return;
+  return await finalizeOwnerConversation({conversation_id:current.session_id,rotate:current.memory_next_action!=='close',retry:true});
 }
 async function editOwnerMemoryEntry(entry,action){
   const current=ownerConversation;if(!current||current.memory_pending)return;
@@ -193,9 +238,10 @@ function render(){
   if(ownerConversation){
     document.body.dataset.focusMode='conversation';$('#page-title').hidden=true;
     $('.breadcrumb').hidden=true;$('.learner-field').hidden=true;$('#reconnect').hidden=true;
-    $('#classroom').innerHTML=`<section class="card owner-conversation-card"><div class="card-body"><p class="eyebrow">PRIVATE OWNER CONVERSATION</p><h1>Talk with Mr. Vox</h1><p class="subtle">This conversation is separate from lessons, learner records, notes, and grades. Live voice is started only when you choose Start voice conversation.</p><div class="owner-conversation-stage" data-conversation-teacher-slot></div><p class="subtle">Medulla context is requested only for the owner namespace. Completed turn batches are evaluated outside the live audio path; only concise, non-sensitive observations and session summaries are persisted. Spoken text and raw transcripts remain in this browser session.</p><p class="owner-continuity" id="owner-continuity-check" role="status" aria-live="polite">Medulla memory check will run before Vox speaks.</p><p class="subtle" id="owner-memory-status" role="status" aria-live="polite">Medulla memory check is waiting for the first voice connection.</p><p class="subtle" id="owner-summary-status" role="status" aria-live="polite">Automatic profile status is waiting for completed turns.</p><details class="owner-memory"><summary>Automatic profile from Medulla</summary><div id="owner-auto-profile-content"><p class="subtle">The latest profile and session summaries appear after Medulla context is loaded.</p></div></details><details class="owner-memory"><summary>Save a fact for future conversations</summary><p class="subtle">Only the fact you write below or explicitly ask Mr. Vox to remember is sent to owner-scoped Medulla. Voice transcripts are not saved.</p><label class="form-label" for="owner-context-summary">Fact or preference (maximum 240 characters)</label><textarea class="standard" id="owner-context-summary" maxlength="240" placeholder="A preference or fact you want Mr. Vox to remember."></textarea><div class="form-actions"><button type="button" class="secondary" id="save-owner-context">Save fact to Medulla</button><span id="owner-context-status" role="status" aria-live="polite"></span></div></details><button type="button" class="secondary" id="end-owner-conversation">End conversation</button></div></section>`;
+    $('#classroom').innerHTML=`<section class="card owner-conversation-card"><div class="card-body"><p class="eyebrow">PRIVATE OWNER CONVERSATION</p><h1>Talk with Mr. Vox</h1><p class="subtle">This conversation is separate from lessons, learner records, notes, and grades. Live voice is started only when you choose Start voice conversation.</p><div class="owner-conversation-stage" data-conversation-teacher-slot></div><p class="subtle">Medulla context is requested only for the owner namespace. On Stop, completed turns and usable unpaired speech are evaluated together; concise categorized observations and a session recap are persisted. Spoken text and raw transcripts remain in this browser session.</p><p class="owner-continuity" id="owner-continuity-check" role="status" aria-live="polite">Medulla memory check will run before Vox speaks.</p><p class="subtle" id="owner-memory-status" role="status" aria-live="polite">Medulla memory check is waiting for the first voice connection.</p><p class="subtle" id="owner-summary-status" role="status" aria-live="polite">Automatic profile status is waiting for completed turns.</p><button type="button" class="secondary" id="retry-owner-memory" hidden>Retry memory save</button><details class="owner-memory"><summary>Automatic profile from Medulla</summary><div id="owner-auto-profile-content"><p class="subtle">The latest profile and session summaries appear after Medulla context is loaded.</p></div></details><details class="owner-memory"><summary>Save a fact for future conversations</summary><p class="subtle">Only the fact you write below or explicitly ask Mr. Vox to remember is sent to owner-scoped Medulla. Voice transcripts are not saved.</p><label class="form-label" for="owner-context-summary">Fact or preference (maximum 240 characters)</label><textarea class="standard" id="owner-context-summary" maxlength="240" placeholder="A preference or fact you want Mr. Vox to remember."></textarea><div class="form-actions"><button type="button" class="secondary" id="save-owner-context">Save fact to Medulla</button><span id="owner-context-status" role="status" aria-live="polite"></span></div></details><button type="button" class="secondary" id="end-owner-conversation">End conversation</button></div></section>`;
     $('#owner-continuity-check').textContent=ownerConversation.continuity_status||'Medulla memory check will run before Vox speaks.';$('#owner-memory-status').textContent=ownerConversation.memory_status||'Medulla memory check is waiting for the first voice connection.';
     $('#owner-summary-status').textContent=ownerConversation.summary_status||'No automatic summary saved in this conversation.';
+    const retry=document.getElementById('retry-owner-memory');retry.hidden=!ownerConversation.memory_save_failed;retry.disabled=!!ownerConversation.finalizing;retry.textContent=ownerConversation.memory_next_action==='close'?'Retry save and end conversation':'Retry save and start a fresh conversation';
     controls();return;
   }
   document.body.dataset.focusMode='voice-medulla';$('#page-title').hidden=false;
@@ -216,7 +262,7 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
   if(b.id==='integrations-toggle'){$('#integrations').hidden=!$('#integrations').hidden;return}
   if(b.id==='start-owner-conversation'||b.id==='start-owner-conversation-top'){
     if(busy||pending||!connected||!window.academyLiveVoice)return;
-    ownerConversation={session_id:crypto.randomUUID(),purpose:'OWNER_CONVERSATION',view:'conversation',transcripts:[],memory_status:'Medulla memory check is waiting for the first voice connection.',continuity_status:'Medulla memory check will run before Vox speaks.',memory_revision:0,memory_generation:0,memory_saved_turn:0,memory_requests:{},final_memory_saved:false,final_memory_turn_count:0,memory_pending:false,memory_promise:null,automatic_profile:null,summary_status:'Automatic profile status is waiting for completed turns.'};render();notice('Private conversation opened. No lesson or learner record is attached.');
+    ownerConversation=newOwnerConversation();render();notice('Private conversation opened. No lesson or learner record is attached.');
     return;
   }
   if(b.id==='save-owner-context'){
@@ -233,9 +279,10 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
     return;
   }
   if(b.id==='end-owner-conversation'){
-    if(ownerConversation){const conversationId=ownerConversation.session_id;await window.academyLiveVoice?.stopAndDrain?.('owner_stop');await window.academyVoiceHost?.closeOwnerConversation?.({conversation_id:conversationId});}
+    if(ownerConversation)await window.academyVoiceHost?.closeOwnerConversation?.({conversation_id:ownerConversation.session_id});
     return;
   }
+  if(b.id==='retry-owner-memory')return await retryOwnerMemoryFinalization();
   if(b.id==='dismiss-diagram'){dismissedDiagramEventId=b.dataset.event;render();return}
   if(b.id==='reconnect')return await reconnect();if(b.id==='check-pending')return await checkPending();if(b.id==='retry-pending')return await retryPending();
   if(b.id==='start-live-entry'){
@@ -272,7 +319,7 @@ window.academyVoiceHost={
   refreshControls:controls,
   presentation:()=>ownerConversation?{view:'conversation',opened:true,cue_index:0,cue_label:'Private owner conversation',voice_phase:remoteVoicePhase}:{view:state?.session.purpose==='RETENTION'?'retention':state?tab:'lesson',opened:!!state,cue_index:state?.progress?.cue_index||0,cue_label:state?.lesson?.instruction_flow?.[state?.progress?.cue_index||0]?.label||'',voice_phase:remoteVoicePhase},
   onVoiceState:phase=>{remoteVoicePhase=phase;if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('academy-teacher-state'))},
-  snapshot:()=>ownerConversation?{learner:'mr_vox_owner',session_id:ownerConversation.session_id,purpose:'OWNER_CONVERSATION',cue_index:0,view:'conversation',connected,busy,pending:false}:state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,view:tab,connected,busy,pending:!!pending}:null,
+  snapshot:()=>ownerConversation?{learner:'mr_vox_owner',session_id:ownerConversation.session_id,purpose:'OWNER_CONVERSATION',cue_index:0,view:'conversation',connected,busy:busy||ownerConversation.finalizing,pending:ownerConversation.memory_save_failed||ownerConversation.finalizing}:state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,view:tab,connected,busy,pending:!!pending}:null,
   providerCatalog:()=>api('/api/voice/providers'),
   voiceReadiness:()=>api('/api/voice/status'),
   enabled:()=>bootstrap?.voice_experiment?.enabled===true,
@@ -281,7 +328,7 @@ window.academyVoiceHost={
   prefetchContext:async body=>{if(busy||pending)throw Error('Resolve the pending Academy action first');return await api('/api/voice/prefetch',{method:'POST',body,timeoutMs:5000})},
   prefetchOwnerConversation:async body=>api('/api/voice/conversation_prefetch',{method:'POST',body,timeoutMs:5000}),
   voiceEvents:()=>ownerConversation?.transcripts||state?.events?.filter(e=>['voice.assistant_transcript','voice.question_transcript'].includes(e.kind))||[],
-  flushOwnerMemory:async()=>{await window.academyLiveVoice?.stopAndDrain?.('owner_stop');return await requestOwnerMemoryEvaluation({final:true})},
+  flushOwnerMemory:async()=>ownerConversation?finalizeOwnerConversation({conversation_id:ownerConversation.session_id,rotate:true,drain:true}):{saved:false,status:'not_owner'},
   onConversationTranscript:event=>{if(!ownerConversation||ownerConversation.session_id!==event.conversation_id)return;ownerConversation.transcripts.push({id:event.event_key,kind:event.phase==='assistant_transcript'?'voice.assistant_transcript':'voice.question_transcript',turn_id:event.turn_id||null,turn_order:event.turn_order||null,payload:{text:event.text},session_id:event.conversation_id,learner:'mr_vox_owner'});if(completedOwnerTurnPairs().filter(turn=>turn.turn_number>ownerConversation.memory_saved_turn).length>=3)void requestOwnerMemoryEvaluation();window.dispatchEvent(new Event('academy-state'))},
   onOwnerMemoryReceipt:receipt=>{
     if(!ownerConversation)return;
@@ -297,7 +344,7 @@ window.academyVoiceHost={
     const summaryStatus=document.getElementById('owner-summary-status');if(summaryStatus&&!ownerConversation.memory_pending)summaryStatus.textContent=profile?.sessions?.length?('Loaded '+profile.sessions.length+' saved session recap(s); latest automatic profile revision '+ownerConversation.memory_revision+'.'):'No prior session recap is saved yet; a recap will appear after completed turns.';
     const profileContent=document.getElementById('owner-auto-profile-content');if(profileContent)profileContent.innerHTML=ownerProfileMarkup(profile);
   },
-  closeOwnerConversation:async({conversation_id}={})=>{let memory={saved:false,status:'not_due'};if(ownerConversation?.session_id===conversation_id)memory=ownerConversation.final_memory_saved?(ownerConversation.last_memory_result||{saved:true,status:'saved'}):await requestOwnerMemoryEvaluation({final:true});let confirmed=false;try{await api('/api/voice/conversation_stop',{method:'POST',body:{conversation_id,operation_id:crypto.randomUUID()},timeoutMs:5000});confirmed=true}catch{}if(ownerConversation?.session_id===conversation_id){ownerConversation=null;render();const memoryText=memory.saved===true?`Whole-session memory saved at revision ${memory.memory_revision??'confirmed'}.`:memory.status==='not_due'?'No complete user-and-Vox turn pair was available for a recap.':`Automatic memory was not confirmed (${memory.error_code||memory.status||'unavailable'}).`;notice((confirmed?'Conversation ended. ':'Voice stopped locally. ')+memoryText,!confirmed||memory.saved!==true&&memory.status!=='not_due')}},
+  closeOwnerConversation:async({conversation_id}={})=>finalizeOwnerConversation({conversation_id,rotate:false,drain:false}),
   visionEnabled:()=>bootstrap?.ai_text?.vision_enabled===true,
   textEnabled:()=>bootstrap?.ai_text?.enabled===true,
   textEvents:()=>state?.events?.filter(e=>['ai_text.requested','ai_text.completed','ai_text.failed'].includes(e.kind))||[],
@@ -340,4 +387,3 @@ updateVoices();if(ownerSession.connected)reconnect();
 
 await import('./teacher-stage.mjs?build=owner-conversation-v2');
 await import('./voice-ui.mjs?build=owner-wholesession-v1-20261214-r1');
-

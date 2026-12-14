@@ -85,6 +85,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     $('[data-voice-start]').textContent=conversation?'Start voice conversation':'Start Live Class';
     $('[data-voice-start]').disabled=!supported||!providerReady||!available||active()||attempted||queue.length>0;
     // Stop remains usable during every Academy save and re-render.
+    $('[data-voice-stop]').textContent=conversation?'Save session & start fresh':'Stop voice';
     $('[data-voice-stop]').disabled=!active();
     $('[data-voice-interrupt]').disabled=!['responding','speaking'].includes(transportState);
     $('[data-voice-mic]').disabled=!active();
@@ -106,7 +107,11 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     renderProviderSettings();benchmark.refresh();
   }
   function ensureMedullaPrefetch(s=host.snapshot()){
-    const ownerMode=isOwnerConversation(s),prefetch=ownerMode?host.prefetchOwnerConversation:host.prefetchContext;
+    const ownerMode=isOwnerConversation(s);
+    // Owner voice start always reads the authoritative profile directly. An
+    // earlier session prefetch must never seed the next conversation.
+    if(ownerMode){medullaPrefetchScope='';medullaPrefetchId=null;medullaPrefetchPromise=null;return Promise.resolve(null)}
+    const prefetch=host.prefetchContext;
     const key=s&&((ownerMode&&s.view==='conversation')||s.view==='lesson'&&s.purpose==='LEARNING')&&host.enabled?.()===true&&host.medullaEnabled?.()===true&&typeof prefetch==='function'?scope(s):'';
     if(!key){medullaPrefetchScope='';medullaPrefetchId=null;medullaPrefetchPromise=null;return Promise.resolve(null)}
     if(key===medullaPrefetchScope)return medullaPrefetchPromise||Promise.resolve(medullaPrefetchId);
@@ -179,7 +184,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   async function start(){
     status();if($('[data-voice-start]').disabled)return;
     benchmark.start();
-    const snapshot=host.snapshot();void ensureMedullaPrefetch(snapshot);
+    const snapshot=host.snapshot();if(isOwnerConversation(snapshot)){medullaPrefetchScope='';medullaPrefetchId=null;medullaPrefetchPromise=null}else void ensureMedullaPrefetch(snapshot);
     const run=binding={...snapshot,run_id:crypto.randomUUID(),reserved:false};
     try{
       if(voice.capabilities.features.toolCalls)voice.setTools(isOwnerConversation(run)?OWNER_MEMORY_TOOL_DEFINITIONS:CLASSROOM_TOOL_DEFINITIONS);
@@ -189,9 +194,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
         if(isOwnerConversation(run)){
           if(!current||!isOwnerConversation(current)||current.session_id!==run.session_id||current.view!=='conversation')throw Error('The owner conversation changed. Voice stayed stopped.');
           attempted=true;
-          await readyMedullaPrefetch(run);
           const request={conversation_id:run.session_id,operation_id:run.run_id};
-          if(medullaPrefetchScope===scope(run)&&medullaPrefetchId)request.medulla_prefetch_id=medullaPrefetchId;
           const token=await host.post('conversation_start',request);
            host.onOwnerMemoryReceipt?.(token?.medulla_receipt||null);
           run.reserved=true;
@@ -265,4 +268,3 @@ if(typeof window!=='undefined'&&window.academyVoiceHost){
   window.academyLiveVoice=mountVoicePanel();
   window.academyVoiceHost.refreshControls?.();
 }
-
