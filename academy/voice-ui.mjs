@@ -1,4 +1,4 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=vox-v1-20261213-autosummary-r1';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=vox-v1-20261214-drain-r1';
 import {assertConversationAdapter} from './conversation-adapter.mjs?build=vox-v1-20261211-r7';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=vox-v1-20261211-r7';
@@ -20,8 +20,8 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   const isOwnerConversation=s=>s?.purpose==='OWNER_CONVERSATION';
   const isTranscript=item=>item.action==='event'&&['assistant_transcript','question_transcript'].includes(item.body.phase);
   function record(map,key,id){if(!map.has(key))map.set(key,new Set());map.get(key).add(id)}
-  const active=()=>['connecting','responding','listening','speaking','interrupted','playback_blocked'].includes(transportState);
-  const phrases={responding:'Mr. Vox is preparing a response. You can interrupt.',connecting:'Connecting to Mr. Vox…',listening:'Listening — speak to Mr. Vox.',speaking:'Mr. Vox is speaking. You can interrupt.',playback_blocked:'Audio needs a click. Choose Play voice.',disconnected:'Microphone and voice stopped. You can continue by text.',error:'Voice connection failed. Microphone stopped. You can continue by text.',provider_error:'The voice provider reported an error. Microphone stopped. You can continue by text.'};
+  const active=()=>['connecting','responding','listening','speaking','interrupted','playback_blocked','stopping'].includes(transportState);
+  const phrases={responding:'Mr. Vox is preparing a response. You can interrupt.',connecting:'Connecting to Mr. Vox…',listening:'Listening — speak to Mr. Vox.',speaking:'Mr. Vox is speaking. You can interrupt.',stopping:'Finishing the last transcript before saving memory…',playback_blocked:'Audio needs a click. Choose Play voice.',disconnected:'Microphone and voice stopped. You can continue by text.',error:'Voice connection failed. Microphone stopped. You can continue by text.',provider_error:'The voice provider reported an error. Microphone stopped. You can continue by text.'};
   const providerFor=id=>providerStates.find(p=>p.id===id)||providerStates[0];
   const benchmark=mountProviderBenchmark({panel,doc,win,getProvider:()=>providerFor(selectedProviderId),getVoice:()=>voice,isActive:active});
   const factoryFor=id=>id==='openai_local'?createVoice:id==='liveavatar'?(providerAdapters[id]||((options)=>createLiveAvatarAdapter({...options,createConversation:createVoice,host,getBinding:()=>binding,win,doc}))):providerAdapters[id];
@@ -49,7 +49,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
         if(!active())attempted=false;
         if(wasActive&&!active()){
           win.dispatchEvent(new Event('academy-class-stopped'));
-          if(isOwnerConversation(binding)&&typeof host.closeOwnerConversation==='function')void host.closeOwnerConversation({conversation_id:binding.session_id});
+          if(s!=='owner_stop'&&isOwnerConversation(binding)&&typeof host.closeOwnerConversation==='function')void host.closeOwnerConversation({conversation_id:binding.session_id});
         }
         host.onVoiceState?.(s);win.academyTeacherStage?.setVoiceState?.(s);
         if(s==='connecting')lastError='';status();
@@ -236,7 +236,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     status();
   }
   $('[data-voice-start]').onclick=start;
-  $('[data-voice-stop]').onclick=async()=>{if(isOwnerConversation(host.snapshot()))await host.flushOwnerMemory?.();voice?.stop('owner_stop')};
+  $('[data-voice-stop]').onclick=async()=>{if(isOwnerConversation(host.snapshot())){await host.flushOwnerMemory?.();return}voice?.stop('owner_stop')};
   $('[data-voice-interrupt]').onclick=()=>{benchmark.markInterrupt();voice?.interrupt()};
   $('[data-voice-play]').onclick=()=>voice?.resumePlayback();
   $('[data-voice-mic]').onclick=()=>{if(!active())return;micMuted=!micMuted;voice?.setMicrophoneEnabled(!micMuted);status()};
@@ -259,9 +259,10 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   win.addEventListener('academy-owner-connected',refreshProviderCatalog);
   sync();
   refreshProviderCatalog();
-  return{sync,start,selectProvider,refreshProviderCatalog,runId:()=>active()&&binding?.reserved?binding.run_id:null,stop:(reason='owner_stop')=>voice?.stop(reason),whenIdle:()=>flushing||Promise.resolve()};
+  return{sync,start,selectProvider,refreshProviderCatalog,runId:()=>active()&&binding?.reserved?binding.run_id:null,stop:(reason='owner_stop')=>voice?.stop(reason),stopAndDrain:(reason='owner_stop')=>voice?.stopAndDrain?.(reason)||Promise.resolve(voice?.stop(reason)),whenIdle:()=>flushing||Promise.resolve()};
 }
 if(typeof window!=='undefined'&&window.academyVoiceHost){
   window.academyLiveVoice=mountVoicePanel();
   window.academyVoiceHost.refreshControls?.();
 }
+
