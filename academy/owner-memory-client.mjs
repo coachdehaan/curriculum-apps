@@ -22,6 +22,9 @@ export function completedOwnerMemoryTurns(transcripts=[]){
   return [...turns.values()]
     .filter(turn=>turn.user.length&&turn.assistant.length)
     .sort((a,b)=>(a.turn_order??Number.MAX_SAFE_INTEGER)-(b.turn_order??Number.MAX_SAFE_INTEGER)||a.fallback_order-b.fallback_order)
-    .map((turn,index)=>({turn_number:turn.turn_order??index+1,user:boundOwnerMemoryText(turn.user.join('\n')),assistant:boundOwnerMemoryText(turn.assistant.join('\n'))}));
+    // Keep the complete transient transcript for the whole-session Stop review.
+    // The Worker applies an explicit session-size limit and rejects overflow;
+    // silently dropping the middle would make the recap misleading.
+    .map((turn,index)=>({turn_number:turn.turn_order??index+1,user:turn.user.join('\n'),assistant:turn.assistant.join('\n')}));
 }
 
