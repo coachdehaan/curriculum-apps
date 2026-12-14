@@ -130,13 +130,29 @@ function ownerContinuityMessage(profile,outcome='included',factsCount=0){
   return`Medulla memory check confirmed: ${factsCount} explicit fact(s), ${entries} automatic profile observation(s), and no saved session recap yet. Starting fresh.`;
 }
 async function refreshOwnerMemoryProfile(current){
-  const data=await api('/api/voice/conversation_memory_profile',{method:'POST',body:{conversation_id:current.session_id},timeoutMs:10000}),result=data.result||{};
-  if(result.outcome!=='included'||!result.automatic_profile||typeof result.automatic_profile!=='object')return false;
-  current.automatic_profile=result.automatic_profile;
-  current.memory_revision=Number.isSafeInteger(result.automatic_profile.revision)?result.automatic_profile.revision:current.memory_revision;
-  const node=document.getElementById('owner-auto-profile-content');if(node)node.innerHTML=ownerProfileMarkup(result.automatic_profile);
-  const continuity=document.getElementById('owner-continuity-check');if(continuity)continuity.textContent=ownerContinuityMessage(result.automatic_profile,'included',Number.isSafeInteger(result.facts_count)?result.facts_count:0);
-  return true;
+  const data=await api('/api/voice/conversation_memory_profile',{method:'POST',body:{conversation_id:current.session_id},timeoutMs:10000}),result=data.result||{},outcome=['included','absent','timeout','error'].includes(result.outcome)?result.outcome:'error',profile=result.automatic_profile&&typeof result.automatic_profile==='object'?result.automatic_profile:null;
+  const factsCount=Number.isSafeInteger(result.facts_count)?result.facts_count:0;
+  if(outcome==='included'&&profile){
+    current.automatic_profile=profile;
+    current.memory_revision=Number.isSafeInteger(profile.revision)?profile.revision:current.memory_revision;
+    current.continuity_status=ownerContinuityMessage(profile,'included',factsCount);
+    current.memory_status=`Medulla memory check confirmed: ${factsCount} explicit fact(s), ${profile.entries?.length||0} automatic observation(s), profile revision ${current.memory_revision}.`;
+    current.summary_status=profile.sessions?.length?`Loaded ${profile.sessions.length} saved session recap(s); latest profile revision ${current.memory_revision}.`:'No prior session recap is saved yet.';
+    const node=document.getElementById('owner-auto-profile-content');if(node)node.innerHTML=ownerProfileMarkup(profile);
+  }else{
+    current.continuity_status=outcome==='absent'?'Medulla found no saved owner context. Starting fresh.':`Medulla memory check could not be confirmed (${outcome}). Vox will not claim a saved recap.`;
+    current.memory_status=outcome==='absent'?'Medulla memory check confirmed: no saved owner context was found.':`Medulla memory check was not confirmed (${outcome}).`;
+    current.summary_status=outcome==='absent'?'No saved session recap is available yet.':'Saved session recaps could not be confirmed.';
+    if(!current.automatic_profile){const node=document.getElementById('owner-auto-profile-content');if(node)node.innerHTML=ownerProfileMarkup(null)}
+  }
+  const continuity=document.getElementById('owner-continuity-check');if(continuity)continuity.textContent=current.continuity_status;
+  const status=document.getElementById('owner-memory-status');if(status)status.textContent=current.memory_status;
+  const summaryStatus=document.getElementById('owner-summary-status');if(summaryStatus)summaryStatus.textContent=current.summary_status;
+  return outcome==='included'&&!!profile;
+}
+async function checkOwnerMemoryOnEntry(current){
+  current.memory_status='Checking saved Medulla context before Vox speaks…';current.continuity_status='Checking for the latest saved context…';current.summary_status='Checking saved session recaps…';render();
+  try{await refreshOwnerMemoryProfile(current)}catch(error){if(ownerConversation!==current)return;const code=Number.isSafeInteger(error?.status)?`HTTP ${error.status}`:'request_failed';current.memory_status=`Medulla memory check was not confirmed (${code}). Vox will not claim a saved recap.`;current.continuity_status=current.memory_status;current.summary_status='Saved session recaps could not be confirmed.';const continuity=document.getElementById('owner-continuity-check');if(continuity)continuity.textContent=current.continuity_status;const status=document.getElementById('owner-memory-status');if(status)status.textContent=current.memory_status;const summaryStatus=document.getElementById('owner-summary-status');if(summaryStatus)summaryStatus.textContent=current.summary_status}
 }
 function ownerProfileMarkup(profile){const entries=Array.isArray(profile?.entries)?profile.entries:[],sessions=Array.isArray(profile?.sessions)?profile.sessions:[];return entries.length||sessions.length?`${entries.length?`<h3>Profile observations</h3><ul>${entries.map(item=>`<li><b>${esc(item.topic||'General')}</b> • ${esc(item.category)} (${esc(item.evidence||'unspecified')}, confidence ${esc(item.confidence??'—')}, revision ${esc(item.revision??'—')})<br><small>Updated ${esc(item.updated_at||'unknown')}; turns ${esc((item.turn_numbers||[]).join(', ')||'not recorded')}</small><label class="sr-only" for="owner-auto-memory-${esc(item.id)}">Edit automatic memory observation</label><input class="standard" id="owner-auto-memory-${esc(item.id)}" data-owner-memory-input="${esc(item.id)}" maxlength="240" value="${esc(item.text)}"><div class="form-actions"><button type="button" class="secondary" data-auto-memory-action="replace" data-auto-memory-id="${esc(item.id)}">Save edit</button><button type="button" class="secondary" data-auto-memory-action="delete" data-auto-memory-id="${esc(item.id)}">Remove</button></div></li>`).join('')}</ul>`:''}${sessions.length?`<h3>Recent sessions</h3><ul>${sessions.map(item=>`<li>${esc(item.summary)}<br><small>Updated ${esc(item.updated_at||'unknown')}; session revision ${esc(item.revision??'—')}</small></li>`).join('')}</ul>`:''}`:'<p class="subtle">No automatic profile observations or session summaries have been saved yet.</p>'}
 function ownerArchiveMarkup(archive){
@@ -439,9 +455,9 @@ window.academyVoiceHost={
   },
   post:async(action,body)=>{if(action.startsWith('conversation_'))return await api('/api/voice/'+action,{method:'POST',body});if(busy||pending)throw Error('Resolve the pending Academy action first');const data=await api('/api/voice/'+action,{method:'POST',body});applyVoiceReceipt({data,body,learner,sessionId:sid,update:next=>{state=next;controls()}});return data}
 };
-window.addEventListener('academy-owner-connected',async()=>{generation++;learner=$('#learner').value;sid='';sessionValue('');state=null;pending=null;keepPending(null);lastResult=null;drafts={};ownerConversation=newOwnerConversation();render();await reconnect()});
+window.addEventListener('academy-owner-connected',async()=>{generation++;learner=$('#learner').value;sid='';sessionValue('');state=null;pending=null;keepPending(null);lastResult=null;drafts={};ownerConversation=newOwnerConversation();render();await reconnect();if(ownerConversation)await checkOwnerMemoryOnEntry(ownerConversation)});
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
-updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect()}
+updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
 await import('./teacher-stage.mjs?build=owner-conversation-v2');
 await import('./voice-ui.mjs?build=owner-wholesession-v1-20261214-r2');
