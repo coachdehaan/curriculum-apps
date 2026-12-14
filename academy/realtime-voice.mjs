@@ -8,7 +8,7 @@ export class OpenAIRealtimeVoice {
     this.contractVersion=1;
     this.capabilities={input:{audio:'adapter',video:'none',acceptsHostTracks:false},output:{audio:'remote-track',video:'none'},features:{transcripts:true,turnEvents:true,interruption:true,contextUpdates:false,toolCalls:true}};
     this.toolNames=new Set([...CLASSROOM_TOOL_NAMES,...OWNER_MEMORY_TOOL_NAMES]);
-    this.epoch=0;this.audio.autoplay=true;this.microphoneEnabled=true;this.eventSequence=0;this.sourceAudioStream=null;this.avatarPlaybackStream=null;this.pendingInputItemIds=[];this.lastInputItemId=null;this.inputTurnSequence=0;this.inputTurnOrders=new Map();this.responseTurns=new Map();
+    this.epoch=0;this.audio.autoplay=true;this.microphoneEnabled=true;this.eventSequence=0;this.sourceAudioStream=null;this.avatarPlaybackStream=null;this.pendingInputItemIds=[];this.pendingTranscriptionItemIds=new Set();this.completedTranscriptItemIds=new Set();this.userSpeechActive=false;this.draining=false;this.drainPromise=null;this.lastInputItemId=null;this.inputTurnSequence=0;this.inputTurnOrders=new Map();this.responseTurns=new Map();
   }
   rememberInputItem(itemId,{queue=false}={}){
     if(typeof itemId!=='string'||!itemId)return null;
@@ -58,7 +58,7 @@ export class OpenAIRealtimeVoice {
   }
   async start(mint,{inputMedia=null}={}){
     if(inputMedia?.audioTrack||inputMedia?.videoTrack)throw Error('OpenAI Realtime owns its microphone and does not accept host media tracks.');
-    this.stop();this.pendingInputItemIds=[];this.lastInputItemId=null;this.inputTurnSequence=0;this.inputTurnOrders.clear();this.responseTurns.clear();const epoch=++this.epoch;this.startedAt=Date.now();let stage='microphone_capture';this.onStatus('connecting');
+    this.stop();this.pendingInputItemIds=[];this.pendingTranscriptionItemIds.clear();this.completedTranscriptItemIds.clear();this.userSpeechActive=false;this.draining=false;this.lastInputItemId=null;this.inputTurnSequence=0;this.inputTurnOrders.clear();this.responseTurns.clear();const epoch=++this.epoch;this.startedAt=Date.now();let stage='microphone_capture';this.onStatus('connecting');
     try{
       const stream=await this.media.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(epoch!==this.epoch){stream.getTracks().forEach(t=>t.stop());return}
@@ -83,21 +83,27 @@ export class OpenAIRealtimeVoice {
         if(epoch!==this.epoch)return;
         try{
           const m=JSON.parse(e.data);
-          if(m.type==='input_audio_buffer.committed'&&typeof m.item_id==='string')this.rememberInputItem(m.item_id,{queue:true});
+          if(m.type==='input_audio_buffer.committed'&&typeof m.item_id==='string'){
+            this.rememberInputItem(m.item_id,{queue:true});this.userSpeechActive=false;
+            if(!this.completedTranscriptItemIds.has(m.item_id))this.pendingTranscriptionItemIds.add(m.item_id);
+          }
           if(m.type==='response.output_audio_transcript.done'&&typeof m.transcript==='string'){
             const turn=this.responseTurns.get(m.response_id)||this.responseMeta;
             this.onEvent({phase:'assistant_transcript',event_key:this.eventKey(m.type,m.event_id||m.item_id),text:m.transcript,turn_id:turn?.turn_id||null,turn_order:turn?.turn_order||null,response_id:m.response_id||null,item_id:m.item_id||null});
           }
           if(m.type==='conversation.item.input_audio_transcription.completed'&&typeof m.transcript==='string'){
             const order=this.rememberInputItem(m.item_id);
+            if(typeof m.item_id==='string'&&m.item_id){this.pendingTranscriptionItemIds.delete(m.item_id);this.completedTranscriptItemIds.add(m.item_id);while(this.completedTranscriptItemIds.size>100)this.completedTranscriptItemIds.delete(this.completedTranscriptItemIds.values().next().value)}
             this.onEvent({phase:'question_transcript',event_key:this.eventKey(m.type,m.event_id||m.item_id),text:m.transcript,turn_id:m.item_id||null,turn_order:order});
           }
           if(m.type==='input_audio_buffer.speech_started'){
+            this.userSpeechActive=true;
             const duringResponse=!!(this.responseId||this.speaking);
             if(duringResponse)this.pendingInterruptionReason='server_vad_speech_started';
             this.record('vad_event',m.event_id,{event:'speech_started',during_response:duringResponse,interruption_candidate:duringResponse});
             if(!duringResponse)this.onStatus('listening');
           }
+          if(m.type==='input_audio_buffer.speech_stopped')this.userSpeechActive=false;
           const playback={'output_audio_buffer.started':'playback_started','output_audio_buffer.stopped':'playback_ended','output_audio_buffer.cleared':'interrupted'};
           if(playback[m.type]){
             this.speaking=m.type==='output_audio_buffer.started';
@@ -244,12 +250,37 @@ export class OpenAIRealtimeVoice {
     this.audio.pause();
     this.audio.srcObject?.getTracks?.().forEach(track=>track.stop());
     this.audio.srcObject=null;this.sourceAudioStream=null;this.avatarPlaybackStream=null;try{this.onRemoteAudioStream(null);this.onRemoteVideoStream(null)}catch{};
-    this.dc=null;this.pc=null;this.stream=null;this.negotiation=null;this.speaking=false;this.responseId=null;this.responseMeta=null;this.cancelSent=false;this.closing=false;this.pendingInputItemIds=[];this.lastInputItemId=null;this.responseTurns.clear();
+    this.dc=null;this.pc=null;this.stream=null;this.negotiation=null;this.speaking=false;this.responseId=null;this.responseMeta=null;this.cancelSent=false;this.closing=false;this.draining=false;this.userSpeechActive=false;this.pendingInputItemIds=[];this.pendingTranscriptionItemIds.clear();this.lastInputItemId=null;this.responseTurns.clear();
     this.onStatus(reason);
     if(active){
       this.lastStop={microphone_tracks:tracks.length,microphone_released:tracks.every(t=>t.readyState==='ended'),peer_state:pc?.connectionState||'closed'};
       this.onEvent({phase:'disconnected',event_key:this.eventKey('disconnected'),text:JSON.stringify({at:new Date().toISOString(),reason,...this.lastStop})});
     }
+  }
+  async stopAndDrain(reason='owner_stop',{timeoutMs=5500}={}){
+    if(this.drainPromise)return this.drainPromise;
+    const epoch=this.epoch,pc=this.pc,tracks=this.stream?.getAudioTracks?.()||this.stream?.getTracks?.()||[];
+    if(!pc&&!this.stream){this.stop(reason);return{active:false,drained:true,pending_transcriptions:0}}
+    this.draining=true;clearTimeout(this.timer);this.onStatus('stopping');
+    // A disabled WebRTC track emits silence, allowing server VAD to commit a
+    // final utterance. Keep the data channel alive while committed transcripts
+    // and any response transcript already underway arrive.
+    tracks.forEach(track=>{try{track.enabled=false}catch{}});
+    const task=(async()=>{
+      const deadline=Date.now()+Math.max(500,Math.min(timeoutMs,8000));let quietSince=Date.now();
+      while(epoch===this.epoch&&Date.now()<deadline){
+        const pending=this.userSpeechActive||this.pendingTranscriptionItemIds.size>0||!!this.responseId||this.speaking;
+        if(pending)quietSince=Date.now();
+        else if(Date.now()-quietSince>=400)break;
+        await new Promise(resolve=>setTimeout(resolve,40));
+      }
+      const drained=!this.userSpeechActive&&this.pendingTranscriptionItemIds.size===0;
+      const pendingTranscriptions=this.pendingTranscriptionItemIds.size;
+      if(epoch===this.epoch)this.stop(reason);
+      return{active:true,drained,pending_transcriptions:pendingTranscriptions};
+    })();
+    this.drainPromise=task.finally(()=>{this.drainPromise=null});
+    return this.drainPromise;
   }
 }
 
