@@ -238,6 +238,26 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     }
     status();
   }
+  async function retireOwnerConversation({conversation_id}={}){
+    const retired=binding;
+    if(!retired||!isOwnerConversation(retired)||retired.session_id!==conversation_id)return{retired:true,skipped:true,discarded_events:0};
+    await(flushing||Promise.resolve());
+    if(active())return{retired:false,status:'voice_still_active',discarded_events:0};
+    const runId=retired.run_id,key=scope(retired);
+    const unconfirmedEvents=queue.filter(item=>item.action==='conversation_event'&&item.body?.conversation_id===conversation_id&&item.body?.run_id===runId);
+    // Owner transcript text is evaluated and saved by the memory finalizer, never
+    // placed in this queue. After the server confirms closure, retire only this
+    // run's non-transcript status events so an old failed diagnostic cannot
+    // disable the next voice session or be retried against a closed session.
+    queue=queue.filter(item=>!(item.action==='conversation_event'&&item.body?.conversation_id===conversation_id&&item.body?.run_id===runId));
+    if(binding===retired)binding=null;
+    observedTranscripts.delete(key);confirmedTranscripts.delete(key);
+    for(const operationKey of toolOperations.keys())if(operationKey.startsWith(`${runId}:`))toolOperations.delete(operationKey);
+    attempted=false;transportState='disconnected';lastError='';micMuted=false;audioMuted=false;
+    if(!queue.length)saveFailed=false;
+    sync();
+    return{retired:true,discarded_events:unconfirmedEvents.length};
+  }
   $('[data-voice-start]').onclick=start;
   $('[data-voice-stop]').onclick=async()=>{if(isOwnerConversation(host.snapshot())){await host.flushOwnerMemory?.();return}voice?.stop('owner_stop')};
   $('[data-voice-interrupt]').onclick=()=>{benchmark.markInterrupt();voice?.interrupt()};
@@ -262,7 +282,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   win.addEventListener('academy-owner-connected',refreshProviderCatalog);
   sync();
   refreshProviderCatalog();
-  return{sync,start,selectProvider,refreshProviderCatalog,runId:()=>active()&&binding?.reserved?binding.run_id:null,stop:(reason='owner_stop')=>voice?.stop(reason),stopAndDrain:(reason='owner_stop')=>voice?.stopAndDrain?.(reason)||Promise.resolve(voice?.stop(reason)),whenIdle:()=>flushing||Promise.resolve()};
+  return{sync,start,selectProvider,refreshProviderCatalog,runId:()=>active()&&binding?.reserved?binding.run_id:null,stop:(reason='owner_stop')=>voice?.stop(reason),stopAndDrain:(reason='owner_stop')=>voice?.stopAndDrain?.(reason)||Promise.resolve(voice?.stop(reason)),whenIdle:()=>flushing||Promise.resolve(),retireOwnerConversation};
 }
 if(typeof window!=='undefined'&&window.academyVoiceHost){
   window.academyLiveVoice=mountVoicePanel();
