@@ -32,14 +32,15 @@ function controls(){
   $('#opening').hidden=!!state||!!ownerConversation;document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab===tab));
   if(window.academyVoiceHost&&typeof window.dispatchEvent==='function'&&typeof queueMicrotask==='function')queueMicrotask(()=>window.dispatchEvent(new Event('academy-state')));
 }
+function setConnected(value){if(connected===value)return;connected=value;controls()}
 async function api(path,{method='GET',body,timeoutMs=12000}={}){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
     if(!ownerSession.connected)throw Object.assign(Error('Connect your owner account to use the private Academy.'),{status:401});
     const response=await ownerSession.request(path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,signal:controller.signal});
     const data=await response.json();
-    if(!response.ok){const e=Error(data.error||'The request was not completed');e.status=response.status;e.noCommit=data.no_commit===true;throw e}return data;
-  }catch(e){if(!e.status){connected=false;throw Error(method==='POST'?'No response was confirmed. The action may already be saved. Check it before resubmitting.':'The owner-connected Academy could not be reached. Reconnect and retry.')}throw e}
+    if(!response.ok){const e=Error(data.error||'The request was not completed');e.status=response.status;e.noCommit=data.no_commit===true;throw e}setConnected(true);return data;
+  }catch(e){if(!e.status){setConnected(false);throw Error(method==='POST'?'No response was confirmed. The action may already be saved. Check it before resubmitting.':'The owner-connected Academy could not be reached. Reconnect and retry.')}throw e}
   finally{clearTimeout(timer)}
 }
 function captureDrafts(){document.querySelectorAll('#classroom input,#classroom textarea,#classroom select').forEach(e=>{if(e.id&&!['follow-notes'].includes(e.id))drafts[e.id]=e.type==='checkbox'?e.checked:e.value});notesScroll=$('#notes-scroll')?.scrollTop??notesScroll}
@@ -55,10 +56,10 @@ async function mutate(action,fields={},newSession=false){
   }catch(e){if(e.noCommit)keepPending(null);notice(e.message,true)}finally{busy=false;controls()}
 }
 async function reconnect(){if(busy)return;captureDrafts();busy=true;controls();try{
-  bootstrap=await api('/api/bootstrap');connected=true;if(!sid)sid=oldSession();if(!pending)pending=recallPending();
+  bootstrap=await api('/api/bootstrap');setConnected(true);if(!sid)sid=oldSession();if(!pending)pending=recallPending();
   if(sid){try{state=(await api(`/api/state?learner=${learner}&session_id=${encodeURIComponent(sid)}`)).state}catch(e){if(![400,403].includes(e.status))throw e;sid='';sessionValue('');state=null;drafts={}}}
   render();notice(pending?'A previous action needs reconciliation. Check its saved result or retry the identical operation ID.':bootstrap.storage==='LOCAL_SQLITE'?'Local application • actual SQLite storage • local owner test identity. Online deployment is not yet published.':'Connected to your authenticated private Academy and durable database.');
-}catch(e){connected=false;notice(e.message,true)}finally{busy=false;controls()}}
+}catch(e){setConnected(false);notice(e.message,true)}finally{busy=false;controls()}}
 async function checkPending(){if(!pending)return;const operation=pending;try{
   const result=await api(`/api/operation?id=${encodeURIComponent(operation.body.operation_id)}&learner=${encodeURIComponent(operation.body.learner)}&session_id=${encodeURIComponent(operation.body.session_id||'')}`);
   if(!result.found){notice('No committed action was found. Reconnect before manually trying again; no automatic replay occurred.',true);return}
@@ -389,4 +390,5 @@ window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoic
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect()}
 
 await import('./teacher-stage.mjs?build=owner-conversation-v2');
-await import('./voice-ui.mjs?build=owner-wholesession-v1-20261214-r1');
+await import('./voice-ui.mjs?build=owner-wholesession-v1-20261214-r2');
+

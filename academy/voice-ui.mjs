@@ -81,9 +81,11 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   function status(){
     const s=host.snapshot(),conversation=isOwnerConversation(s),available=s&&(conversation?s.view==='conversation':s.view==='lesson'&&s.purpose==='LEARNING')&&s.connected!==false&&!s.busy&&!s.pending;
     const selected=providerFor(selectedProviderId),providerReady=!!selected?.available&&!!voice;
-    $('[data-voice-start]').hidden=!s;
-    $('[data-voice-start]').textContent=conversation?'Start voice conversation':'Start Live Class';
-    $('[data-voice-start]').disabled=!supported||!providerReady||!available||active()||attempted||queue.length>0;
+    const startButton=$('[data-voice-start]'),voiceActive=active(),gateSummary=`Start gates: browser=${supported?'ready':'blocked'}, provider=${providerReady?'ready':'blocked'}, connected=${s?.connected===false?'no':'yes'}, busy=${s?.busy?'yes':'no'}, pending=${s?.pending?'yes':'no'}, active=${voiceActive?'yes':'no'}, attempted=${attempted?'yes':'no'}, queue=${queue.length}`;
+    startButton.hidden=!s;
+    startButton.textContent=conversation?'Start voice conversation':'Start Live Class';
+    startButton.disabled=!supported||!providerReady||!available||voiceActive||attempted||queue.length>0;
+    startButton.title=gateSummary;
     // Stop remains usable during every Academy save and re-render.
     $('[data-voice-stop]').textContent=conversation?'Save session & start fresh':'Stop voice';
     $('[data-voice-stop]').disabled=!active();
@@ -97,10 +99,16 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     $('[data-voice-play]').hidden=transportState!=='playback_blocked';
     $('[data-voice-retry]').hidden=!saveFailed||queue.length===0;
     $('[data-voice-retry]').disabled=!!s?.busy||!!s?.pending||!!flushing;
-    if(active()||attempted||lastError)label.textContent=lastError||(transportState==='interrupted'?'Interrupted — listening.':phrases[transportState]);
+    if(voiceActive)label.textContent=lastError||(transportState==='interrupted'?'Interrupted — listening.':phrases[transportState]);
+    else if(lastError)label.textContent=lastError;
+    else if(attempted)label.textContent='Voice start is still settling. Wait for the connection result before trying again. '+gateSummary;
     else if(!supported)label.textContent='Microphone unavailable here. You can continue by text.';
-    else if(!providerReady){const checks=Object.entries(providerReadiness||{}).filter(([,value])=>typeof value==='boolean').map(([key,value])=>key+'='+(value?'yes':'no')).join(', ');const enabled=typeof host.enabled==='function'&&host.enabled()===true;const catalog=' Provider catalog='+providerCatalogState+'; configured='+(selected?.configured===true?'yes':'no')+'; adapter='+(selected?.adapterReady===true?'yes':'no')+'; available='+(selected?.available===true?'yes':'no')+'; status='+(selected?.status||'unknown')+'.';const detail=' Runtime readiness='+providerReadinessState+(checks?' ['+checks+']':'')+'; bootstrap voice='+(enabled?'yes':'no')+'.'+catalog;label.textContent=(selected?.label||'Selected provider')+' is unavailable. '+(selected?providerStatusText(selected):'Choose an available provider.')+detail}
-    else if(!available)label.textContent=conversation?'Open a private conversation to talk to Mr. Vox.':'Open a learning lesson to talk to Mr. Vox.';
+    else if(!s)label.textContent='Open a private conversation to talk to Mr. Vox. '+gateSummary;
+    else if(s.connected===false)label.textContent='Academy connection is unavailable. Reconnect before starting voice. '+gateSummary;
+    else if(s.busy||s.pending)label.textContent='A save or session close is still being finalized. Wait for it to finish before starting voice. '+gateSummary;
+    else if(queue.length)label.textContent=saveFailed?'A voice status update is not confirmed. Use Retry before starting another voice session. '+gateSummary:`Waiting to reconcile ${queue.length} voice status update(s) before starting. `+gateSummary;
+    else if(!providerReady){const checks=Object.entries(providerReadiness||{}).filter(([,value])=>typeof value==='boolean').map(([key,value])=>key+'='+(value?'yes':'no')).join(', ');const enabled=typeof host.enabled==='function'&&host.enabled()===true;const catalog=' Provider catalog='+providerCatalogState+'; configured='+(selected?.configured===true?'yes':'no')+'; adapter='+(selected?.adapterReady===true?'yes':'no')+'; available='+(selected?.available===true?'yes':'no')+'; status='+(selected?.status||'unknown')+'.';const detail=' Runtime readiness='+providerReadinessState+(checks?' ['+checks+']':'')+'; bootstrap voice='+(enabled?'yes':'no')+'.'+catalog;label.textContent=(selected?.label||'Selected provider')+' is unavailable. '+(selected?providerStatusText(selected):'Choose an available provider.')+detail+' '+gateSummary}
+    else if(!available)label.textContent=conversation?'Open a private conversation to talk to Mr. Vox. '+gateSummary:'Open a learning lesson to talk to Mr. Vox. '+gateSummary;
     else label.textContent=conversation?'Ready for a private conversation. The microphone starts only when you choose Start.':'Ready to connect. The microphone starts only when you choose Start.';
     const key=scope(s),confirmed=confirmedTranscripts.get(key)?.size||0,observed=observedTranscripts.get(key)?.size||0;
     saved.textContent=conversation?'Conversation transcripts stay in this page only; no learner record is created.':saveFailed?'Timeline save unconfirmed. Retry the original save before leaving this page.':queue.length?'Saving voice timeline…':confirmed?`${confirmed} transcript${confirmed===1?'':'s'} confirmed saved; AI text remains unverified.`:observed?'Transcript observed; save not yet confirmed.':host.voiceEvents().some(e=>e.learner_id===s?.learner&&e.session_id===s?.session_id)?'Saved transcript history retrieved for this session.':binding?.reserved&&scope(binding)===key?'Voice session reserved. No transcript received or confirmed saved.':'No voice transcript received for this session.';
@@ -288,3 +296,4 @@ if(typeof window!=='undefined'&&window.academyVoiceHost){
   window.academyLiveVoice=mountVoicePanel();
   window.academyVoiceHost.refreshControls?.();
 }
+
