@@ -389,6 +389,10 @@ body[data-focus-mode="conversation"] [data-provider-settings],
 body[data-focus-mode="conversation"] [data-provider-benchmark],
 body[data-focus-mode="conversation"] [data-avatar-controls],
 body[data-focus-mode="conversation"] #teacher-stage-shell section[aria-label="Write to Mr. Vox"] {display:none!important}
+#owner-medulla-archive .owner-archive-record{border-top:1px solid var(--line,#d8dce4);padding:14px 0;margin-top:12px}
+#owner-medulla-archive .owner-archive-record p{margin:6px 0}
+#owner-medulla-archive .owner-archive-record small{display:block;margin:6px 0 10px;color:var(--muted,#596273)}
+#owner-medulla-archive .owner-archive-record input{max-width:100%}
 
 .pages-status{padding:1rem;margin:0 0 1.25rem;border:1px solid #6ba89a;background:#e9f5f1;color:#153c37;line-height:1.5;border-radius:.7rem;font-size:1rem}.owner-login{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.owner-login input{width:8.5rem;padding:.55rem .65rem;border:1px solid #d9e2dc;border-radius:6px;letter-spacing:.18em}.owner-login [hidden]{display:none!important}#owner-session-status{font-size:.82rem;color:#31514b}
 @media(max-width:800px){.top-actions{height:auto;min-height:79px;flex-wrap:wrap}.owner-login{justify-content:flex-end}.owner-login #owner-session-status{flex-basis:100%;text-align:right}}
