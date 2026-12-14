@@ -1,5 +1,5 @@
 import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=vox-v1-20261211-r7';
-import {OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261213-r2';
+import {OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
 
 // Provider transport only. Academy identity, authorization and records stay host-owned.
 export class OpenAIRealtimeVoice {
@@ -283,4 +283,3 @@ export class OpenAIRealtimeVoice {
     return this.drainPromise;
   }
 }
-

@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-14T20:51:56.194Z",
+  "built": "2026-12-14T22:36:24.427Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -14,8 +14,8 @@
     },
     {
       "path": "app.js",
-      "bytes": 84851,
-      "sha256": "27c3c79ff2f69e27f7fbea812ef06c2b18bbb3d05bfdf1c626c99cc57b4ee5f1"
+      "bytes": 90781,
+      "sha256": "2ce5fbdcd170966a82254c1d1bbbdc66f4afd33d0fd7c46f07c6b4c02f8764e2"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -54,13 +54,13 @@
     },
     {
       "path": "owner-memory-client.mjs",
-      "bytes": 2696,
-      "sha256": "8122689188f02a45392d16849850b511c3e7edaf8809cc6d13eebdee3bda416a"
+      "bytes": 3019,
+      "sha256": "00b676fe17f8b45ce6c82d086e41970549015941fcf4da5213fd96aabbc8950f"
     },
     {
       "path": "owner-memory-tools.mjs",
-      "bytes": 1415,
-      "sha256": "907a574b226b3fec924dfe52826b0266c03ac8dc96097c4796170e945a000a27"
+      "bytes": 2332,
+      "sha256": "5174189923adbd6abb9cc2c869d066518b2f9fedcad13219158183b8039b9290"
     },
     {
       "path": "owner-session.mjs",
@@ -84,8 +84,8 @@
     },
     {
       "path": "realtime-voice.mjs",
-      "bytes": 20680,
-      "sha256": "62418b82dd43ae5709fc75fc3ea62f48cb979f4b1b9a6b8841a25593e71a51b0"
+      "bytes": 20687,
+      "sha256": "a766245c824e1c9450bd2812b5246a948fee2962ab2a9f7110099f6f291fc354"
     },
     {
       "path": "styles.css",
@@ -134,8 +134,8 @@
     },
     {
       "path": "voice-ui.mjs",
-      "bytes": 25902,
-      "sha256": "001a4c1d3f3c788d3efcb4e8579bb571363d07e0ee78582e4711d4222f022b47"
+      "bytes": 25909,
+      "sha256": "a02388c0f17de8a0af7e7c4efdcdbede6362a5a9c1c49c73128008e04bec509b"
     },
     {
       "path": "vox-avatar.mjs",

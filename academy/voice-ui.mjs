@@ -3,7 +3,7 @@ import {assertConversationAdapter} from './conversation-adapter.mjs?build=vox-v1
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=vox-v1-20261211-r7';
 import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=vox-v1-20261211-r7';
-import {OWNER_MEMORY_TOOL_DEFINITIONS} from './owner-memory-tools.mjs?build=vox-v1-20261213-r2';
+import {OWNER_MEMORY_TOOL_DEFINITIONS} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
 import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=vox-v1-20261211-r8';
 
 // Stable controller; the existing Academy owns identity, state and timeline writes.
@@ -296,4 +296,3 @@ if(typeof window!=='undefined'&&window.academyVoiceHost){
   window.academyLiveVoice=mountVoicePanel();
   window.academyVoiceHost.refreshControls?.();
 }
-

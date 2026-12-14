@@ -40,3 +40,8 @@ export function ownerMemoryEvaluationInput(transcripts=[]){
 }
 
 export function completedOwnerMemoryTurns(transcripts=[]){return ownerMemoryEvaluationInput(transcripts).turns}
+
+export function ownerMemoryTopicRegistry(profile){
+  const topics=Array.isArray(profile?.entries)?profile.entries.map(item=>item?.topic):[];
+  return[...new Set(topics.filter(value=>typeof value==='string').map(value=>value.trim()).filter(value=>value&&value.length<=64&&!/[\u0000-\u001f<>]/.test(value)))].slice(0,30);
+}
