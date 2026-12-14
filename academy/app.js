@@ -1,7 +1,7 @@
 import {ownerSession} from './owner-session.mjs';
 import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=vox-v1-20261211-r7';
 import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=vox-v1-20261211-r7';
-import {completedOwnerMemoryTurns} from './owner-memory-client.mjs?build=vox-memory-continuity-v1';
+import {completedOwnerMemoryTurns} from './owner-memory-client.mjs?build=vox-memory-continuity-v2';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
@@ -137,28 +137,30 @@ async function refreshOwnerMemoryProfile(current){
 function ownerProfileMarkup(profile){const entries=Array.isArray(profile?.entries)?profile.entries:[],sessions=Array.isArray(profile?.sessions)?profile.sessions:[];return entries.length||sessions.length?`${entries.length?`<h3>Profile observations</h3><ul>${entries.map(item=>`<li><b>${esc(item.category)}</b> (${esc(item.evidence||'unspecified')}, confidence ${esc(item.confidence??'—')}, revision ${esc(item.revision??'—')})<br><small>Updated ${esc(item.updated_at||'unknown')}; turns ${esc((item.turn_numbers||[]).join(', ')||'not recorded')}</small><label class="sr-only" for="owner-auto-memory-${esc(item.id)}">Edit automatic memory observation</label><input class="standard" id="owner-auto-memory-${esc(item.id)}" data-owner-memory-input="${esc(item.id)}" maxlength="240" value="${esc(item.text)}"><div class="form-actions"><button type="button" class="secondary" data-auto-memory-action="replace" data-auto-memory-id="${esc(item.id)}">Save edit</button><button type="button" class="secondary" data-auto-memory-action="delete" data-auto-memory-id="${esc(item.id)}">Remove</button></div></li>`).join('')}</ul>`:''}${sessions.length?`<h3>Recent sessions</h3><ul>${sessions.map(item=>`<li>${esc(item.summary)}<br><small>Updated ${esc(item.updated_at||'unknown')}; session revision ${esc(item.revision??'—')}</small></li>`).join('')}</ul>`:''}`:'<p class="subtle">No automatic profile observations or session summaries have been saved yet.</p>'}
 function requestOwnerMemoryEvaluation({final=false}={}){
   const current=ownerConversation;if(!current)return Promise.resolve({saved:false,status:'not_owner'});
-  if(current.memory_pending)return current.memory_promise||Promise.resolve({saved:false,status:'pending'});
-  const batch=completedOwnerTurnPairs().filter(turn=>turn.turn_number>current.memory_saved_turn).slice(0,3);
-  if(!batch.length){if(final)ownerMemoryStatus('No complete user-and-Vox turn pair is available for a session recap.');return Promise.resolve(current.last_memory_result?.saved?current.last_memory_result:{saved:false,skipped:true,status:'not_due'})}
+  if(current.memory_pending){const pending=current.memory_promise||Promise.resolve({saved:false,status:'pending'});return final?Promise.resolve(pending).then(()=>ownerConversation===current?requestOwnerMemoryEvaluation({final:true}):{saved:false,status:'conversation_closed'}):pending}
+  const allTurns=completedOwnerTurnPairs(),batch=final?allTurns:allTurns.filter(turn=>turn.turn_number>current.memory_saved_turn).slice(0,3);
+  if(final&&current.final_memory_saved&&current.final_memory_turn_count===batch.length)return Promise.resolve(current.last_memory_result||{saved:true,status:'saved',final_session:true});
+  if(!batch.length){if(final)ownerMemoryStatus('No complete user-and-Vox turn pair is available for a whole-session recap.');return Promise.resolve({saved:false,skipped:true,status:'not_due'})}
   if(!final&&batch.length<3)return Promise.resolve({saved:false,skipped:true,status:'not_due'});
-  const range=`${batch[0].turn_number}-${batch.at(-1).turn_number}`;
+  const range=`${final?'final':'checkpoint'}-${batch[0].turn_number}-${batch.at(-1).turn_number}`;
   if(current.memory_failed_range===range)return Promise.resolve(current.last_memory_result||{saved:false,status:'previous_attempt_failed'});
-  const generation=current.memory_generation+1;
-  if(current.memory_batch_range!==range){current.memory_batch_range=range;current.memory_batch_request_id=uid().replaceAll('-','')}
-  const requestId=current.memory_batch_request_id;current.memory_pending=true;
-  ownerMemoryStatus('Evaluating a short completed-turn batch separately from live voice…');
+  current.memory_requests||={};
+  if(!current.memory_requests[range])current.memory_requests[range]={request_id:uid().replaceAll('-',''),generation:current.memory_generation+1};
+  const {request_id:requestId,generation}=current.memory_requests[range];current.memory_pending=true;
+  ownerMemoryStatus(final?`Reviewing all ${batch.length} completed turn pairs for a whole-session recap…`:'Evaluating a short completed-turn checkpoint separately from live voice…');
   const task=(async()=>{
-    const data=await api('/api/voice/conversation_memory_evaluate',{method:'POST',body:{conversation_id:current.session_id,operation_id:requestId,expected_revision:current.memory_revision,generation,turns:batch},timeoutMs:30000});
+    const data=await api('/api/voice/conversation_memory_evaluate',{method:'POST',body:{conversation_id:current.session_id,operation_id:requestId,expected_revision:current.memory_revision,generation,final_session:final,turns:batch},timeoutMs:45000});
     let result=data.result||{};if(result.request_id)current.memory_request_id=result.request_id;
     for(let attempt=0;!result.saved&&['pending','claimed','processing'].includes(result.status)&&attempt<7;attempt++){
       await new Promise(resolve=>setTimeout(resolve,Math.min(500*2**attempt,5000)));
       const receipt=await api('/api/voice/conversation_memory_result',{method:'POST',body:{conversation_id:current.session_id,request_id:result.request_id},timeoutMs:5000});result=receipt.result||result;
     }
     if(result.saved===true){
-      current.memory_saved_turn=batch.at(-1).turn_number;current.memory_generation=generation;current.memory_revision=Number.isSafeInteger(result.memory_revision)?result.memory_revision:current.memory_revision+1;
+      current.memory_saved_turn=Math.max(current.memory_saved_turn,batch.at(-1).turn_number);current.memory_generation=generation;current.memory_revision=Number.isSafeInteger(result.memory_revision)?result.memory_revision:current.memory_revision+1;
+      if(final){current.final_memory_saved=true;current.final_memory_turn_count=batch.length}
       let readback=false;try{readback=await refreshOwnerMemoryProfile(current)}catch{}
-      ownerMemoryStatus(readback?`Medulla save and fresh profile readback confirmed at revision ${current.memory_revision} (${result.entry_count??'—'} entries, ${result.session_count??'—'} session recaps).`:`Medulla acknowledged revision ${current.memory_revision}, but a fresh profile readback was not confirmed. No local placeholder records were created.`);
-      current.last_memory_result={...result,memory_revision:current.memory_revision,profile_readback:readback};
+      ownerMemoryStatus(readback?(final?`Whole-session Medulla save and fresh readback confirmed at revision ${current.memory_revision} from ${batch.length} completed turn pairs.`:`Medulla checkpoint and fresh profile readback confirmed at revision ${current.memory_revision}.`):`Medulla acknowledged revision ${current.memory_revision}, but a fresh profile readback was not confirmed. No local placeholder records were created.`);
+      current.last_memory_result={...result,final_session:final,memory_revision:current.memory_revision,profile_readback:readback};
     }else{
       current.memory_failed_range=range;
       ownerMemoryStatus(`Automatic memory was not confirmed (${result.error_code||result.status||'unavailable'}). This batch will not be retried automatically; raw turns remain only in this browser session.`);
@@ -214,7 +216,7 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
   if(b.id==='integrations-toggle'){$('#integrations').hidden=!$('#integrations').hidden;return}
   if(b.id==='start-owner-conversation'||b.id==='start-owner-conversation-top'){
     if(busy||pending||!connected||!window.academyLiveVoice)return;
-    ownerConversation={session_id:crypto.randomUUID(),purpose:'OWNER_CONVERSATION',view:'conversation',transcripts:[],memory_status:'Medulla memory check is waiting for the first voice connection.',continuity_status:'Medulla memory check will run before Vox speaks.',memory_revision:0,memory_generation:0,memory_saved_turn:0,memory_pending:false,memory_promise:null,automatic_profile:null,summary_status:'Automatic profile status is waiting for completed turns.'};render();notice('Private conversation opened. No lesson or learner record is attached.');
+    ownerConversation={session_id:crypto.randomUUID(),purpose:'OWNER_CONVERSATION',view:'conversation',transcripts:[],memory_status:'Medulla memory check is waiting for the first voice connection.',continuity_status:'Medulla memory check will run before Vox speaks.',memory_revision:0,memory_generation:0,memory_saved_turn:0,memory_requests:{},final_memory_saved:false,final_memory_turn_count:0,memory_pending:false,memory_promise:null,automatic_profile:null,summary_status:'Automatic profile status is waiting for completed turns.'};render();notice('Private conversation opened. No lesson or learner record is attached.');
     return;
   }
   if(b.id==='save-owner-context'){
@@ -231,7 +233,7 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
     return;
   }
   if(b.id==='end-owner-conversation'){
-    if(ownerConversation){const conversationId=ownerConversation.session_id;await requestOwnerMemoryEvaluation({final:true});window.academyLiveVoice?.stop('owner_stop');await window.academyVoiceHost?.closeOwnerConversation?.({conversation_id:conversationId});}
+    if(ownerConversation){const conversationId=ownerConversation.session_id;await window.academyLiveVoice?.stopAndDrain?.('owner_stop');await window.academyVoiceHost?.closeOwnerConversation?.({conversation_id:conversationId});}
     return;
   }
   if(b.id==='dismiss-diagram'){dismissedDiagramEventId=b.dataset.event;render();return}
@@ -279,7 +281,7 @@ window.academyVoiceHost={
   prefetchContext:async body=>{if(busy||pending)throw Error('Resolve the pending Academy action first');return await api('/api/voice/prefetch',{method:'POST',body,timeoutMs:5000})},
   prefetchOwnerConversation:async body=>api('/api/voice/conversation_prefetch',{method:'POST',body,timeoutMs:5000}),
   voiceEvents:()=>ownerConversation?.transcripts||state?.events?.filter(e=>['voice.assistant_transcript','voice.question_transcript'].includes(e.kind))||[],
-  flushOwnerMemory:()=>requestOwnerMemoryEvaluation({final:true}),
+  flushOwnerMemory:async()=>{await window.academyLiveVoice?.stopAndDrain?.('owner_stop');return await requestOwnerMemoryEvaluation({final:true})},
   onConversationTranscript:event=>{if(!ownerConversation||ownerConversation.session_id!==event.conversation_id)return;ownerConversation.transcripts.push({id:event.event_key,kind:event.phase==='assistant_transcript'?'voice.assistant_transcript':'voice.question_transcript',turn_id:event.turn_id||null,turn_order:event.turn_order||null,payload:{text:event.text},session_id:event.conversation_id,learner:'mr_vox_owner'});if(completedOwnerTurnPairs().filter(turn=>turn.turn_number>ownerConversation.memory_saved_turn).length>=3)void requestOwnerMemoryEvaluation();window.dispatchEvent(new Event('academy-state'))},
   onOwnerMemoryReceipt:receipt=>{
     if(!ownerConversation)return;
@@ -295,7 +297,7 @@ window.academyVoiceHost={
     const summaryStatus=document.getElementById('owner-summary-status');if(summaryStatus&&!ownerConversation.memory_pending)summaryStatus.textContent=profile?.sessions?.length?('Loaded '+profile.sessions.length+' saved session recap(s); latest automatic profile revision '+ownerConversation.memory_revision+'.'):'No prior session recap is saved yet; a recap will appear after completed turns.';
     const profileContent=document.getElementById('owner-auto-profile-content');if(profileContent)profileContent.innerHTML=ownerProfileMarkup(profile);
   },
-  closeOwnerConversation:async({conversation_id}={})=>{let memory={saved:false,status:'not_due'};if(ownerConversation?.session_id===conversation_id)memory=await requestOwnerMemoryEvaluation({final:true});let confirmed=false;try{await api('/api/voice/conversation_stop',{method:'POST',body:{conversation_id,operation_id:crypto.randomUUID()},timeoutMs:5000});confirmed=true}catch{}if(ownerConversation?.session_id===conversation_id){ownerConversation=null;render();const memoryText=memory.saved===true?`Automatic memory saved at revision ${memory.memory_revision??'confirmed'}.`:memory.status==='not_due'?'No complete user-and-Vox turn pair was available for a recap.':`Automatic memory was not confirmed (${memory.error_code||memory.status||'unavailable'}).`;notice((confirmed?'Conversation ended. ':'Voice stopped locally. ')+memoryText,!confirmed||memory.saved!==true&&memory.status!=='not_due')}},
+  closeOwnerConversation:async({conversation_id}={})=>{let memory={saved:false,status:'not_due'};if(ownerConversation?.session_id===conversation_id)memory=ownerConversation.final_memory_saved?(ownerConversation.last_memory_result||{saved:true,status:'saved'}):await requestOwnerMemoryEvaluation({final:true});let confirmed=false;try{await api('/api/voice/conversation_stop',{method:'POST',body:{conversation_id,operation_id:crypto.randomUUID()},timeoutMs:5000});confirmed=true}catch{}if(ownerConversation?.session_id===conversation_id){ownerConversation=null;render();const memoryText=memory.saved===true?`Whole-session memory saved at revision ${memory.memory_revision??'confirmed'}.`:memory.status==='not_due'?'No complete user-and-Vox turn pair was available for a recap.':`Automatic memory was not confirmed (${memory.error_code||memory.status||'unavailable'}).`;notice((confirmed?'Conversation ended. ':'Voice stopped locally. ')+memoryText,!confirmed||memory.saved!==true&&memory.status!=='not_due')}},
   visionEnabled:()=>bootstrap?.ai_text?.vision_enabled===true,
   textEnabled:()=>bootstrap?.ai_text?.enabled===true,
   textEvents:()=>state?.events?.filter(e=>['ai_text.requested','ai_text.completed','ai_text.failed'].includes(e.kind))||[],
@@ -337,5 +339,5 @@ window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoic
 updateVoices();if(ownerSession.connected)reconnect();
 
 await import('./teacher-stage.mjs?build=owner-conversation-v2');
-await import('./voice-ui.mjs?build=owner-autosummary-v1-20261213-r2');
+await import('./voice-ui.mjs?build=owner-wholesession-v1-20261214-r1');
 
