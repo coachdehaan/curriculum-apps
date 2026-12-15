@@ -1,8 +1,9 @@
+import {createUnitReader} from './unit-reader.mjs?build=stoich-20261215-r1';
 import {ownerSession} from './owner-session.mjs';
-import {createPhase3UI} from './phase3-ui.mjs?build=context-20261215-r2';
-import {readLearnerRecall} from './learner-recall.mjs?build=context-20261215-r2';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=context-20261215-r2';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=context-20261215-r2';
+import {createPhase3UI} from './phase3-ui.mjs?build=stoich-20261215-r1';
+import {readLearnerRecall} from './learner-recall.mjs?build=stoich-20261215-r1';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=stoich-20261215-r1';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=stoich-20261215-r1';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -12,6 +13,7 @@ let bootstrap=null,state=null,ownerConversation=null,learner='student_alpha',sid
 const boundNotesBoxes=new WeakSet();
 let learnerRecall={scope:'',status:'idle',evidence:[]};const confirmedLearnerSaves=new Set();
 const phase3UI=createPhase3UI({request:api,escape:esc,getScope:()=>({active:!!state&&state.session.purpose==='LEARNING',learner,session_id:sid,ownerSession:ownerConversation?.session_id||''})});
+const unitReader=createUnitReader({request:api,escape:esc,getScope:()=>({active:!!state&&state.session.purpose==='LEARNING',learner,session_id:sid})});
 let catalogBrowser={scope:'',status:'Not connected yet.',items:[],selected:null,busy:false};
 function catalogPanel(){
   const c=catalogBrowser;
@@ -169,14 +171,14 @@ function activeBoardAid(){
   if(e.kind==='classroom.diagram_shown'&&e.id!==dismissedDiagramEventId)return diagramCard();
   return '';
 }
-function studio(){return '<div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+(activeBoardAid()||phase3UI.walkthroughPanel())+'</aside></div><div class="form-actions"><button type="button" class="text-button" data-tab="overview">Curriculum and progress overview →</button></div>'}
+function studio(){return '<div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+(unitReader.panel())+'</aside></div><div class="form-actions"><button type="button" class="text-button" data-tab="overview">Curriculum and progress overview →</button></div>'}
 function classroomOverview(){return '<section class="card"><div class="card-body"><h2>Owner lesson tools and records</h2><p class="subtle">Draft review, planning and fictional learner evidence.</p><div class="form-actions"><button type="button" class="secondary" data-tab="lesson">Return to lesson</button><button type="button" class="secondary" id="return-owner-conversation">Return to private conversation</button><button type="button" class="secondary" id="open-simulation">Open coefficient sandbox</button><button type="button" class="secondary" data-phase3-action="review">Review source references</button></div><div id="phase3-admin-review"></div></div></section>'+progressCard()+simulationCard()+diagramCard()+courseNotes()+checkedWaterPractice()+'<section class="card" id="learner-recall-panel">'+learnerRecallContents()+'</section>'}
 function syncBoardHeader(){
   if(!state||ownerConversation)return;
-  const board=tab==='lesson'?phase3UI.context():null,title=$('#page-title h1'),eyebrow=$('#page-title .eyebrow');
-  if(title)title.textContent=board?.title||(tab==='overview'?'Curriculum and progress':'Conservation of atoms');
+  const board=tab==='lesson'?unitReader.context():null,title=$('#page-title h1'),eyebrow=$('#page-title .eyebrow');
+  if(title)title.textContent=board?.title||(tab==='overview'?'Curriculum and progress':'Stoichiometry');
   if(eyebrow)eyebrow.textContent=board?'CHEMISTRY · LESSON':tab==='overview'?'OWNER OVERVIEW':'CHEMISTRY · LESSON 01';
-  if(board){$('#progress-label').textContent='Step '+(board.segment_index+1)+' of 4';$('#progress-bar').style.width=((board.segment_index+1)/4*100)+'%';$('.lesson-meta>span').textContent=String(board.segment_index+1).padStart(2,'0')+' / 04 steps'}
+  if(board){const total=board.total_cues,position=board.segment_index+1;$('#progress-label').textContent='Section '+(board.anchor.section_index+1)+' of '+board.section_count+' · Cue '+(board.anchor.cue_index+1)+' of '+board.cue_count;$('#progress-bar').style.width=(position/total*100)+'%';$('.lesson-meta>span').textContent=String(position).padStart(2,'0')+' / '+total+' cues'}
 }
 window.addEventListener('academy-board-step',()=>{syncBoardHeader();window.dispatchEvent?.(new Event('academy-state'))});
 function vector(q,prefix){const formulas=[...q.reactants,...q.products];return`<div class="equation-inputs">${formulas.map((f,i)=>`${i===q.reactants.length?'<span>→</span>':i?'<span>+</span>':''}<label><input id="${prefix}-${i}" data-vector="${prefix}" data-index="${i}" inputmode="numeric" maxlength="5" value="1" aria-label="${esc(prefix)} coefficient before ${esc(f)}"><span>${esc(f)}</span></label>`).join('')}</div>`}
@@ -521,7 +523,7 @@ function render(){
   if(!state){$('#progress-label').textContent='Open the lesson to retrieve saved progress';$('#progress-bar').style.width='0%';$('.lesson-meta>span').textContent='00 / 07 segments';$('#classroom').innerHTML="<div class=\"teacher-layout\"><div data-teacher-slot></div><aside class=\"teacher-notes\"><section class=\"card\"><div class=\"card-header\"><h2>Lesson notes</h2></div><div class=\"card-body\"><p class=\"subtle\">Notes load with your saved lesson. The current section will be highlighted here.</p></div></section></aside></div>";controls();return}
   const isRetention=state.session.purpose==='RETENTION';$('#classroom').innerHTML=isRetention?retention():tab==='lesson'?studio():tab==='overview'?classroomOverview():tab==='readings'?readings():tab==='worksheet'?worksheet():tab==='activity'?worksheet(true):tab==='assessment'?assessment():tab==='research'?research()+tutor():tab==='notes'?notes():historyView();
   if(!isRetention){$('#progress-label').textContent=`${state.completed_cues.length} of 7 segments visited • ${state.counts.objective} objective records saved`;$('#progress-bar').style.width=`${Math.round(state.completed_cues.length/7*100)}%`;$('.lesson-meta>span').textContent=`${String(state.progress.cue_index+1).padStart(2,'0')} / 07 segments`;}
-  if(tab==='lesson'&&!isRetention)phase3UI.ensureOpen();
+  if(tab==='lesson'&&!isRetention)unitReader.ensureOpen();
   if(!isRetention)syncBoardHeader();
   restoreDrafts();controls();syncSimulation();syncNotes();$('#integrations').innerHTML=bootstrap?`<div class="service-list"><h3>Actual connection state</h3><p>Storage: ${esc(bootstrap.storage)} • identity: ${esc(bootstrap.identity)}. This is ${bootstrap.storage==='LOCAL_SQLITE'?'a local real-SQLite application, not an online deployment':'the authenticated hosted application'}.</p>${Object.entries(bootstrap.integrations).map(([k,v])=>`<p><b>${esc(k.replaceAll('_',' '))}</b> — ${esc(v.replaceAll('_',' '))}</p>`).join('')}<p>No provider keys are in browser code. Historical provider runs do not establish a current Academy connection.</p></div>`:'';
 }
@@ -637,9 +639,9 @@ $('#learner').addEventListener('change',async()=>{await stopVoice();generation++
 if(window.speechSynthesis)window.speechSynthesis.addEventListener('voiceschanged',updateVoices);
 window.academyVoiceHost={
   refreshControls:controls,
-  presentation:()=>{if(ownerConversation)return{view:'conversation',opened:true,cue_index:0,cue_label:'Private owner conversation',voice_phase:remoteVoicePhase};const board=tab==='lesson'?phase3UI.context():null;return{view:state?.session.purpose==='RETENTION'?'retention':state?tab:'lesson',opened:!!state,cue_index:board?.segment_index??state?.progress?.cue_index??0,cue_label:board?.segment?.label||state?.lesson?.instruction_flow?.[state?.progress?.cue_index||0]?.label||'',voice_phase:remoteVoicePhase}},
+  presentation:()=>{if(ownerConversation)return{view:'conversation',opened:true,cue_index:0,cue_label:'Private owner conversation',voice_phase:remoteVoicePhase};const board=tab==='lesson'?unitReader.context():null;return{view:state?.session.purpose==='RETENTION'?'retention':state?tab:'lesson',opened:!!state,cue_index:board?.segment_index??state?.progress?.cue_index??0,cue_label:board?.segment?.label||state?.lesson?.instruction_flow?.[state?.progress?.cue_index||0]?.label||'',voice_phase:remoteVoicePhase}},
   onVoiceState:phase=>{remoteVoicePhase=phase;if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('academy-teacher-state'))},
-  snapshot:()=>ownerConversation?{learner:'mr_vox_owner',session_id:ownerConversation.session_id,purpose:'OWNER_CONVERSATION',cue_index:0,view:'conversation',connected,busy:busy||ownerConversation.finalizing,pending:ownerConversation.memory_save_failed||ownerConversation.finalizing}:state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,teacher_scope:phase3UI.preparationScope(),view:tab,connected,busy,pending:!!pending}:null,
+  snapshot:()=>ownerConversation?{learner:'mr_vox_owner',session_id:ownerConversation.session_id,purpose:'OWNER_CONVERSATION',cue_index:0,view:'conversation',connected,busy:busy||ownerConversation.finalizing,pending:ownerConversation.memory_save_failed||ownerConversation.finalizing}:state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,teacher_scope:unitReader.preparationScope(),view:tab,connected,busy,pending:!!pending}:null,
   providerCatalog:()=>api('/api/voice/providers'),
   voiceReadiness:()=>api('/api/voice/status'),
   enabled:()=>bootstrap?.voice_experiment?.enabled===true,
@@ -674,14 +676,16 @@ window.academyVoiceHost={
   classroomTool:async call=>{
     if(busy||pending)throw Error('The Academy is resolving an earlier save; the classroom action was not confirmed.');
     if(call.learner!==learner||call.session_id!==sid||!call.run_id||!call.call_id||!call.operation_id)throw Error('The classroom action is not bound to the active lesson.');
-      if(call.name==='advance_lesson'&&phase3UI.context()){
-        const context=await phase3UI.navigateRelative(call.arguments?.direction);
-        return context?{ok:true,draft:context}:{ok:false,error:'The current board step cannot be advanced yet.'};
+      if(call.name==='get_unit_context'){const r=await unitReader.getContext(call.arguments?.kind);return r?{ok:true,context:r}:{ok:false,error:'Lesson context unavailable.'}}
+      if(call.name==='request_practice'){const v=await unitReader.requestPractice({...call.arguments,request_id:call.operation_id});return v?{ok:true,activity:v.activity,anchor:v.anchor}:{ok:false,error:'Practice could not be opened for the current objective.'}}
+      if(call.name==='advance_lesson'&&unitReader.context()){
+        const context=await unitReader.navigateRelative(call.arguments?.direction);
+        return context?{ok:true,lesson:context}:{ok:false,error:'The current board step cannot be advanced yet.'};
       }
       if(call.name==='get_lesson_app_context'){
         if(!call.arguments||Object.keys(call.arguments).length)throw Error('Invalid activity context request.');
         const card=document.querySelector('[data-simulation-id]'),simulation=CLASSROOM_SIMULATIONS[card?.dataset.simulationId];
-          if(!simulation)return{ok:true,app:phase3UI.board()?{teacher_board:phase3UI.board()}:null};
+          if(!simulation)return{ok:true,app:unitReader.board()?{teacher_board:unitReader.board()}:null};
         const opened=state?.events?.some(e=>e.session_id===sid&&e.kind==='classroom.simulation_opened'&&e.payload.simulation_id===simulation.id&&e.payload.run_id===call.run_id);
         if(!opened)return{ok:true,app:null};
         const attempt=simulationAttemptFromValues(simulation,[...card.querySelectorAll('[data-simulation-coefficient]')].map(input=>input.value));
@@ -733,5 +737,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=context-20261215-r2');
-await import('./voice-ui.mjs?build=context-20261215-r2');
+await import('./teacher-stage.mjs?build=stoich-20261215-r1');
+await import('./voice-ui.mjs?build=stoich-20261215-r1');
