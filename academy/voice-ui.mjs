@@ -1,8 +1,8 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=phase2-20261215-r1';
-import {assertConversationAdapter} from './conversation-adapter.mjs?build=phase2-20261215-r1';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=floor-20261215-r1';
+import {assertConversationAdapter} from './conversation-adapter.mjs?build=floor-20261215-r1';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
-import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=phase2-20261215-r1';
-import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=phase2-20261215-r1';
+import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=floor-20261215-r1';
+import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=floor-20261215-r1';
 import {OWNER_MEMORY_TOOL_DEFINITIONS} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
 import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=vox-v1-20261211-r8';
 
@@ -13,6 +13,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   const supported=!!media?.getUserMedia&&typeof Peer==='function'&&win.isSecureContext;
   let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false,providerReadiness=null,providerReadinessState='not_checked',providerCatalogState='not_checked',providerRefreshEpoch=0;
   let medullaPrefetchScope='',medullaPrefetchId=null,medullaPrefetchPromise=null;
+  let floorMode='tutor',floorState=null,floorScope='';
   const toolOperations=new Map();
   let selectedProviderId='openai_local',providerStates=typeof host.providerCatalog==='function'?unavailableProviderCatalog():normalizeProviderCatalog(null,{openAIEnabled:!!host.enabled()}),voice=null,adapterEpoch=0;
   const observedTranscripts=new Map(),confirmedTranscripts=new Map();
@@ -64,7 +65,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
         if(isOwnerConversation(binding))return typeof host.ownerMemoryTool==='function'?host.ownerMemoryTool({...call,operation_id:toolOperations.get(key),conversation_id:binding.session_id,run_id:binding.run_id}):{ok:false,error:'Owner memory is unavailable.'};
         return typeof host.classroomTool==='function'?host.classroomTool({...call,operation_id:toolOperations.get(key),learner:binding.learner,session_id:binding.session_id,run_id:binding.run_id}):{ok:false,error:'The classroom action could not be confirmed.'};
       },
-      onEvent:e=>{if(generation===adapterEpoch&&e.phase==='visual_frame_status'){try{win.dispatchEvent(new CustomEvent('academy-visual-frame-status',{detail:JSON.parse(e.text)}))}catch{};return}if(generation===adapterEpoch&&binding?.reserved){
+      onEvent:e=>{if(generation===adapterEpoch&&e.phase==='teacher_floor_status'){try{floorState=JSON.parse(e.text);renderFloor()}catch{};return}if(generation===adapterEpoch&&e.phase==='visual_frame_status'){try{win.dispatchEvent(new CustomEvent('academy-visual-frame-status',{detail:JSON.parse(e.text)}))}catch{};return}if(generation===adapterEpoch&&binding?.reserved){
         benchmark.observeEvent(e);
         if(isOwnerConversation(binding)){
           if(['assistant_transcript','question_transcript'].includes(e.phase))host.onConversationTranscript?.({...e,conversation_id:binding.session_id});
@@ -78,12 +79,24 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     return adapter;
   }
   voice=makeAdapter(selectedProviderId);
+  function renderFloor(){
+    const s=host.snapshot(),box=$('[data-floor-controls]');if(!box)return;
+    const available=s?.view==='lesson'&&s.purpose==='LEARNING'&&voice?.capabilities?.features?.teacherFloor===true;
+    box.hidden=!available;if(!available)return;
+    const mode=$('[data-floor-mode]'),hand=$('[data-floor-hand]'),next=$('[data-floor-continue]'),status=$('[data-floor-status]');
+    mode.value=floorMode;mode.disabled=active()||attempted||!!s.busy||!!s.pending;
+    const lecture=floorMode==='lecture',ready=lecture&&binding?.reserved&&active()&&transportState!=='connecting'&&transportState!=='stopping';
+    hand.hidden=next.hidden=!lecture;hand.disabled=!ready||!!floorState?.queued;next.disabled=!ready||!!floorState?.queued||!!floorState?.armed;
+    hand.textContent=floorState?.armed?'Lower hand':'Raise hand';
+    status.textContent=!lecture?'Tutor mode allows spoken interruption.':!ready?'Lecture mode pauses after each short thought. Start voice to raise your hand or continue.':floorState?.queued?'Request queued until playback ends.':floorState?.armed?'Microphone open for your question.':floorState?.waitingPlayback?'Waiting for the current audio to finish.':'Microphone gated. Raise your hand to ask, or continue the lesson.';
+  }
   function status(){
     const s=host.snapshot(),conversation=isOwnerConversation(s),available=s&&(conversation?s.view==='conversation':s.view==='lesson'&&s.purpose==='LEARNING')&&s.connected!==false&&!s.busy&&!s.pending;
     const selected=providerFor(selectedProviderId),providerReady=!!selected?.available&&!!voice;
     const startButton=$('[data-voice-start]'),voiceActive=active(),gateSummary=`Start gates: browser=${supported?'ready':'blocked'}, provider=${providerReady?'ready':'blocked'}, connected=${s?.connected===false?'no':'yes'}, busy=${s?.busy?'yes':'no'}, pending=${s?.pending?'yes':'no'}, active=${voiceActive?'yes':'no'}, attempted=${attempted?'yes':'no'}, queue=${queue.length}`;
     startButton.hidden=!s;
     startButton.textContent=conversation?'Start voice conversation':'Start Live Class';
+    const trial=panel.querySelector('.voice-trial-note');if(trial)trial.textContent=conversation?'Private owner conversation · up to 60 minutes':'Fictional learner lesson · up to 60 minutes';
     startButton.disabled=!supported||!providerReady||!available||voiceActive||attempted||queue.length>0;
     startButton.title=gateSummary;
     // Stop remains usable during every Academy save and re-render.
@@ -112,7 +125,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     else label.textContent=conversation?'Ready for a private conversation. The microphone starts only when you choose Start.':'Ready to connect. The microphone starts only when you choose Start.';
     const key=scope(s),confirmed=confirmedTranscripts.get(key)?.size||0,observed=observedTranscripts.get(key)?.size||0;
     saved.textContent=conversation?'Conversation transcripts stay in this page only; no learner record is created.':saveFailed?'Timeline save unconfirmed. Retry the original save before leaving this page.':queue.length?'Saving voice timeline…':confirmed?`${confirmed} transcript${confirmed===1?'':'s'} confirmed saved; AI text remains unverified.`:observed?'Transcript observed; save not yet confirmed.':host.voiceEvents().some(e=>e.learner_id===s?.learner&&e.session_id===s?.session_id)?'Saved transcript history retrieved for this session.':binding?.reserved&&scope(binding)===key?'Voice session reserved. No transcript received or confirmed saved.':'No voice transcript received for this session.';
-    renderProviderSettings();benchmark.refresh();
+    renderProviderSettings();benchmark.refresh();renderFloor();
   }
   function ensureMedullaPrefetch(s=host.snapshot()){
     const ownerMode=isOwnerConversation(s);
@@ -213,18 +226,20 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
         attempted=true;
         await readyMedullaPrefetch(run);
         const request={learner:run.learner,session_id:run.session_id,operation_id:run.run_id};
+        if(floorMode==='lecture'&&voice.capabilities.features.teacherFloor)request.interaction_mode='lecture';
         if(medullaPrefetchScope===scope(run)&&medullaPrefetchId)request.medulla_prefetch_id=medullaPrefetchId;
         const token=await host.post('start',request);
         run.reserved=true;
         if(!active())enqueue('event',{run_id:run.run_id,event_key:'cancelled-before-connect',phase:'cancelled',text:'Stopped before voice connected.'},run);
         if(token?.context&&voice.capabilities.features.contextUpdates)await voice.setContext({type:'teaching_context',context:token.context});
         return token;
-      });
+      },{interactionMode:!isOwnerConversation(run)&&floorMode==='lecture'&&voice.capabilities.features.teacherFloor?'lecture':'tutor'});
     }catch(e){lastError=e.message}
     status();
   }
   function sync(){
     const s=host.snapshot(),slot=doc.querySelector('[data-vox-slot]'),dock=doc.getElementById('voice-dock');
+    if(scope(s)!==floorScope){floorScope=scope(s);floorMode='tutor';floorState=null}
     panel.hidden=!slot;
     if(slot)slot.append(panel);else if(dock)dock.append(panel);
     void ensureMedullaPrefetch(s);
@@ -267,6 +282,9 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     return{retired:true,discarded_events:unconfirmedEvents.length};
   }
   $('[data-voice-start]').onclick=start;
+  $('[data-floor-mode]')?.addEventListener('change',event=>{if(active()||attempted)return;floorMode=event.target.value==='lecture'?'lecture':'tutor';floorState=null;status()});
+  if($('[data-floor-hand]'))$('[data-floor-hand]').onclick=()=>{if(active()&&!micMuted)voice?.raiseHand?.();else if(micMuted)label.textContent='Unmute the microphone before raising your hand.';renderFloor()};
+  if($('[data-floor-continue]'))$('[data-floor-continue]').onclick=()=>{if(active())voice?.continueLesson?.();renderFloor()};
   $('[data-voice-stop]').onclick=async()=>{if(isOwnerConversation(host.snapshot())){await host.flushOwnerMemory?.();return}voice?.stop('owner_stop')};
   $('[data-voice-interrupt]').onclick=()=>{benchmark.markInterrupt();voice?.interrupt()};
   $('[data-voice-play]').onclick=()=>voice?.resumePlayback();

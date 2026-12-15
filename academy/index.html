@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>CHEM-01 · Mr. Vox Academy</title>
   <meta name="description" content="Mr. Vox Academy: owner-authenticated chemistry lessons, saved practice and live voice.">
-  <link rel="stylesheet" href="./styles.css?build=phase2-20261215-r1">
-  <script type="module" src="./app.js?build=phase2-20261215-r1"></script>
+  <link rel="stylesheet" href="./styles.css?build=floor-20261215-r1">
+  <script type="module" src="./app.js?build=floor-20261215-r1"></script>
   
   
 </head>
@@ -141,6 +141,11 @@
             </div>
             <div class="benchmark-records" data-benchmark-records aria-label="Recent synthetic benchmark observations"></div>
           </details>
+          <section class="teacher-floor" data-floor-controls hidden aria-label="Classroom turn controls">
+            <label class="form-label">Teaching mode <select class="standard" data-floor-mode><option value="tutor">Tutor</option><option value="lecture">Lecture</option></select></label>
+            <div class="voice-actions"><button type="button" class="secondary" data-floor-hand disabled>Raise hand</button><button type="button" class="secondary" data-floor-continue disabled>Continue lesson</button></div>
+            <p class="subtle" data-floor-status role="status" aria-live="polite">Tutor mode allows spoken interruption.</p>
+          </section>
           <div class="voice-actions">
             <button type="button" class="primary" data-voice-start disabled>Start Live Class</button>
             <button type="button" class="secondary" data-voice-stop disabled>Stop voice</button>

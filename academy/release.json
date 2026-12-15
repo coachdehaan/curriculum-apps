@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-15T15:10:50.799Z",
+  "built": "2026-12-15T15:27:41.277Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -14,8 +14,8 @@
     },
     {
       "path": "app.js",
-      "bytes": 107714,
-      "sha256": "bd6fd9b52ab16fa4adfef65785399c962a0b4a4b421de8d7a425bb119c2b07f1"
+      "bytes": 107710,
+      "sha256": "176af2e884a43264ef9080d96e5e6e7a12a102a6269badd896721e816614a8f6"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -39,8 +39,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 14817,
-      "sha256": "85889628e1d8e4c66018e50ef35fb1d415dc33d1afb6e6c389e955ca30345727"
+      "bytes": 15476,
+      "sha256": "1d7550d1f6e91b9f467156ec90bb360ae17b42d0e4f4f3d1d4041c208a2da204"
     },
     {
       "path": "lesson-camera.mjs",
@@ -94,13 +94,18 @@
     },
     {
       "path": "realtime-voice.mjs",
-      "bytes": 25256,
-      "sha256": "15efd8b71a5afc5fe4ae7b055165a13b6fef013b3a5f85ac3473fe85635f5f71"
+      "bytes": 27427,
+      "sha256": "762df33eab29434622fc2ce571335aa093dec4badcccfb57e4f8e9ed13b34a3a"
     },
     {
       "path": "styles.css",
-      "bytes": 47611,
-      "sha256": "6406bf77a0b40f12857306e0ebb4195ee8a08cd0cf2a14f4636cd67d471ecf7e"
+      "bytes": 47773,
+      "sha256": "138566d9462f6824bf1161380b1bb487242c391c2b37798cb6169a73bc613e36"
+    },
+    {
+      "path": "teacher-floor.mjs",
+      "bytes": 2091,
+      "sha256": "fc3b32f9d50c5fe42f8a6f96e4c8f860554ea240d5c890a4bf8511a72501e41c"
     },
     {
       "path": "teacher-stage.mjs",
@@ -144,8 +149,8 @@
     },
     {
       "path": "voice-ui.mjs",
-      "bytes": 27382,
-      "sha256": "1d62df9c0aea28046e69e727f32ab55d1072f1d79acb4c2a225f97dbb71245a4"
+      "bytes": 29865,
+      "sha256": "90d343fcf0c9a74f831fcc8feda92f8f71924a35ce26bbb56d81fc1c2d9682d3"
     },
     {
       "path": "vox-avatar.mjs",

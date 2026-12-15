@@ -1,5 +1,6 @@
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=phase2-20261215-r1';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=floor-20261215-r1';
 import {OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
+import {TeacherFloor} from './teacher-floor.mjs?build=floor-20261215-r1';
 
 const VISUAL_FRAME_MIN_INTERVAL_MS=5000, VISUAL_FRAME_MAX_PER_SESSION=60, VISUAL_FRAME_MAX_BYTES_PER_SESSION=2*1024*1024, VISUAL_DATA_CHANNEL_MAX_BUFFERED_BYTES=256*1024;
 // Provider transport only. Academy identity, authorization and records stay host-owned.
@@ -7,7 +8,7 @@ export class OpenAIRealtimeVoice {
   constructor({onEvent=()=>{},onStatus=()=>{},onRemoteAudioStream=()=>{},onRemoteVideoStream=()=>{},onToolCall=()=>{},media=navigator.mediaDevices,Peer=RTCPeerConnection,fetchImpl=fetch,audio=document.createElement('audio'),now=()=>Date.now()}={}){
     Object.assign(this,{onEvent,onStatus,onRemoteAudioStream,onRemoteVideoStream,onToolCall,media,Peer,fetchImpl,audio,now});
     this.contractVersion=1;
-    this.capabilities={input:{audio:'adapter',video:'none',acceptsHostTracks:false},output:{audio:'remote-track',video:'none'},features:{transcripts:true,turnEvents:true,interruption:true,contextUpdates:false,toolCalls:true,imageInput:true}};
+    this.capabilities={input:{audio:'adapter',video:'none',acceptsHostTracks:false},output:{audio:'remote-track',video:'none'},features:{transcripts:true,turnEvents:true,interruption:true,contextUpdates:false,toolCalls:true,imageInput:true,teacherFloor:true}};
     this.toolNames=new Set([...CLASSROOM_TOOL_NAMES,...OWNER_MEMORY_TOOL_NAMES]);
     this.epoch=0;this.audio.autoplay=true;this.microphoneEnabled=true;this.eventSequence=0;this.sourceAudioStream=null;this.avatarPlaybackStream=null;this.pendingInputItemIds=[];this.pendingTranscriptionItemIds=new Set();this.completedTranscriptItemIds=new Set();this.userSpeechActive=false;this.draining=false;this.drainPromise=null;this.lastInputItemId=null;this.inputTurnSequence=0;this.inputTurnOrders=new Map();this.responseTurns=new Map();this.queuedVisualFrame=null;this.visualFrameCount=0;this.visualFrameBytes=0;this.visualFrameSentAt=null;
   }
@@ -58,14 +59,15 @@ export class OpenAIRealtimeVoice {
       this.onStatus('listening');this.flushQueuedVisualFrame();
     },3000);
   }
-  async start(mint,{inputMedia=null}={}){
+  async start(mint,{inputMedia=null,interactionMode='tutor'}={}){
     if(inputMedia?.audioTrack||inputMedia?.videoTrack)throw Error('OpenAI Realtime owns its microphone and does not accept host media tracks.');
-    this.stop();this.pendingInputItemIds=[];this.pendingTranscriptionItemIds.clear();this.completedTranscriptItemIds.clear();this.userSpeechActive=false;this.draining=false;this.lastInputItemId=null;this.inputTurnSequence=0;this.inputTurnOrders.clear();this.responseTurns.clear();const epoch=++this.epoch;this.startedAt=Date.now();let stage='microphone_capture';this.onStatus('connecting');
+    this.stop();this.floor=interactionMode==='lecture'?new TeacherFloor({send:action=>this.sendFloorAction(action),changed:state=>this.floorChanged(state)}):null;
+    this.ignoredFloorItems=new Set();this.pendingInputItemIds=[];this.pendingTranscriptionItemIds.clear();this.completedTranscriptItemIds.clear();this.userSpeechActive=false;this.draining=false;this.lastInputItemId=null;this.inputTurnSequence=0;this.inputTurnOrders.clear();this.responseTurns.clear();const epoch=++this.epoch;this.startedAt=Date.now();let stage='microphone_capture';this.onStatus('connecting');
     try{
       const stream=await this.media.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(epoch!==this.epoch){stream.getTracks().forEach(t=>t.stop());return}
       this.stream=stream;
-      stream.getAudioTracks?.().forEach(t=>t.enabled=this.microphoneEnabled);
+      stream.getAudioTracks?.().forEach(t=>t.enabled=this.microphoneEnabled&&(!this.floor||this.floor.armed));
       const pc=this.pc=new this.Peer();
       stage='peer_setup';
       stream.getTracks().forEach(t=>pc.addTrack(t,stream));
@@ -76,7 +78,7 @@ export class OpenAIRealtimeVoice {
         if(epoch!==this.epoch)return;
         this.onStatus('listening');
         this.onEvent({phase:'connected',event_key:'connected',text:''});
-        try{dc.send(JSON.stringify({type:'response.create'}))}
+        try{this.floor?.responseRequested();dc.send(JSON.stringify({type:'response.create'}))}
         catch{this.stop('error')}
       };
       dc.onclose=()=>{if(epoch===this.epoch)this.stop('disconnected')};
@@ -86,14 +88,17 @@ export class OpenAIRealtimeVoice {
         try{
           const m=JSON.parse(e.data);
           if(m.type==='input_audio_buffer.committed'&&typeof m.item_id==='string'){
+            if(this.floor&&!this.floor.armed){this.ignoredFloorItems.add(m.item_id);while(this.ignoredFloorItems.size>100)this.ignoredFloorItems.delete(this.ignoredFloorItems.values().next().value);try{dc.send(JSON.stringify({type:'conversation.item.delete',item_id:m.item_id}))}catch{};return}
             this.rememberInputItem(m.item_id,{queue:true});this.userSpeechActive=false;
             if(!this.completedTranscriptItemIds.has(m.item_id))this.pendingTranscriptionItemIds.add(m.item_id);
+            this.floor?.commitQuestion();
           }
           if(m.type==='response.output_audio_transcript.done'&&typeof m.transcript==='string'){
             const turn=this.responseTurns.get(m.response_id)||this.responseMeta;
             this.onEvent({phase:'assistant_transcript',event_key:this.eventKey(m.type,m.event_id||m.item_id),text:m.transcript,turn_id:turn?.turn_id||null,turn_order:turn?.turn_order||null,response_id:m.response_id||null,item_id:m.item_id||null});
           }
           if(m.type==='conversation.item.input_audio_transcription.completed'&&typeof m.transcript==='string'){
+            if(this.ignoredFloorItems?.delete(m.item_id))return;
             const order=this.rememberInputItem(m.item_id);
             if(typeof m.item_id==='string'&&m.item_id){this.pendingTranscriptionItemIds.delete(m.item_id);this.completedTranscriptItemIds.add(m.item_id);while(this.completedTranscriptItemIds.size>100)this.completedTranscriptItemIds.delete(this.completedTranscriptItemIds.values().next().value)}
             this.onEvent({phase:'question_transcript',event_key:this.eventKey(m.type,m.event_id||m.item_id),text:m.transcript,turn_id:m.item_id||null,turn_order:order});
@@ -101,8 +106,8 @@ export class OpenAIRealtimeVoice {
           if(m.type==='input_audio_buffer.speech_started'){
             this.userSpeechActive=true;this.speechStartedAt=this.now();
             const duringResponse=!!(this.responseId||this.speaking);
-            if(duringResponse)this.pendingInterruptionReason='server_vad_speech_started';
-            this.record('vad_event',m.event_id,{event:'speech_started',during_response:duringResponse,interruption_candidate:duringResponse});
+            if(duringResponse&&!this.floor)this.pendingInterruptionReason='server_vad_speech_started';
+            this.record('vad_event',m.event_id,{event:'speech_started',during_response:duringResponse,interruption_candidate:duringResponse&&!this.floor});
             if(!duringResponse)this.onStatus('listening');
           }
           if(m.type==='input_audio_buffer.speech_stopped'){
@@ -117,6 +122,7 @@ export class OpenAIRealtimeVoice {
             clearTimeout(this.playbackTimer);
             const reason=m.type==='output_audio_buffer.cleared'?(this.pendingInterruptionReason||'provider_buffer_cleared'):undefined;
             if(reason)this.pendingInterruptionReason=null;
+            if(!this.speaking)this.floor?.playbackEnded(m.response_id||response?.id);
             this.onStatus(this.speaking?'speaking':m.type==='output_audio_buffer.cleared'?'interrupted':'listening');
             this.record(playback[m.type],m.event_id,{event:m.type,...(reason?{reason}:{}),response_id:response?.id});
             if(!this.speaking)this.flushQueuedVisualFrame();
@@ -124,6 +130,7 @@ export class OpenAIRealtimeVoice {
           if(m.type==='response.created'&&m.response?.id){
             this.cancelSent=false;
             this.responseId=m.response.id;
+            this.floor?.responseCreated(m.response.id);
             const inputItemId=this.pendingInputItemIds.shift()||this.lastInputItemId||null;
             const turnOrder=inputItemId?this.inputTurnOrders.get(inputItemId)||null:null;
             this.responseMeta={id:m.response.id,startedAt:Date.now(),status:'in_progress',playbackStarted:false,turn_id:inputItemId,turn_order:turnOrder};
@@ -149,6 +156,7 @@ export class OpenAIRealtimeVoice {
             else if(hasAudio===false){this.onStatus('listening');this.flushQueuedVisualFrame()}
             else{this.onStatus('responding');this.waitForPlayback(epoch,response)}
             const calls=m.response.status==='completed'&&Array.isArray(m.response.output)?m.response.output.filter(item=>item?.type==='function_call'&&this.toolNames.has(item.name)&&typeof item.call_id==='string'&&typeof item.arguments==='string'):[];
+            this.floor?.responseDone(m.response.id,{hasAudio,hasTools:calls.length>0});
             if(calls.length)void this.executeFunctionCalls(calls,epoch);
           }
           if(m.type==='error'){
@@ -242,7 +250,9 @@ export class OpenAIRealtimeVoice {
     return status;
   }
   requestVisualReply(){
-    if(this.dc?.readyState!=='open'||this.responseId||this.speaking||this.visualFrameCount<1)return false;
+    if(this.dc?.readyState!=='open'||this.visualFrameCount<1)return false;
+    if(this.floor)return this.floor.askAboutView();
+    if(this.responseId||this.speaking)return false;
     try{
       this.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'message',role:'user',content:[{type:'input_text',text:'Please describe the most recently shared lesson view, and say if it is unclear.'}]}}));
       this.dc.send(JSON.stringify({type:'response.create'}));return true;
@@ -275,6 +285,7 @@ export class OpenAIRealtimeVoice {
   interrupt(reason='learner_interrupt'){
     if(this.dc?.readyState!=='open'||(!this.responseId&&!this.speaking))return false;
     if(this.cancelSent)return false;
+    this.floor?.cancelPending();
     this.cancelSent=true;
     this.pendingInterruptionReason=reason;
     try{
@@ -286,9 +297,22 @@ export class OpenAIRealtimeVoice {
       return false;
     }
   }
+  floorChanged(state){
+    this.stream?.getAudioTracks?.().forEach(t=>t.enabled=this.microphoneEnabled&&state.armed&&!state.closed);
+    try{this.onEvent({phase:'teacher_floor_status',event_key:this.eventKey('teacher_floor_status'),text:JSON.stringify(state)})}catch{}
+  }
+  sendFloorAction(action){
+    if(this.dc?.readyState!=='open')return false;
+    try{
+      if(action==='continue'||action==='visual')this.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'message',role:'user',content:[{type:'input_text',text:action==='visual'?'Please describe the most recently shared lesson view, and say if it is unclear.':'Continue the current lesson with one short thought, then pause for a question or the next Continue request.'}]}}));
+      this.dc.send(JSON.stringify({type:'response.create'}));return true;
+    }catch{return false}
+  }
+  raiseHand(){return this.floor?.raiseHand()??false}
+  continueLesson(){return this.floor?.continueLesson()??false}
   setMicrophoneEnabled(enabled){
     this.microphoneEnabled=!!enabled;
-    this.stream?.getAudioTracks?.().forEach(t=>t.enabled=this.microphoneEnabled);
+    this.stream?.getAudioTracks?.().forEach(t=>t.enabled=this.microphoneEnabled&&(!this.floor||this.floor.armed));
   }
   setOutputMuted(muted){this.audio.muted=!!muted}
   setPlaybackStream(stream){
@@ -302,6 +326,7 @@ export class OpenAIRealtimeVoice {
   }
   stop(reason='disconnected'){
     const pc=this.pc,tracks=this.stream?.getTracks()||[],active=!!(pc||this.stream);
+    this.floor?.close();this.floor=null;
     this.clearVisualQueue();this.visualFrameCount=0;this.visualFrameBytes=0;this.visualFrameSentAt=null;
     this.speechStartedAt=null;++this.epoch;this.closing=true;this.interrupt('transport_stop');clearTimeout(this.timer);clearTimeout(this.playbackTimer);this.negotiation?.abort();
     this.dc?.close();pc?.close();tracks.forEach(t=>t.stop());
