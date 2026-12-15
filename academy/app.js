@@ -1,7 +1,7 @@
 import {ownerSession} from './owner-session.mjs';
 import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=vox-v1-20261211-r7';
 import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=vox-v1-20261211-r7';
-import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-search-20261214-r1';
+import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -277,15 +277,38 @@ async function editOwnerArchivedMemory(entry,action){
   }catch(error){archive.status=`Medulla did not confirm the memory change (${Number.isSafeInteger(error?.status)?`HTTP ${error.status}`:'request_failed'}).`}
   finally{archive.loading=false;renderOwnerArchive()}
 }
-async function requestOwnerMemoryEvaluation({final=false,retry=false}={}){
+async function requestOwnerLongMemoryEvaluation(current,batches,retry){
+  const chain=current.final_memory_chain||=( {batches,index:0,prior_summary:'',awaiting_readback:false} );
+  while(chain.index<chain.batches.length){
+    if(chain.awaiting_readback){
+      let confirmed=false;try{confirmed=await refreshOwnerMemoryProfile(current)}catch{}
+      const session=current.automatic_profile?.sessions?.find(item=>item.session_id===current.session_id&&item.generation===current.memory_generation);
+      if(!confirmed||!session?.summary)return{saved:false,status:'summary_readback_unconfirmed'};
+      chain.prior_summary=session.summary;chain.awaiting_readback=false;chain.index++;
+      continue;
+    }
+    const segment={...chain.batches[chain.index],index:chain.index,total:chain.batches.length,prior_summary:chain.prior_summary};
+    const result=await requestOwnerMemoryEvaluation({final:true,retry,segment});
+    if(result.saved!==true)return result;
+    if(chain.index===chain.batches.length-1)return result;
+    const session=current.automatic_profile?.sessions?.find(item=>item.session_id===current.session_id&&item.generation===current.memory_generation);
+    if(!current.last_memory_result?.profile_readback||!session?.summary){chain.awaiting_readback=true;return{saved:false,status:'summary_readback_unconfirmed'}}
+    chain.prior_summary=session.summary;chain.index++;
+  }
+  return current.last_memory_result||{saved:false,status:'summary_readback_unconfirmed'};
+}
+async function requestOwnerMemoryEvaluation({final=false,retry=false,segment=null}={}){
   const current=ownerConversation;if(!current)return Promise.resolve({saved:false,status:'not_owner'});
   if(current.memory_pending){const pending=current.memory_promise||Promise.resolve({saved:false,status:'pending'});return final?Promise.resolve(pending).then(()=>ownerConversation===current?requestOwnerMemoryEvaluation({final:true}):{saved:false,status:'conversation_closed'}):pending}
-  const input=ownerMemoryEvaluationInput(current.transcripts),allTurns=input.turns,batch=final?allTurns:allTurns.filter(turn=>turn.turn_number>current.memory_saved_turn).slice(0,3),unpaired=final?input.unpaired_utterances:[];
+  const input=ownerMemoryEvaluationInput(current.transcripts);
+  if(final&&!segment){const batches=ownerMemoryFinalBatches(input);if(batches.length>1)return requestOwnerLongMemoryEvaluation(current,batches,retry)}
+  const allTurns=input.turns,batch=segment?segment.turns:final?allTurns:allTurns.filter(turn=>turn.turn_number>current.memory_saved_turn).slice(0,3),unpaired=segment?segment.unpaired_utterances:final?input.unpaired_utterances:[];
+  const lastSegment=!segment||segment.index===segment.total-1;
   const transcriptCount=batch.length+unpaired.length;
   if(final&&current.final_memory_saved&&current.final_memory_utterance_count===transcriptCount)return Promise.resolve(current.last_memory_result||{saved:true,status:'saved',final_session:true});
   if(!transcriptCount){if(final)ownerMemoryStatus('No usable transcript was received for a whole-session recap.');return Promise.resolve({saved:false,skipped:true,status:'not_due'})}
   if(!final&&batch.length<3)return Promise.resolve({saved:false,skipped:true,status:'not_due'});
-  const range=`${final?'final':'checkpoint'}-${batch.length}-${unpaired.length}-${batch[0]?.turn_number??0}-${batch.at(-1)?.turn_number??0}`;
+  const range=`${final?'final':'checkpoint'}-${segment?`part${segment.index}-`:''}${batch.length}-${unpaired.length}-${batch[0]?.turn_number??0}-${batch.at(-1)?.turn_number??0}`;
   if(current.memory_failed_range===range&&!retry)return Promise.resolve(current.last_memory_result||{saved:false,status:'previous_attempt_failed'});
   current.memory_requests||={};
   if(current.memory_failed_range===range&&retry){
@@ -294,7 +317,7 @@ async function requestOwnerMemoryEvaluation({final=false,retry=false}={}){
       const reconciled=(await api('/api/voice/conversation_memory_result',{method:'POST',body:{conversation_id:current.session_id,request_id:prior.request_id},timeoutMs:7000})).result||{};
       if(reconciled.saved===true){
         current.memory_saved_turn=Math.max(current.memory_saved_turn,batch.at(-1)?.turn_number||0);current.memory_generation=prior.generation;current.memory_revision=Number.isSafeInteger(reconciled.memory_revision)?reconciled.memory_revision:current.memory_revision+1;
-        current.final_memory_saved=final;current.final_memory_utterance_count=transcriptCount;let readback=false;try{readback=await refreshOwnerMemoryProfile(current)}catch{}
+        current.final_memory_saved=final&&lastSegment;current.final_memory_utterance_count=transcriptCount;let readback=false;try{readback=await refreshOwnerMemoryProfile(current)}catch{}
         current.last_memory_result={...reconciled,final_session:final,memory_revision:current.memory_revision,profile_readback:readback};current.memory_failed_range=null;current.memory_save_failed=false;
         ownerMemoryStatus(`Medulla confirmed the prior save at revision ${current.memory_revision}; a fresh profile readback ${readback?'also succeeded':'is still unconfirmed'}.`);return reconciled;
       }
@@ -307,7 +330,7 @@ async function requestOwnerMemoryEvaluation({final=false,retry=false}={}){
   if(final)current.memory_save_failed=false;
   ownerMemoryStatus(final?`Reviewing ${batch.length} completed turn pair(s) and ${unpaired.length} usable unpaired utterance(s) for a whole-session recap…`:'Evaluating a short completed-turn checkpoint separately from live voice…');
   const task=(async()=>{
-    const data=await api('/api/voice/conversation_memory_evaluate',{method:'POST',body:{conversation_id:current.session_id,operation_id:requestId,expected_revision:current.memory_revision,generation,final_session:final,turns:batch,unpaired_utterances:unpaired,topic_registry:ownerMemoryTopicRegistry(current.automatic_profile)},timeoutMs:45000});
+    const data=await api('/api/voice/conversation_memory_evaluate',{method:'POST',body:{conversation_id:current.session_id,operation_id:requestId,expected_revision:current.memory_revision,generation,final_session:final,turns:batch,unpaired_utterances:unpaired,topic_registry:ownerMemoryTopicRegistry(current.automatic_profile),...(segment?.prior_summary?{prior_summary:segment.prior_summary}:{})},timeoutMs:45000});
     let result=data.result||{};if(result.request_id)current.memory_request_id=result.request_id;
     for(let attempt=0;!result.saved&&['pending','claimed','processing'].includes(result.status)&&attempt<7;attempt++){
       await new Promise(resolve=>setTimeout(resolve,Math.min(500*2**attempt,5000)));
@@ -315,7 +338,7 @@ async function requestOwnerMemoryEvaluation({final=false,retry=false}={}){
     }
     if(result.saved===true){
       current.memory_saved_turn=Math.max(current.memory_saved_turn,batch.at(-1)?.turn_number||0);current.memory_generation=generation;current.memory_revision=Number.isSafeInteger(result.memory_revision)?result.memory_revision:current.memory_revision+1;
-      if(final){current.final_memory_saved=true;current.final_memory_utterance_count=transcriptCount;current.memory_failed_range=null;current.memory_save_failed=false}
+      if(final){current.final_memory_saved=lastSegment;current.final_memory_utterance_count=transcriptCount;current.memory_failed_range=null;current.memory_save_failed=false}
       let readback=false;try{readback=await refreshOwnerMemoryProfile(current)}catch{}
       ownerMemoryStatus(readback?(final?`Whole-session Medulla save and fresh readback confirmed at revision ${current.memory_revision} from ${transcriptCount} transcript item(s).`:`Medulla checkpoint and fresh profile readback confirmed at revision ${current.memory_revision}.`):`Medulla acknowledged revision ${current.memory_revision}, but a fresh profile readback was not confirmed. No local placeholder records were created.`);
       current.last_memory_result={...result,final_session:final,memory_revision:current.memory_revision,profile_readback:readback};
