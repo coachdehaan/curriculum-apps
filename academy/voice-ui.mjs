@@ -1,4 +1,4 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=stabilize-20261215-r2';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=stabilize-20261215-r3';
 import {assertConversationAdapter} from './conversation-adapter.mjs?build=diagnostics-20261215-r1';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=diagnostics-20261215-r1';

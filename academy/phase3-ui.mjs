@@ -21,7 +21,8 @@ export function createPhase3UI({request,getScope,escape:esc}){
     const check=step?'<form id="phase3-step" data-step="'+step+'"><label class="form-label">'+question+'<input class="standard" name="value" type="number" min="0" max="1000" step="1" required value="'+esc(walk.draft)+'"></label><button class="secondary" type="submit" '+(walk.working?'disabled':'')+'>Check and save answer</button></form>':'';
     const result=receipt?'<p class="subtle" role="status">'+(receipt.result.correct?'Correct answer saved.':'Answer saved. Review the equation or mass and try again.')+(receipt.session_id===getScope().session_id?'':' Previous session evidence.')+'</p>':'';
     const review=i===3?'<p class="subtle">Ratio · '+(steps.ratio?(steps.ratio.result.correct?'correct':'needs review'):'not yet checked')+' · Mass · '+(steps.mass?(steps.mass.result.correct?'correct':'needs review'):'not yet checked')+'</p>':'';
-    return '<section class="card lesson-board"><div class="card-body"><p class="eyebrow">CHEMISTRY · DRAFT · STEP '+(i+1)+' OF 4</p><h2>'+esc(s.label)+'</h2><p>'+esc(s.note)+'</p><div class="board-visual">'+visual+'</div>'+check+result+review+
+    const note=i===1?'Read the coefficients in the balanced equation. Assume excess H₂ and that the reaction goes to completion.':i===2?'Multiply the amount of water in moles by its molar mass to find its mass.':s.note;
+    return '<section class="card lesson-board"><div class="card-body"><p class="eyebrow">CHEMISTRY · STEP '+(i+1)+' OF 4</p><h2>'+esc(s.label)+'</h2><p>'+esc(note)+'</p><div class="board-visual">'+visual+'</div>'+check+result+review+
       '<div class="form-actions">'+(i?button('← Previous','navigate','data-index="'+(i-1)+'"'):'')+
       (i<3?button('Continue →','navigate','data-index="'+(i+1)+'" '+(step&&!receipt?.result?.correct?'disabled':'')):'')+
       '<button type="button" class="secondary" id="board-ask-question">Ask Mr. Vox a question</button></div><p role="status">'+esc(walk.status)+'</p></div></section>';
@@ -68,6 +69,7 @@ export function createPhase3UI({request,getScope,escape:esc}){
       else{current.data=r;current.status=action==='check_step'?'Answer saved.':'Lesson ready.';
         if(action==='navigate'||action==='check_step'){current.draft='';current.operation=null}
         if(action==='navigate'||action==='resume')window.academyLiveVoice?.updateLessonContext?.(r.context);
+        window.dispatchEvent?.(new Event('academy-board-step'));
       }
     }catch(e){if(walk===current)current.status=e.message+(action==='check_step'?' Retry the same answer to confirm the original save.':'')}
     finally{current.working=false;current.opening=false}

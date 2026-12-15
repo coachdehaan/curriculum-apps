@@ -1,8 +1,8 @@
 import {ownerSession} from './owner-session.mjs';
-import {createPhase3UI} from './phase3-ui.mjs?build=stabilize-20261215-r2';
-import {readLearnerRecall} from './learner-recall.mjs?build=stabilize-20261215-r2';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=stabilize-20261215-r2';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=stabilize-20261215-r2';
+import {createPhase3UI} from './phase3-ui.mjs?build=stabilize-20261215-r3';
+import {readLearnerRecall} from './learner-recall.mjs?build=stabilize-20261215-r3';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=stabilize-20261215-r3';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=stabilize-20261215-r3';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -162,7 +162,23 @@ function checkedWaterPractice(){
   return `<section class="card"><div class="card-body"><details ${lastAction==='practice'?'open':''}><summary>Checked water-balancing practice</summary><p class="subtle">Enter coefficients for the fixed water equation. The Academy checks the result and adds a fictional learning record.</p>
     ${vector(q,'practice')}<button class="secondary" id="submit-practice" data-question="${esc(q.id)}" data-mutate>Check practice</button>${lastAction==='practice'?resultPanel():''}</details></div></section>`;
 }
-function studio(){return '<div class="classroom-entry"><button type="button" class="secondary" id="return-owner-conversation">Return to private conversation</button><p class="subtle">Classroom progress belongs to the selected fictional learner.</p></div><div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+phase3UI.walkthroughPanel()+'</aside></div><details class="owner-memory classroom-admin"><summary>Owner lesson tools and records</summary><div class="form-actions"><button type="button" class="secondary" id="open-simulation">Open coefficient sandbox</button><button type="button" class="secondary" data-phase3-action="review">Review source references</button></div><div id="phase3-admin-review"></div>'+simulationCard()+diagramCard()+courseNotes()+checkedWaterPractice()+'<section class="card" id="learner-recall-panel">'+learnerRecallContents()+'</section></details>'}
+function activeBoardAid(){
+  const e=state?.events?.filter(x=>x.session_id===sid&&['classroom.diagram_shown','classroom.simulation_opened'].includes(x.kind)).at(-1);
+  if(!e)return '';
+  if(e.kind==='classroom.simulation_opened'&&e.id!==dismissedSimulationEventId)return simulationCard();
+  if(e.kind==='classroom.diagram_shown'&&e.id!==dismissedDiagramEventId)return diagramCard();
+  return '';
+}
+function studio(){return '<div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+(activeBoardAid()||phase3UI.walkthroughPanel())+'</aside></div><div class="form-actions"><button type="button" class="text-button" data-tab="overview">Curriculum and progress overview →</button></div>'}
+function classroomOverview(){return '<section class="card"><div class="card-body"><h2>Owner lesson tools and records</h2><p class="subtle">Draft review, planning and fictional learner evidence.</p><div class="form-actions"><button type="button" class="secondary" data-tab="lesson">Return to lesson</button><button type="button" class="secondary" id="return-owner-conversation">Return to private conversation</button><button type="button" class="secondary" id="open-simulation">Open coefficient sandbox</button><button type="button" class="secondary" data-phase3-action="review">Review source references</button></div><div id="phase3-admin-review"></div></div></section>'+progressCard()+simulationCard()+diagramCard()+courseNotes()+checkedWaterPractice()+'<section class="card" id="learner-recall-panel">'+learnerRecallContents()+'</section>'}
+function syncBoardHeader(){
+  if(!state||ownerConversation)return;
+  const board=tab==='lesson'?phase3UI.context():null,title=$('#page-title h1'),eyebrow=$('#page-title .eyebrow');
+  if(title)title.textContent=board?.title||(tab==='overview'?'Curriculum and progress':'Conservation of atoms');
+  if(eyebrow)eyebrow.textContent=board?'CHEMISTRY · LESSON':tab==='overview'?'OWNER OVERVIEW':'CHEMISTRY · LESSON 01';
+  if(board){$('#progress-label').textContent='Step '+(board.segment_index+1)+' of 4';$('#progress-bar').style.width=((board.segment_index+1)/4*100)+'%';$('.lesson-meta>span').textContent=String(board.segment_index+1).padStart(2,'0')+' / 04 steps'}
+}
+window.addEventListener('academy-board-step',()=>{syncBoardHeader();window.dispatchEvent?.(new Event('academy-state'))});
 function vector(q,prefix){const formulas=[...q.reactants,...q.products];return`<div class="equation-inputs">${formulas.map((f,i)=>`${i===q.reactants.length?'<span>→</span>':i?'<span>+</span>':''}<label><input id="${prefix}-${i}" data-vector="${prefix}" data-index="${i}" inputmode="numeric" maxlength="5" value="1" aria-label="${esc(prefix)} coefficient before ${esc(f)}"><span>${esc(f)}</span></label>`).join('')}</div>`}
 function coefficients(prefix){const values=[...document.querySelectorAll(`[data-vector="${prefix}"]`)].map(e=>{if(!/^[0-9]{1,5}$/.test(e.value.trim()))throw Error('Use positive whole-number coefficients.');const n=Number(e.value);if(n<1||n>10000)throw Error('Use coefficients from 1 through 10,000.');return n});return{coefficients:values}}
 function resultPanel(){const f=lastResult?.feedback;if(!f)return'';return`<div class="result-box"><span class="source-tag">SAVED BACKEND RESULT • NOT MODEL GRADED</span><h3>${typeof f.score==='number'?`Quiz: ${f.score} / ${f.out_of}`:esc(f.code.replaceAll('_',' '))}</h3>${f.mastery_state?`<p class="subtle">${esc(f.mastery_state.replaceAll('_',' '))}. This is not permanent human mastery.</p>`:''}${f.results?`<ul>${Object.entries(f.results).map(([id,r])=>`<li>${esc(id)} — ${esc(r.code.replaceAll('_',' '))}</li>`).join('')}</ul>`:''}${f.atom_counts?`<table class="counts-table"><thead><tr><th>Element</th><th>Reactants</th><th>Products</th></tr></thead><tbody>${Object.entries(f.atom_counts).map(([e,v])=>`<tr><td>${esc(e)}</td><td>${v.reactants}</td><td>${v.products}</td></tr>`).join('')}</tbody></table>`:''}<p class="record-id">Evidence ${esc(lastResult.event_id)}</p></div>`}
@@ -501,11 +517,12 @@ function render(){
   }
   document.body.dataset.focusMode='voice-medulla';$('#page-title').hidden=false;
   $('.breadcrumb').hidden=false;$('.learner-field').hidden=false;$('#reconnect').hidden=false;
-  if(!state||!['lesson','readings','worksheet','activity','assessment','research','history','notes'].includes(tab)){tab='lesson';if(location.hash!=='#lesson')window.history.replaceState(null,'','#lesson')}
+  if(!state||!['lesson','overview','readings','worksheet','activity','assessment','research','history','notes'].includes(tab)){tab='lesson';if(location.hash!=='#lesson')window.history.replaceState(null,'','#lesson')}
   if(!state){$('#progress-label').textContent='Open the lesson to retrieve saved progress';$('#progress-bar').style.width='0%';$('.lesson-meta>span').textContent='00 / 07 segments';$('#classroom').innerHTML="<div class=\"teacher-layout\"><div data-teacher-slot></div><aside class=\"teacher-notes\"><section class=\"card\"><div class=\"card-header\"><h2>Lesson notes</h2></div><div class=\"card-body\"><p class=\"subtle\">Notes load with your saved lesson. The current section will be highlighted here.</p></div></section></aside></div>";controls();return}
-  const isRetention=state.session.purpose==='RETENTION';$('#classroom').innerHTML=isRetention?retention():tab==='lesson'?studio():tab==='readings'?readings():tab==='worksheet'?worksheet():tab==='activity'?worksheet(true):tab==='assessment'?assessment():tab==='research'?research()+tutor():tab==='notes'?notes():historyView();
+  const isRetention=state.session.purpose==='RETENTION';$('#classroom').innerHTML=isRetention?retention():tab==='lesson'?studio():tab==='overview'?classroomOverview():tab==='readings'?readings():tab==='worksheet'?worksheet():tab==='activity'?worksheet(true):tab==='assessment'?assessment():tab==='research'?research()+tutor():tab==='notes'?notes():historyView();
   if(!isRetention){$('#progress-label').textContent=`${state.completed_cues.length} of 7 segments visited • ${state.counts.objective} objective records saved`;$('#progress-bar').style.width=`${Math.round(state.completed_cues.length/7*100)}%`;$('.lesson-meta>span').textContent=`${String(state.progress.cue_index+1).padStart(2,'0')} / 07 segments`;}
   if(tab==='lesson'&&!isRetention)phase3UI.ensureOpen();
+  if(!isRetention)syncBoardHeader();
   restoreDrafts();controls();syncSimulation();syncNotes();$('#integrations').innerHTML=bootstrap?`<div class="service-list"><h3>Actual connection state</h3><p>Storage: ${esc(bootstrap.storage)} • identity: ${esc(bootstrap.identity)}. This is ${bootstrap.storage==='LOCAL_SQLITE'?'a local real-SQLite application, not an online deployment':'the authenticated hosted application'}.</p>${Object.entries(bootstrap.integrations).map(([k,v])=>`<p><b>${esc(k.replaceAll('_',' '))}</b> — ${esc(v.replaceAll('_',' '))}</p>`).join('')}<p>No provider keys are in browser code. Historical provider runs do not establish a current Academy connection.</p></div>`:'';
 }
 function updateVoices(){voices=window.speechSynthesis?window.speechSynthesis.getVoices().filter(v=>v.localService):[];const status=$('#voice-status');if(status)status.textContent=voices.length?'Local device voice available':'No local device voice available';controls()}
@@ -715,5 +732,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=stabilize-20261215-r2');
-await import('./voice-ui.mjs?build=stabilize-20261215-r2');
+await import('./teacher-stage.mjs?build=stabilize-20261215-r3');
+await import('./voice-ui.mjs?build=stabilize-20261215-r3');
