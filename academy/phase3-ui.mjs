@@ -68,7 +68,7 @@ export function createPhase3UI({request,getScope,escape:esc}){
       else if(action==='review'){current.review=r.manifest;current.status='Metadata candidates only. Source content still requires review.'}
       else{current.data=r;current.status=action==='check_step'?'Answer saved.':'Lesson ready.';
         if(action==='navigate'||action==='check_step'){current.draft='';current.operation=null}
-        if(action==='navigate'||action==='resume')window.academyLiveVoice?.updateLessonContext?.(r.context);
+        if(['navigate','resume','check_step','check'].includes(action)&&r.teacher_board)window.academyLiveVoice?.updateLessonContext?.(r.teacher_board);
         window.dispatchEvent?.(new Event('academy-board-step'));
       }
     }catch(e){if(walk===current)current.status=e.message+(action==='check_step'?' Retry the same answer to confirm the original save.':'')}
@@ -127,6 +127,9 @@ export function createPhase3UI({request,getScope,escape:esc}){
     if(direction==='next'&&((i===1&&!walk.data.last_steps?.ratio?.result?.correct)||(i===2&&!walk.data.last_steps?.mass?.result?.correct)))return null;
     return await walkRequest('navigate',{segment_index:target});
   }
-  return {walkthroughPanel:()=>'<div id="phase3-walk">'+walkthroughPanel()+'</div>',ensureOpen,navigateRelative,context:()=>{sync();return walk.data?.context||null},ownerPanel,ownerExpanded:()=>{sync();return teaching.expanded},setOwnerExpanded:value=>{sync();teaching.expanded=!!value}};
+  return {walkthroughPanel:()=>'<div id="phase3-walk">'+walkthroughPanel()+'</div>',ensureOpen,navigateRelative,context:()=>{sync();return walk.data?.context||null},
+    board:()=>{sync();return walk.data?.teacher_board||null},
+    preparationScope:()=>{sync();return walk.data?.teacher_scope||''},
+    ownerPanel,ownerExpanded:()=>{sync();return teaching.expanded},setOwnerExpanded:value=>{sync();teaching.expanded=!!value}};
 }
 

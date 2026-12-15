@@ -1,8 +1,8 @@
 import {ownerSession} from './owner-session.mjs';
-import {createPhase3UI} from './phase3-ui.mjs?build=stabilize-20261215-r3';
-import {readLearnerRecall} from './learner-recall.mjs?build=stabilize-20261215-r3';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=stabilize-20261215-r3';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=stabilize-20261215-r3';
+import {createPhase3UI} from './phase3-ui.mjs?build=context-20261215-r1';
+import {readLearnerRecall} from './learner-recall.mjs?build=context-20261215-r1';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=context-20261215-r1';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=context-20261215-r1';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -639,7 +639,7 @@ window.academyVoiceHost={
   refreshControls:controls,
   presentation:()=>{if(ownerConversation)return{view:'conversation',opened:true,cue_index:0,cue_label:'Private owner conversation',voice_phase:remoteVoicePhase};const board=tab==='lesson'?phase3UI.context():null;return{view:state?.session.purpose==='RETENTION'?'retention':state?tab:'lesson',opened:!!state,cue_index:board?.segment_index??state?.progress?.cue_index??0,cue_label:board?.segment?.label||state?.lesson?.instruction_flow?.[state?.progress?.cue_index||0]?.label||'',voice_phase:remoteVoicePhase}},
   onVoiceState:phase=>{remoteVoicePhase=phase;if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('academy-teacher-state'))},
-  snapshot:()=>ownerConversation?{learner:'mr_vox_owner',session_id:ownerConversation.session_id,purpose:'OWNER_CONVERSATION',cue_index:0,view:'conversation',connected,busy:busy||ownerConversation.finalizing,pending:ownerConversation.memory_save_failed||ownerConversation.finalizing}:state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,view:tab,connected,busy,pending:!!pending}:null,
+  snapshot:()=>ownerConversation?{learner:'mr_vox_owner',session_id:ownerConversation.session_id,purpose:'OWNER_CONVERSATION',cue_index:0,view:'conversation',connected,busy:busy||ownerConversation.finalizing,pending:ownerConversation.memory_save_failed||ownerConversation.finalizing}:state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,teacher_scope:phase3UI.preparationScope(),view:tab,connected,busy,pending:!!pending}:null,
   providerCatalog:()=>api('/api/voice/providers'),
   voiceReadiness:()=>api('/api/voice/status'),
   enabled:()=>bootstrap?.voice_experiment?.enabled===true,
@@ -680,7 +680,7 @@ window.academyVoiceHost={
       if(call.name==='get_lesson_app_context'){
         if(!call.arguments||Object.keys(call.arguments).length)throw Error('Invalid activity context request.');
         const card=document.querySelector('[data-simulation-id]'),simulation=CLASSROOM_SIMULATIONS[card?.dataset.simulationId];
-        if(!simulation)return{ok:true,app:phase3UI.context()?{draft:phase3UI.context()}:null};
+          if(!simulation)return{ok:true,app:phase3UI.board()?{teacher_board:phase3UI.board()}:null};
         const opened=state?.events?.some(e=>e.session_id===sid&&e.kind==='classroom.simulation_opened'&&e.payload.simulation_id===simulation.id&&e.payload.run_id===call.run_id);
         if(!opened)return{ok:true,app:null};
         const attempt=simulationAttemptFromValues(simulation,[...card.querySelectorAll('[data-simulation-coefficient]')].map(input=>input.value));
@@ -732,5 +732,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=stabilize-20261215-r3');
-await import('./voice-ui.mjs?build=stabilize-20261215-r3');
+await import('./teacher-stage.mjs?build=context-20261215-r1');
+await import('./voice-ui.mjs?build=context-20261215-r1');
