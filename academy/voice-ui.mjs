@@ -1,9 +1,11 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=floor-20261215-r1';
-import {assertConversationAdapter} from './conversation-adapter.mjs?build=floor-20261215-r1';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=diagnostics-20261215-r1';
+import {assertConversationAdapter} from './conversation-adapter.mjs?build=diagnostics-20261215-r1';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
-import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=floor-20261215-r1';
-import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=floor-20261215-r1';
-import {OWNER_MEMORY_TOOL_DEFINITIONS} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
+import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=diagnostics-20261215-r1';
+import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=diagnostics-20261215-r1';
+import {OWNER_MEMORY_TOOL_DEFINITIONS,OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=diagnostics-20261215-r1';
+import {normalizeVoiceDiagnostic} from './voice-diagnostics.mjs?build=diagnostics-20261215-r1';
 import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=vox-v1-20261211-r8';
 
 // Stable controller; the existing Academy owns identity, state and timeline writes.
@@ -15,6 +17,15 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   let medullaPrefetchScope='',medullaPrefetchId=null,medullaPrefetchPromise=null;
   let floorMode='tutor',floorState=null,floorScope='';
   const toolOperations=new Map();
+  let lastDiagnostic='No diagnostic events in this session.';
+  function diagnostic(value,snapshot=binding){
+    if(!snapshot?.reserved)return;
+    const receipt=normalizeVoiceDiagnostic(value,isOwnerConversation(snapshot)?OWNER_MEMORY_TOOL_NAMES:CLASSROOM_TOOL_NAMES);
+    if(!receipt)return;
+    lastDiagnostic=receipt.kind==='tool'?`${receipt.tool} · ${receipt.outcome} · ${receipt.elapsed_ms??'unknown'} ms`:`Interruption · ${receipt.outcome.replaceAll('_',' ')}${receipt.elapsed_ms===null?'':` · ${receipt.elapsed_ms} ms`}`;
+    const status=$('[data-voice-diagnostic]');if(status)status.textContent=lastDiagnostic;
+    enqueue(isOwnerConversation(snapshot)?'conversation_event':'event',{run_id:snapshot.run_id,event_key:crypto.randomUUID(),phase:'diagnostic_receipt',text:JSON.stringify(receipt)},snapshot);
+  }
   let selectedProviderId='openai_local',providerStates=typeof host.providerCatalog==='function'?unavailableProviderCatalog():normalizeProviderCatalog(null,{openAIEnabled:!!host.enabled()}),voice=null,adapterEpoch=0;
   const observedTranscripts=new Map(),confirmedTranscripts=new Map();
   const scope=s=>s?JSON.stringify([s.learner,s.session_id]):'';
@@ -57,15 +68,20 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
       },
       onRemoteAudioStream:stream=>{if(generation===adapterEpoch)win.academyTeacherStage?.setAudioStream?.(stream)},
       onRemoteVideoStream:stream=>{if(generation===adapterEpoch)win.academyTeacherStage?.setVideoStream?.(stream)},
-      onToolCall:call=>{
+      onToolCall:async call=>{
         if(generation!==adapterEpoch||!binding?.reserved)return{ok:false,error:'The requested action could not be confirmed.'};
+        const snapshot=binding,started=performance.now();let outcome='error';
         const key=`${binding.run_id}:${call.call_id}`;
         if(!toolOperations.has(key))toolOperations.set(key,crypto.randomUUID());
         while(toolOperations.size>100)toolOperations.delete(toolOperations.keys().next().value);
-        if(isOwnerConversation(binding))return typeof host.ownerMemoryTool==='function'?host.ownerMemoryTool({...call,operation_id:toolOperations.get(key),conversation_id:binding.session_id,run_id:binding.run_id}):{ok:false,error:'Owner memory is unavailable.'};
-        return typeof host.classroomTool==='function'?host.classroomTool({...call,operation_id:toolOperations.get(key),learner:binding.learner,session_id:binding.session_id,run_id:binding.run_id}):{ok:false,error:'The classroom action could not be confirmed.'};
+        try{
+          const result=isOwnerConversation(snapshot)?(typeof host.ownerMemoryTool==='function'?await host.ownerMemoryTool({...call,operation_id:toolOperations.get(key),conversation_id:snapshot.session_id,run_id:snapshot.run_id}):{ok:false}):
+            (typeof host.classroomTool==='function'?await host.classroomTool({...call,operation_id:toolOperations.get(key),learner:snapshot.learner,session_id:snapshot.session_id,run_id:snapshot.run_id}):{ok:false});
+          outcome=result?.ok===true?'confirmed':'unconfirmed';return result;
+        }finally{diagnostic({kind:'tool',tool:call.name,outcome,elapsed_ms:Math.min(120000,Math.max(0,Math.round(performance.now()-started)))},snapshot)}
       },
       onEvent:e=>{if(generation===adapterEpoch&&e.phase==='teacher_floor_status'){try{floorState=JSON.parse(e.text);renderFloor()}catch{};return}if(generation===adapterEpoch&&e.phase==='visual_frame_status'){try{win.dispatchEvent(new CustomEvent('academy-visual-frame-status',{detail:JSON.parse(e.text)}))}catch{};return}if(generation===adapterEpoch&&binding?.reserved){
+        if(e.phase==='interrupted'){try{const data=JSON.parse(e.text);diagnostic({kind:'interruption',outcome:'buffer_cleared',reason:data.reason,elapsed_ms:data.interruption_to_silence_ms??null})}catch{}}
         benchmark.observeEvent(e);
         if(isOwnerConversation(binding)){
           if(['assistant_transcript','question_transcript'].includes(e.phase))host.onConversationTranscript?.({...e,conversation_id:binding.session_id});
@@ -204,6 +220,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   }
   async function start(){
     status();if($('[data-voice-start]').disabled)return;
+    lastDiagnostic='No diagnostic events in this session.';const diagnosticStatus=$('[data-voice-diagnostic]');if(diagnosticStatus)diagnosticStatus.textContent=lastDiagnostic;
     benchmark.start();
     const snapshot=host.snapshot();if(isOwnerConversation(snapshot)){medullaPrefetchScope='';medullaPrefetchId=null;medullaPrefetchPromise=null}else void ensureMedullaPrefetch(snapshot);
     const run=binding={...snapshot,run_id:crypto.randomUUID(),reserved:false};
@@ -286,7 +303,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   if($('[data-floor-hand]'))$('[data-floor-hand]').onclick=()=>{if(active()&&!micMuted)voice?.raiseHand?.();else if(micMuted)label.textContent='Unmute the microphone before raising your hand.';renderFloor()};
   if($('[data-floor-continue]'))$('[data-floor-continue]').onclick=()=>{if(active())voice?.continueLesson?.();renderFloor()};
   $('[data-voice-stop]').onclick=async()=>{if(isOwnerConversation(host.snapshot())){await host.flushOwnerMemory?.();return}voice?.stop('owner_stop')};
-  $('[data-voice-interrupt]').onclick=()=>{benchmark.markInterrupt();voice?.interrupt()};
+  $('[data-voice-interrupt]').onclick=()=>{benchmark.markInterrupt();if(voice?.interrupt())diagnostic({kind:'interruption',outcome:'requested',reason:'learner_interrupt'})};
   $('[data-voice-play]').onclick=()=>voice?.resumePlayback();
   $('[data-voice-mic]').onclick=()=>{if(!active())return;micMuted=!micMuted;voice?.setMicrophoneEnabled(!micMuted);status()};
   $('[data-voice-audio]').onclick=()=>{if(!active())return;audioMuted=!audioMuted;voice?.setOutputMuted(audioMuted);status()};

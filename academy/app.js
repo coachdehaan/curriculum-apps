@@ -1,6 +1,7 @@
 import {ownerSession} from './owner-session.mjs';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=learner-20261215-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=learner-20261215-r1';
+import {readLearnerRecall} from './learner-recall.mjs?build=diagnostics-20261215-r1';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=diagnostics-20261215-r1';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=diagnostics-20261215-r1';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -105,10 +106,12 @@ function updateLearnerRecallPanel(){const panel=$('#learner-recall-panel');if(pa
 async function loadLearnerRecall(force=false){
   if(!state||state.session.purpose!=='LEARNING'||!connected)return;
   const scope=JSON.stringify([learner,sid]);if(!force&&learnerRecall.scope===scope)return;
-  learnerRecall={scope,status:'checking',evidence:[]};updateLearnerRecallPanel();
-  try{const data=await api('/api/voice/learner_memory_read',{method:'POST',body:{learner,session_id:sid,topic_id:''},timeoutMs:12000});
-    if(learnerRecall.scope!==scope)return;learnerRecall={scope,status:data.result.status,evidence:data.result.evidence||[]};
-  }catch(e){if(learnerRecall.scope!==scope)return;learnerRecall={scope,status:'unconfirmed',evidence:[]}}
+  const request={scope,status:'checking',evidence:[]};learnerRecall=request;updateLearnerRecallPanel();
+  const targetLearner=learner,targetSession=sid;
+  try{const result=await readLearnerRecall({isCurrent:()=>learnerRecall===request&&learner===targetLearner&&sid===targetSession,
+      read:async()=>(await api('/api/voice/learner_memory_read',{method:'POST',body:{learner:targetLearner,session_id:targetSession,topic_id:''},timeoutMs:12000})).result});
+    if(!result||learnerRecall!==request)return;learnerRecall={scope,status:result.status,evidence:result.evidence||[]};
+  }catch(e){if(learnerRecall!==request)return;learnerRecall={scope,status:'unconfirmed',evidence:[]}}
   updateLearnerRecallPanel();
 }
 async function saveLearnerEvidence(id){
@@ -660,5 +663,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=learner-20261215-r1');
-await import('./voice-ui.mjs?build=learner-20261215-r1');
+await import('./teacher-stage.mjs?build=diagnostics-20261215-r1');
+await import('./voice-ui.mjs?build=diagnostics-20261215-r1');

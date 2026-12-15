@@ -1,6 +1,6 @@
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=floor-20261215-r1';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=diagnostics-20261215-r1';
 import {OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
-import {TeacherFloor} from './teacher-floor.mjs?build=floor-20261215-r1';
+import {TeacherFloor} from './teacher-floor.mjs?build=diagnostics-20261215-r1';
 
 const VISUAL_FRAME_MIN_INTERVAL_MS=5000, VISUAL_FRAME_MAX_PER_SESSION=60, VISUAL_FRAME_MAX_BYTES_PER_SESSION=2*1024*1024, VISUAL_DATA_CHANNEL_MAX_BUFFERED_BYTES=256*1024;
 // Provider transport only. Academy identity, authorization and records stay host-owned.
@@ -106,7 +106,7 @@ export class OpenAIRealtimeVoice {
           if(m.type==='input_audio_buffer.speech_started'){
             this.userSpeechActive=true;this.speechStartedAt=this.now();
             const duringResponse=!!(this.responseId||this.speaking);
-            if(duringResponse&&!this.floor)this.pendingInterruptionReason='server_vad_speech_started';
+            if(duringResponse&&!this.floor){this.pendingInterruptionReason='server_vad_speech_started';this.interruptionStartedAt=this.now()}
             this.record('vad_event',m.event_id,{event:'speech_started',during_response:duringResponse,interruption_candidate:duringResponse&&!this.floor});
             if(!duringResponse)this.onStatus('listening');
           }
@@ -121,10 +121,11 @@ export class OpenAIRealtimeVoice {
             if(response){if(this.speaking)response.playbackStarted=true;else if(m.type==='output_audio_buffer.cleared')response.playbackCleared=true;else response.playbackEnded=true}
             clearTimeout(this.playbackTimer);
             const reason=m.type==='output_audio_buffer.cleared'?(this.pendingInterruptionReason||'provider_buffer_cleared'):undefined;
-            if(reason)this.pendingInterruptionReason=null;
+            const interruptionMs=reason&&this.interruptionStartedAt!=null?Math.min(120000,Math.max(0,Math.round(this.now()-this.interruptionStartedAt))):null;
+            if(reason){this.pendingInterruptionReason=null;this.interruptionStartedAt=null}
             if(!this.speaking)this.floor?.playbackEnded(m.response_id||response?.id);
             this.onStatus(this.speaking?'speaking':m.type==='output_audio_buffer.cleared'?'interrupted':'listening');
-            this.record(playback[m.type],m.event_id,{event:m.type,...(reason?{reason}:{}),response_id:response?.id});
+            this.record(playback[m.type],m.event_id,{event:m.type,...(reason?{reason,interruption_to_silence_ms:interruptionMs}:{}),response_id:response?.id});
             if(!this.speaking)this.flushQueuedVisualFrame();
           }
           if(m.type==='response.created'&&m.response?.id){
@@ -288,6 +289,7 @@ export class OpenAIRealtimeVoice {
     this.floor?.cancelPending();
     this.cancelSent=true;
     this.pendingInterruptionReason=reason;
+    this.interruptionStartedAt=this.now();
     try{
       if(this.responseId)this.dc.send(JSON.stringify({type:'response.cancel',response_id:this.responseId}));
       this.dc.send(JSON.stringify({type:'output_audio_buffer.clear'}));

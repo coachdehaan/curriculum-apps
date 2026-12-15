@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>CHEM-01 · Mr. Vox Academy</title>
   <meta name="description" content="Mr. Vox Academy: owner-authenticated chemistry lessons, saved practice and live voice.">
-  <link rel="stylesheet" href="./styles.css?build=learner-20261215-r1">
-  <script type="module" src="./app.js?build=learner-20261215-r1"></script>
+  <link rel="stylesheet" href="./styles.css?build=diagnostics-20261215-r1">
+  <script type="module" src="./app.js?build=diagnostics-20261215-r1"></script>
   
   
 </head>
@@ -155,7 +155,8 @@
             <button type="button" class="secondary" data-voice-audio aria-pressed="false" disabled>Mute audio</button>
             <button type="button" class="secondary" data-voice-expand>Expand teacher</button>
           </div>
-          <div class="voice-receipts">
+            <div class="voice-receipts">
+              <details class="voice-details"><summary>Voice diagnostics</summary><p role="status" data-voice-diagnostic>No diagnostic events in this session.</p><p>Timing is measured in this browser. Receipts contain fixed labels and timing only.</p></details>
             <p class="voice-save-status" data-voice-save-status aria-live="polite"></p>
             <button type="button" class="text-button" data-voice-retry hidden>Retry original timeline save</button>
             <details class="voice-details"><summary>Conversation transcript</summary><p>AI transcripts are unverified. Save a draft explicitly to add it to personal notes.</p><div class="voice-transcripts" data-voice-rows></div></details>
