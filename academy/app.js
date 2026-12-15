@@ -1,7 +1,7 @@
 import {ownerSession} from './owner-session.mjs';
-import {readLearnerRecall} from './learner-recall.mjs?build=diagnostics-20261215-r1';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=diagnostics-20261215-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=diagnostics-20261215-r1';
+import {readLearnerRecall} from './learner-recall.mjs?build=catalog-20261215-r1';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=catalog-20261215-r1';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=catalog-20261215-r1';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -10,6 +10,39 @@ const uid=()=>crypto.randomUUID();
 let bootstrap=null,state=null,ownerConversation=null,learner='student_alpha',sid='',tab=location.hash.slice(1)||'lesson',busy=false,connected=false,lastResult=null,lastAction='',drafts={},follow=true,notesScroll=0,lastNotesCueKey=null,pending=null,generation=0,dismissedDiagramEventId=null,dismissedSimulationEventId=null,simulationSaving=false;const simulationDrafts=new Map();
 const boundNotesBoxes=new WeakSet();
 let learnerRecall={scope:'',status:'idle',evidence:[]};const confirmedLearnerSaves=new Set();
+let catalogBrowser={scope:'',status:'Not connected yet.',items:[],selected:null,busy:false};
+function catalogPanel(){
+  const c=catalogBrowser;
+  return `<p class="subtle">Owner-only screened metadata. Source documents, answer keys and private locations remain unavailable.</p>
+    <form id="catalog-search-form"><label class="form-label" for="catalog-query">Topic or resource type</label>
+    <input class="standard" id="catalog-query" name="query" maxlength="80" value="Stoichiometry" required>
+    <div class="form-actions"><button type="submit" class="secondary" ${c.busy?'disabled':''}>Search chemistry catalog</button>
+    <button type="button" class="secondary" id="catalog-status" ${c.busy?'disabled':''}>Check catalog connection</button></div></form>
+    <p role="status" id="catalog-result-status">${esc(c.status)}</p>
+    <div>${c.items.map(r=>`<div class="record"><b>${esc(r.topic)} · ${esc(r.resource_type)}</b>
+      <small>${esc(r.resource_id)} · revision ${r.revision}</small><button type="button" class="secondary" data-catalog-id="${esc(r.resource_id)}" data-catalog-revision="${r.revision}" ${c.busy?'disabled':''}>View metadata reference</button></div>`).join('')}</div>
+    ${c.selected?`<p class="subtle">Selected reference ${esc(c.selected.resource_id)} · revision ${c.selected.revision}. Content approval is required.</p>`:''}`;
+}
+async function runCatalog(operation,payload={}){
+  const session=ownerConversation?.session_id;if(!session||catalogBrowser.busy)return;
+  if(catalogBrowser.scope!==session)catalogBrowser={scope:session,status:'',items:[],selected:null,busy:false};
+  const current=catalogBrowser;current.busy=true;current.status='Checking the local catalog…';updateCatalogPanel();
+  const body={operation,session_id:session,request_id:uid(),payload};
+  try{
+    let data;for(let attempt=0;attempt<3;attempt++){
+      data=await api('/api/medulla/catalog',{method:'POST',body,timeoutMs:18000});
+      if(!['pending','claimed'].includes(data.status))break;
+    }
+    if(ownerConversation?.session_id!==session||catalogBrowser!==current)return;
+    const result=data?.result;
+    current.items=operation==='catalog.search'?(result?.items||[]):operation==='catalog.get'?current.items:[];
+    current.selected=operation==='catalog.get'?result?.item||null:null;
+    current.status=result?.ok?(operation==='catalog.status'?`Catalog connected · ${result.record_count} screened records.`:operation==='catalog.search'?`${result.total??current.items.length} matching records.`:result.status==='found'?'Reference verified.':'Reference unavailable or stale.'):
+      ['pending','claimed'].includes(data?.status)?'Catalog request is still pending. Try again.':'Catalog disconnected or unavailable. No source content was opened.';
+  }catch{current.status='Catalog connection could not be confirmed.'}
+  finally{current.busy=false;updateCatalogPanel()}
+}
+function updateCatalogPanel(){const el=document.getElementById('owner-catalog-content');if(el)el.innerHTML=catalogPanel()}
 const sessions=new Map(),pendingByLearner=new Map();let recoveryStorageAvailable=true,voice=null,voices=[],remoteVoicePhase='disconnected';
 function notice(message,bad=false){const warning=pending&&!recoveryStorageAvailable?' Temporary browser storage is unavailable. Keep this page open until the save is reconciled; reloading or closing it can lose this recovery ID.':'';$('#notice').innerHTML=message?`<div class="notice ${bad?'bad':''}">${esc(message+warning)}${pending?' <button class="text-button" id="check-pending">Check saved action</button> <button class="text-button" id="retry-pending">Retry original action safely</button>':''}</div>`:''}
 function keepPending(value){pending=value;if(value)pendingByLearner.set(learner,value);else pendingByLearner.delete(learner);try{if(value)sessionStorage.setItem('academy-web-pending:'+learner,JSON.stringify(value));else sessionStorage.removeItem('academy-web-pending:'+learner);recoveryStorageAvailable=true}catch{recoveryStorageAvailable=false}}
@@ -450,10 +483,14 @@ function render(){
   notesScroll=$('#notes-scroll')?.scrollTop??notesScroll;
   window.academyTeacherStage?.park();
   if(ownerConversation){
+    if(catalogBrowser.scope!==ownerConversation.session_id)catalogBrowser={scope:ownerConversation.session_id,status:'Not connected yet.',items:[],selected:null,busy:false};
     document.body.dataset.focusMode='conversation';$('#page-title').hidden=true;
     $('.breadcrumb').hidden=true;$('.learner-field').hidden=true;$('#reconnect').hidden=true;
     $('#classroom').innerHTML=`<section class="card owner-conversation-card"><div class="card-body"><p class="eyebrow">PRIVATE OWNER CONVERSATION</p><h1>Talk with Mr. Vox</h1><p class="subtle">This conversation is separate from lessons, learner records, notes, and grades. Live voice is started only when you choose Start voice conversation.</p><div class="owner-conversation-stage" data-conversation-teacher-slot></div><p class="subtle">Medulla context is requested only for the owner namespace. On Stop, completed turns and usable unpaired speech are evaluated together; concise categorized observations and a session recap are persisted. Spoken text and raw transcripts remain in this browser session.</p><p class="owner-continuity" id="owner-continuity-check" role="status" aria-live="polite">Medulla memory check will run before Vox speaks.</p><p class="subtle" id="owner-memory-status" role="status" aria-live="polite">Medulla memory check is waiting for the first voice connection.</p><p class="subtle" id="owner-summary-status" role="status" aria-live="polite">Automatic profile status is waiting for completed turns.</p><button type="button" class="secondary" id="retry-owner-memory" hidden>Retry memory save</button><details class="owner-memory"><summary>Automatic profile from Medulla</summary><div id="owner-auto-profile-content"><p class="subtle">The latest profile and session summaries appear after Medulla context is loaded.</p></div></details>${ownerPersonaMarkup()}<details class="owner-memory"><summary>Save a fact for future conversations</summary><p class="subtle">Only the fact you write below or explicitly ask Mr. Vox to remember is sent to owner-scoped Medulla. Voice transcripts are not saved.</p><label class="form-label" for="owner-context-summary">Fact or preference (maximum 240 characters)</label><textarea class="standard" id="owner-context-summary" maxlength="240" placeholder="A preference or fact you want Mr. Vox to remember."></textarea><div class="form-actions"><button type="button" class="secondary" id="save-owner-context">Save fact to Medulla</button><span id="owner-context-status" role="status" aria-live="polite"></span></div></details><button type="button" class="secondary" id="open-owner-classroom">Open classroom with a fictional learner</button><button type="button" class="secondary" id="end-owner-conversation">End conversation &amp; return to Academy</button></div></section>`;
     const archivePanel=document.createElement('details');archivePanel.className='owner-memory';archivePanel.id='owner-medulla-archive';archivePanel.innerHTML=`<summary>Search and browse the Medulla archive</summary><p class="subtle">Topics are personal and flexible. Record categories keep the same evidence meaning for every user. Search checks saved observations, facts, and session recaps across the full archive; results stay within this owner account.</p><form id="owner-memory-search-form"><label class="form-label" for="owner-archive-query">Search all saved memory</label><input class="standard" id="owner-archive-query" name="query" type="search" maxlength="160" placeholder="A topic, decision, or earlier conversation" required><div class="form-actions"><label class="form-label" for="owner-archive-topic">User topic</label><input class="standard" id="owner-archive-topic" name="topic" maxlength="64" placeholder="Optional topic filter"><label class="form-label" for="owner-archive-category">Record category</label><select class="standard" id="owner-archive-category" name="category"><option value="">All categories</option>${['fact','preference','goal','success','struggle','correction','next_step','session'].map(value=>`<option value="${value}">${value.replaceAll('_',' ')}</option>`).join('')}</select><label class="form-label" for="owner-archive-from">From date</label><input class="standard" id="owner-archive-from" name="from_date" type="date"><label class="form-label" for="owner-archive-to">Through date</label><input class="standard" id="owner-archive-to" name="to_date" type="date"><button type="submit" class="secondary" ${ownerConversation.archive.loading?'disabled':''}>Search archive</button></div></form><div class="form-actions"><label class="form-label" for="owner-archive-collection">Browse archive section</label><select class="standard" id="owner-archive-collection">${[['observations','Memory observations'],['sessions','Session history'],['facts','Saved facts'],['topics','Topics']].map(([value,label])=>`<option value="${value}" ${ownerConversation.archive.collection===value?'selected':''}>${label}</option>`).join('')} </select><button type="button" class="secondary" id="load-owner-archive" ${ownerConversation.archive.loading?'disabled':''}>Load page</button></div><p class="subtle" id="owner-archive-status" role="status" aria-live="polite">${esc(ownerConversation.archive.status)}</p><div id="owner-archive-content">${ownerArchiveMarkup(ownerConversation.archive)}</div>`;document.getElementById('owner-auto-profile-content')?.closest('details')?.after(archivePanel);
+    const catalogDetails=document.createElement('details');catalogDetails.className='owner-memory';
+    catalogDetails.innerHTML='<summary>Browse screened chemistry catalog</summary><div id="owner-catalog-content">'+catalogPanel()+'</div>';
+    archivePanel.after(catalogDetails);
     $('#owner-continuity-check').textContent=ownerConversation.continuity_status||'Medulla memory check will run before Vox speaks.';$('#owner-memory-status').textContent=ownerConversation.memory_status||'Medulla memory check is waiting for the first voice connection.';
     $('#owner-summary-status').textContent=ownerConversation.summary_status||'No automatic summary saved in this conversation.';
     const retry=document.getElementById('retry-owner-memory');retry.hidden=!ownerConversation.memory_save_failed;retry.disabled=!!ownerConversation.finalizing;retry.textContent=ownerConversation.memory_next_action==='close'?'Retry save and end conversation':'Retry save and start a fresh conversation';
@@ -473,6 +510,8 @@ async function readVoice(){if(!state||!voices.length||busy)return;await stopVoic
   u.onstart=()=>{if(voice===token)mutate('speech',{phase:'started',cue_index:index,playhead_ms:0})};
   const finish=phase=>{if(voice!==token)return;voice=null;if(sid===snapshot)mutate('speech',{phase,cue_index:index,playhead_ms:Math.round(performance.now()-token.started)})};u.onend=()=>finish('ended');u.onerror=()=>finish('error');window.speechSynthesis.speak(u);}
 document.addEventListener('click',async event=>{const b=event.target.closest('button');if(!b||b.disabled)return;try{
+  if(b.id==='catalog-status')return await runCatalog('catalog.status');
+  if(b.dataset.catalogId)return await runCatalog('catalog.get',{resource_id:b.dataset.catalogId,revision:Number(b.dataset.catalogRevision)});
   if(b.dataset.autoMemoryAction){const entry=ownerConversation?.automatic_profile?.entries?.find(item=>item.id===b.dataset.autoMemoryId);if(!entry)return;await editOwnerMemoryEntry(entry,b.dataset.autoMemoryAction);return}
   if(b.id==='load-owner-archive')return await loadOwnerMemoryArchive();
   if(b.hasAttribute('data-owner-archive-more'))return await loadOwnerMemoryArchive({more:true});
@@ -564,7 +603,11 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
   if(b.dataset.memoryCorrect||b.dataset.memoryDelete){const id=b.dataset.memoryCorrect||b.dataset.memoryDelete;if(!$('#memory-approved-'+id).checked)throw Error('Approve the fictional correction/deletion first.');const fields={memory_id:id,revision:Number(b.dataset.revision),operator_approval:'APPROVED_MOCK'};if(b.dataset.memoryCorrect)Object.assign(fields,{topic:$('#memory-topic-'+id).value,summary:$('#memory-summary-'+id).value,reason:$('#memory-reason-'+id).value});return await mutate(b.dataset.memoryCorrect?'memory_correct':'memory_delete',fields)}
   if(b.id==='download-worksheet'){const q=state.adaptive.question,text=`Mr. Vox Academy • CHEM-01 DRAFT\nBalance: ${q.reactants.join(' + ')} -> ${q.products.join(' + ')}\n\nCoefficients: ____________________\n\nElement / Reactant atoms / Product atoms\n______________________________________\n\nExplain why subscripts stay unchanged:\n______________________________________\n\nOptional interpretation is not part of the science score.`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download='CHEM-01-worksheet.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 }catch(e){notice(e.message,true)}});
-document.addEventListener('submit',async event=>{if(event.target?.id!=='owner-memory-search-form')return;event.preventDefault();await searchOwnerMemoryArchive(event)});
+document.addEventListener('submit',async event=>{
+  if(event.target?.id==='catalog-search-form'){event.preventDefault();const query=event.target.elements.namedItem('query').value.trim();
+    return await runCatalog('catalog.search',{query,subject:'01_Chemistry',topic:'',resource_type:'',limit:10})}
+  if(event.target?.id!=='owner-memory-search-form')return;event.preventDefault();await searchOwnerMemoryArchive(event)
+});
 document.addEventListener('input',event=>{const target=event.target;
   if(target.dataset?.simulationCoefficient!==undefined){const card=target.closest('[data-simulation-id]'),key=simulationDraftKey(learner,sid,card?.dataset.simulationId);if(key){simulationDrafts.set(key,[...card.querySelectorAll('[data-simulation-coefficient]')].map(e=>e.value));updateSimulationCard(card,{canSave:!!window.academyLiveVoice?.runId?.()})}return}if(target.id&&target.closest('#owner-persona-panel')&&ownerConversation){if(target.id==='owner-persona-reason')ownerConversation.persona.change_reason=target.value;else{const key=target.id.replace('owner-persona-','');if(VOX_PERSONA_FIELDS.some(([field])=>field===key))ownerConversation.persona.draft[key]=target.value}return}if(target.id&&target.closest('#classroom'))drafts[target.id]=target.type==='checkbox'?target.checked:target.value});
 document.addEventListener('change',event=>{if(event.target.id==='follow-notes'){follow=event.target.checked;if(!follow)notesScroll=$('#notes-scroll')?.scrollTop??notesScroll;syncNotes({force:follow})}});
@@ -663,5 +706,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=diagnostics-20261215-r1');
-await import('./voice-ui.mjs?build=diagnostics-20261215-r1');
+await import('./teacher-stage.mjs?build=catalog-20261215-r1');
+await import('./voice-ui.mjs?build=catalog-20261215-r1');
