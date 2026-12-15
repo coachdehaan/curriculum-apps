@@ -1,10 +1,10 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=context-20261215-r1';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=context-20261215-r2';
 import {assertConversationAdapter} from './conversation-adapter.mjs?build=diagnostics-20261215-r1';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=diagnostics-20261215-r1';
-import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=context-20261215-r1';
+import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=context-20261215-r2';
 import {OWNER_MEMORY_TOOL_DEFINITIONS,OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=context-20261215-r1';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=context-20261215-r2';
 import {normalizeVoiceDiagnostic} from './voice-diagnostics.mjs?build=diagnostics-20261215-r1';
 import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=vox-v1-20261211-r8';
 
@@ -15,7 +15,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   const supported=!!media?.getUserMedia&&typeof Peer==='function'&&win.isSecureContext;
   let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false,providerReadiness=null,providerReadinessState='not_checked',providerCatalogState='not_checked',providerRefreshEpoch=0;
   let queueFailure='',retryTimer=null,retryCount=0,rejectedDiagnostics=0;
-  let medullaPrefetchScope='',medullaPrefetchId=null,medullaPrefetchPromise=null,contextDecisionScope='';
+  let medullaPrefetchScope='',medullaPrefetchId=null,medullaPrefetchPromise=null,contextDecisionScope='',teacherPreparation=null;
   let floorMode='tutor',floorState=null,floorScope='';
   const toolOperations=new Map();
   let lastDiagnostic='No diagnostic events in this session.';
@@ -123,6 +123,8 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     const needsContext=!!s&&contextDecisionScope===preparationScope(s)&&!voiceActive;
     if($('[data-context-retry]'))$('[data-context-retry]').hidden=!needsContext;
     if($('[data-context-continue]'))$('[data-context-continue]').hidden=!needsContext;
+    const prep=$('[data-teacher-preparation]');
+    if(prep)prep.textContent=teacherPreparation?.scope===preparationScope(s)?teacherPreparation.text:'';
     // Stop remains usable during every Academy save and re-render.
     $('[data-voice-stop]').textContent=conversation?'Save session & start fresh':'Stop voice';
     $('[data-voice-stop]').disabled=!active();
@@ -160,12 +162,29 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     const ownerMode=isOwnerConversation(s);
     const prefetch=host.prefetchContext;
     const key=s&&((ownerMode&&s.view==='conversation')||s.view==='lesson'&&s.purpose==='LEARNING')&&s.connected!==false&&host.enabled?.()===true&&host.medullaEnabled?.()===true&&typeof prefetch==='function'?preparationScope(s):'';
-    if(!key){medullaPrefetchScope='';medullaPrefetchId=null;medullaPrefetchPromise=null;return Promise.resolve(null)}
+    if(!key){medullaPrefetchScope='';medullaPrefetchId=null;medullaPrefetchPromise=null;teacherPreparation=null;return Promise.resolve(null)}
     if(key===medullaPrefetchScope)return medullaPrefetchPromise||Promise.resolve(medullaPrefetchId);
-    medullaPrefetchScope=key;medullaPrefetchId=null;
+    medullaPrefetchScope=key;medullaPrefetchId=null;teacherPreparation={scope:key,text:'Preparing conversation context…'};contextDecisionScope='';
     medullaPrefetchPromise=Promise.resolve().then(()=>ownerMode?host.prefetchOwnerConversation({conversation_id:s.session_id}):host.prefetchContext({learner:s.learner,session_id:s.session_id})).then(result=>{
       const requestId=result?.result?.request_id||result?.request_id;
       if(medullaPrefetchScope===key&&typeof requestId==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(requestId))medullaPrefetchId=requestId;
+      if(medullaPrefetchScope===key&&typeof host.prepareContext==='function'){
+        const body=ownerMode?{conversation_id:s.session_id}:{learner:s.learner,session_id:s.session_id};
+        if(medullaPrefetchId)body.medulla_prefetch_id=medullaPrefetchId;
+        if(!ownerMode&&s.teacher_scope)body.teacher_scope=s.teacher_scope;
+        void host.prepareContext(body,ownerMode).then(response=>{
+          if(medullaPrefetchScope!==key)return;
+          const r=response?.result;
+          teacherPreparation={scope:key,text:r?.ready===true?'Context ready before voice · '+r.elapsed_ms+' ms.':'Context was not confirmed. Retry or start with available context.'};
+          if(r?.ready!==true&&!active())contextDecisionScope=key;
+          status();
+        }).catch(()=>{
+          if(medullaPrefetchScope!==key)return;
+          teacherPreparation={scope:key,text:'Context check was not confirmed. Retry or start with available context.'};
+          if(!active())contextDecisionScope=key;
+          status();
+        });
+      }
       return medullaPrefetchId;
     }).catch(()=>null);
     return medullaPrefetchPromise;
@@ -337,7 +356,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     return{retired:true,discarded_events:unconfirmedEvents.length};
   }
   $('[data-voice-start]').onclick=()=>start();
-  if($('[data-context-retry]'))$('[data-context-retry]').onclick=()=>{medullaPrefetchScope='';medullaPrefetchId=null;medullaPrefetchPromise=null;contextDecisionScope='';lastError='';void start()};
+  if($('[data-context-retry]'))$('[data-context-retry]').onclick=()=>{medullaPrefetchScope='';medullaPrefetchId=null;medullaPrefetchPromise=null;contextDecisionScope='';lastError='';void ensureMedullaPrefetch();status()};
   if($('[data-context-continue]'))$('[data-context-continue]').onclick=()=>start(true);
   $('[data-floor-mode]')?.addEventListener('change',event=>{if(active()||attempted)return;floorMode=event.target.value==='lecture'?'lecture':'tutor';floorState=null;status()});
   if($('[data-floor-hand]'))$('[data-floor-hand]').onclick=()=>{if(active()&&!micMuted)voice?.raiseHand?.();else if(micMuted)label.textContent='Unmute the microphone before raising your hand.';renderFloor()};

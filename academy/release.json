@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-15T19:19:49.393Z",
+  "built": "2026-12-15T19:29:03.697Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -14,8 +14,8 @@
     },
     {
       "path": "app.js",
-      "bytes": 120635,
-      "sha256": "fe77f1aa5c6feb7e6d69aeafbffe42effd5333bce8a5f873046284507ab58aa2"
+      "bytes": 120778,
+      "sha256": "673090ef65022be7d7710486d20f9a51c689d1506b2bb9d7bb38aa02ba5de01f"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -39,8 +39,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 15976,
-      "sha256": "011daf29e1f1ad703dbf472877fbf2d87ad73523f3f52100fb976aaa9ad7fddb"
+      "bytes": 16081,
+      "sha256": "81f5b2bad76090fc43a296b3a9dd8d5eb76d5c3555f8bc2b49244ee0b6d52b3a"
     },
     {
       "path": "learner-recall.mjs",
@@ -105,7 +105,7 @@
     {
       "path": "realtime-voice.mjs",
       "bytes": 29986,
-      "sha256": "db36ac3f2fea2dff3abe48b68aba060a2ed11cfa5ff3432972fa1a7f64fcf131"
+      "sha256": "1a52afaa6d99721accf5f2c20fcc5451094c34929be15e10cdc7fd9bd962e782"
     },
     {
       "path": "styles.css",
@@ -164,8 +164,8 @@
     },
     {
       "path": "voice-ui.mjs",
-      "bytes": 35595,
-      "sha256": "38f9c177bebaab4fcb2fe0f1963f4b04b23a2968b52c4bb86cbff8d069f86805"
+      "bytes": 36950,
+      "sha256": "3a48603ddc850d65583d7b03deaa8b391ed0994f6c3ff477bfde679610be5e22"
     },
     {
       "path": "vox-avatar.mjs",
@@ -178,7 +178,7 @@
       "sha256": "b8f9d35dee894c7f7c578e72b83bf7ba6287056409787ac33c40d0d1f2e1bdcc"
     }
   ],
-  "source_commit": "23a85cdb06487f2609a04ff4823abec6c3c7b1f4",
-  "backend_version": 65,
-  "backend_deployment": "appgdep_6b21933e578c8191a7bcf52915ca2fa7"
+  "source_commit": "7c91ca37c38b00a2db96d80d3ca6b8f97f7355ac",
+  "backend_version": 66,
+  "backend_deployment": "appgdep_6b21955959bc8191b1e77b66277b1466"
 }

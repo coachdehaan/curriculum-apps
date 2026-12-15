@@ -1,4 +1,4 @@
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=context-20261215-r1';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=context-20261215-r2';
 import {OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
 import {TeacherFloor} from './teacher-floor.mjs?build=diagnostics-20261215-r1';
 

@@ -1,8 +1,8 @@
 import {ownerSession} from './owner-session.mjs';
-import {createPhase3UI} from './phase3-ui.mjs?build=context-20261215-r1';
-import {readLearnerRecall} from './learner-recall.mjs?build=context-20261215-r1';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=context-20261215-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=context-20261215-r1';
+import {createPhase3UI} from './phase3-ui.mjs?build=context-20261215-r2';
+import {readLearnerRecall} from './learner-recall.mjs?build=context-20261215-r2';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=context-20261215-r2';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=context-20261215-r2';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -647,6 +647,7 @@ window.academyVoiceHost={
   reason:()=>bootstrap?.voice_experiment?.reason,
   prefetchContext:async body=>{if(busy||pending)throw Error('Resolve the pending Academy action first');return await api('/api/voice/prefetch',{method:'POST',body,timeoutMs:5000})},
   prefetchOwnerConversation:async body=>api('/api/voice/conversation_prefetch',{method:'POST',body,timeoutMs:5000}),
+  prepareContext:async (body,ownerMode)=>api('/api/voice/'+(ownerMode?'conversation_prepare':'prepare'),{method:'POST',body,timeoutMs:14000}),
   voiceEvents:()=>ownerConversation?.transcripts||state?.events?.filter(e=>['voice.assistant_transcript','voice.question_transcript'].includes(e.kind))||[],
   flushOwnerMemory:async()=>ownerConversation?finalizeOwnerConversation({conversation_id:ownerConversation.session_id,rotate:true,drain:true}):{saved:false,status:'not_owner'},
   onConversationTranscript:event=>{if(!ownerConversation||ownerConversation.session_id!==event.conversation_id)return;ownerConversation.transcripts.push({id:event.event_key,kind:event.phase==='assistant_transcript'?'voice.assistant_transcript':'voice.question_transcript',turn_id:event.turn_id||null,turn_order:event.turn_order||null,payload:{text:event.text},session_id:event.conversation_id,learner:'mr_vox_owner'});if(completedOwnerTurnPairs().filter(turn=>turn.turn_number>ownerConversation.memory_saved_turn).length>=3)void requestOwnerMemoryEvaluation();window.dispatchEvent(new Event('academy-state'))},
@@ -732,5 +733,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=context-20261215-r1');
-await import('./voice-ui.mjs?build=context-20261215-r1');
+await import('./teacher-stage.mjs?build=context-20261215-r2');
+await import('./voice-ui.mjs?build=context-20261215-r2');

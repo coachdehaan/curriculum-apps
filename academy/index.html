@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>CHEM-01 · Mr. Vox Academy</title>
   <meta name="description" content="Mr. Vox Academy: owner-authenticated chemistry lessons, saved practice and live voice.">
-  <link rel="stylesheet" href="./styles.css?build=context-20261215-r1">
-  <script type="module" src="./app.js?build=context-20261215-r1"></script>
+  <link rel="stylesheet" href="./styles.css?build=context-20261215-r2">
+  <script type="module" src="./app.js?build=context-20261215-r2"></script>
   
   
 </head>
@@ -149,7 +149,7 @@
           <div class="voice-actions">
             <button type="button" class="primary" data-voice-start disabled>Start Live Class</button>
               <button type="button" class="secondary" data-context-retry hidden>Retry context check</button>
-              <button type="button" class="secondary" data-context-continue hidden>Continue with available context</button>
+              <button type="button" class="secondary" data-context-continue hidden>Start with available context</button>
             <button type="button" class="secondary" data-voice-stop disabled>Stop voice</button>
             <button type="button" class="secondary" data-voice-interrupt disabled>Interrupt</button>
             <button type="button" class="secondary" data-voice-play hidden>Play voice</button>
@@ -159,7 +159,8 @@
           </div>
             <div class="voice-receipts">
               <details class="voice-details"><summary>Voice diagnostics</summary><p role="status" data-voice-diagnostic>No diagnostic events in this session.</p><p>Timing is measured in this browser. Receipts contain fixed labels and timing only.</p></details>
-            <p class="voice-save-status" data-voice-save-status aria-live="polite"></p>
+              <p class="voice-save-status" data-teacher-preparation role="status" aria-live="polite"></p>
+              <p class="voice-save-status" data-voice-save-status aria-live="polite"></p>
             <button type="button" class="text-button" data-voice-retry hidden>Retry original timeline save</button>
             <details class="voice-details"><summary>Conversation transcript</summary><p>AI transcripts are unverified. Save a draft explicitly to add it to personal notes.</p><div class="voice-transcripts" data-voice-rows></div></details>
           </div>
