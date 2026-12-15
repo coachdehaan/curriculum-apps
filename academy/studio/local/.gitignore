@@ -1,0 +1,8 @@
+*
+!.gitignore
+!*.py
+!private.html
+!Start-Studio.cmd
+!README.md
+Teacher Studio/
+__pycache__/
