@@ -1,4 +1,5 @@
 export const CLASSROOM_TOOL_DEFINITIONS=Object.freeze([
+  Object.freeze({type:'function',name:'get_lesson_app_context',description:'Read the currently visible lesson activity and its computed counts. Use it to explain the learner’s current work or ask a guiding question. It cannot change inputs or grade work.',parameters:Object.freeze({type:'object',properties:Object.freeze({}),required:Object.freeze([]),additionalProperties:false})}),
   Object.freeze({type:'function',name:'get_lesson_context',description:'Read the current canonical CHEM-01 lesson cue and its curriculum status.',parameters:Object.freeze({type:'object',properties:Object.freeze({}),required:Object.freeze([]),additionalProperties:false})}),
   Object.freeze({type:'function',name:'get_student_context',description:'Read bounded, identity-scoped notes and prior learning evidence when the learner asks about earlier work or it is needed to answer.',parameters:Object.freeze({type:'object',properties:Object.freeze({}),required:Object.freeze([]),additionalProperties:false})}),
   Object.freeze({type:'function',name:'advance_lesson',description:'Move to the next or previous lesson cue only when the learner explicitly asks to navigate.',parameters:Object.freeze({type:'object',properties:Object.freeze({direction:Object.freeze({type:'string',enum:Object.freeze(['next','previous'])})}),required:Object.freeze(['direction']),additionalProperties:false})}),
@@ -7,12 +8,15 @@ export const CLASSROOM_TOOL_DEFINITIONS=Object.freeze([
   Object.freeze({type:'function',name:'remember_learning_event',description:'Save a concise AI-drafted personal note only after the learner explicitly asks Mr. Vox to remember or save that point. It remains unverified and is not a grade or Medulla memory.',parameters:Object.freeze({type:'object',properties:Object.freeze({summary:Object.freeze({type:'string',minLength:1,maxLength:300})}),required:Object.freeze(['summary']),additionalProperties:false})})
 ]);
 
-export const CLASSROOM_UI_ACTION_NAMES=Object.freeze(['save_simulation_attempt']);
+export const CLASSROOM_UI_ACTION_NAMES=Object.freeze(['save_simulation_attempt','read_simulation_context']);
 export const CLASSROOM_TOOL_NAMES=Object.freeze([...CLASSROOM_TOOL_DEFINITIONS.map(tool=>tool.name),...CLASSROOM_UI_ACTION_NAMES]);
 
 export const CLASSROOM_SIMULATIONS=Object.freeze({
   balance_hydrogen_oxygen:Object.freeze({
     id:'balance_hydrogen_oxygen',title:'Coefficient sandbox',equation:'H₂ + O₂ → H₂O',
+    app_id:'coefficient_sandbox',app_version:'1',lesson_id:'CHEM-01',lesson_version:'0.1',
+    objective:'Compare atom counts while changing coefficients and preserving substance identity.',
+    allowed_actions:Object.freeze(['inspect_counts','explain_counts','ask_guiding_question']),
     description:'Adjust whole-number coefficients to make each atom count equal on both sides. Subscripts stay fixed. This DRAFT lesson sandbox is ungraded.',
     elements:Object.freeze(['H','O']),initialCoefficients:Object.freeze([1,1,1]),
     terms:Object.freeze([
@@ -22,6 +26,18 @@ export const CLASSROOM_SIMULATIONS=Object.freeze({
     ])
   })
 });
+
+// The host supplies only the currently visible input. Counts are computed here
+// from the fixed catalog, so a renderer cannot supply a score or change identity.
+export function buildLessonAppContext(simulationId,coefficients,scope){
+  const app=Object.hasOwn(CLASSROOM_SIMULATIONS,simulationId)?CLASSROOM_SIMULATIONS[simulationId]:null;
+  if(!app||!scope||[scope.learner,scope.session_id,scope.run_id].some(v=>typeof v!=='string'||!v))throw new TypeError('Invalid lesson activity scope.');
+  const calculation=coefficients===null?null:calculateSimulationCounts(app,coefficients);
+  return {contract_version:1,app_id:app.app_id,app_version:app.app_version,lesson_id:app.lesson_id,lesson_version:app.lesson_version,
+    activity_id:app.id,objective:app.objective,scope:{learner:scope.learner,session_id:scope.session_id,run_id:scope.run_id},
+    allowed_actions:[...app.allowed_actions],visible_state:calculation?{coefficients:[...coefficients],...calculation}:{status:'invalid_input'},
+    graded:false};
+}
 
 export function calculateSimulationCounts(simulation,coefficients){
   if(!simulation||!Array.isArray(coefficients)||coefficients.length!==simulation.terms.length||

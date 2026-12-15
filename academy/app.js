@@ -1,6 +1,6 @@
 import {ownerSession} from './owner-session.mjs';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=floor-20261215-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,updateSimulationCard} from './classroom-tools.mjs?build=floor-20261215-r1';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=activity-20261215-r1';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=activity-20261215-r1';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -564,9 +564,18 @@ window.academyVoiceHost={
   classroomTool:async call=>{
     if(busy||pending)throw Error('The Academy is resolving an earlier save; the classroom action was not confirmed.');
     if(call.learner!==learner||call.session_id!==sid||!call.run_id||!call.call_id||!call.operation_id)throw Error('The classroom action is not bound to the active lesson.');
+      if(call.name==='get_lesson_app_context'){
+        if(!call.arguments||Object.keys(call.arguments).length)throw Error('Invalid activity context request.');
+        const card=document.querySelector('[data-simulation-id]'),simulation=CLASSROOM_SIMULATIONS[card?.dataset.simulationId];
+        if(!simulation)return{ok:true,app:null};
+        const opened=state?.events?.some(e=>e.session_id===sid&&e.kind==='classroom.simulation_opened'&&e.payload.simulation_id===simulation.id&&e.payload.run_id===call.run_id);
+        if(!opened)return{ok:true,app:null};
+        const attempt=simulationAttemptFromValues(simulation,[...card.querySelectorAll('[data-simulation-coefficient]')].map(input=>input.value));
+        call={...call,name:'read_simulation_context',arguments:{simulation_id:simulation.id,coefficients:attempt?.coefficients??null}};
+      }
     const body={learner:call.learner,session_id:call.session_id,operation_id:call.operation_id,run_id:call.run_id,call_id:call.call_id,name:call.name,arguments:call.arguments};
     const data=await api('/api/voice/tool',{method:'POST',body,timeoutMs:22000});
-    if(data.state&&call.learner===learner&&call.session_id===sid){state=data.state;if(call.name==='show_diagram')dismissedDiagramEventId=null;if(call.name==='open_simulation')dismissedSimulationEventId=null;render()}
+      if(data.state&&call.learner===learner&&call.session_id===sid){state=data.state;if(call.name!=='read_simulation_context'){if(call.name==='show_diagram')dismissedDiagramEventId=null;if(call.name==='open_simulation')dismissedSimulationEventId=null;render()}}
     return data.tool_result;
   },
   ownerMemoryTool:async call=>{
@@ -610,5 +619,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=floor-20261215-r1');
-await import('./voice-ui.mjs?build=floor-20261215-r1');
+await import('./teacher-stage.mjs?build=activity-20261215-r1');
+await import('./voice-ui.mjs?build=activity-20261215-r1');
