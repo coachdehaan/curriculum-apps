@@ -1,10 +1,10 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=stoich-20261215-r1';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=voicefirst-20261215-r1';
 import {assertConversationAdapter} from './conversation-adapter.mjs?build=diagnostics-20261215-r1';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=diagnostics-20261215-r1';
-import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=stoich-20261215-r1';
+import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=voicefirst-20261215-r1';
 import {OWNER_MEMORY_TOOL_DEFINITIONS,OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=stoich-20261215-r1';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=voicefirst-20261215-r1';
 import {normalizeVoiceDiagnostic} from './voice-diagnostics.mjs?build=diagnostics-20261215-r1';
 import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=vox-v1-20261211-r8';
 
@@ -58,7 +58,10 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     const adapter=assertConversationAdapter(factory({media:media||{},Peer:Peer||null,onInputState:()=>status(),
       onStatus:s=>{
         if(generation!==adapterEpoch)return;
-        const wasActive=active();transportState=s;
+        const wasActive=active(),previous=transportState;transportState=s;
+        if(s==='listening'&&previous==='connecting'&&binding?.reserved&&!isOwnerConversation(binding)){
+          const board=host.classroomBoard?.();if(board)voice?.setContext?.({type:'teaching_board',board});
+        }
         if(!active())attempted=false;
         if(wasActive&&!active()){
           win.dispatchEvent(new Event('academy-class-stopped'));
@@ -100,21 +103,13 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   }
   voice=makeAdapter(selectedProviderId);
   function renderFloor(){
-    const s=host.snapshot(),box=$('[data-floor-controls]');if(!box)return;
-    const available=s?.view==='lesson'&&s.purpose==='LEARNING'&&voice?.capabilities?.features?.teacherFloor===true;
-    box.hidden=!available;if(!available)return;
-    const mode=$('[data-floor-mode]'),hand=$('[data-floor-hand]'),next=$('[data-floor-continue]'),status=$('[data-floor-status]');
-    mode.value=floorMode;mode.disabled=active()||attempted||!!s.busy||!!s.pending;
-    const lecture=floorMode==='lecture',ready=lecture&&binding?.reserved&&active()&&transportState!=='connecting'&&transportState!=='stopping';
-    hand.hidden=next.hidden=!lecture;hand.disabled=!ready||!!floorState?.queued;next.disabled=!ready||!!floorState?.queued||!!floorState?.armed;
-    hand.textContent=floorState?.armed?'Lower hand':'Raise hand';
-    status.textContent=!lecture?'Tutor mode allows spoken interruption.':!ready?'Lecture mode pauses after each short thought. Start voice to raise your hand or continue.':floorState?.queued?'Request queued until playback ends.':floorState?.armed?'Microphone open for your question.':floorState?.waitingPlayback?'Waiting for the current audio to finish.':'Microphone gated. Raise your hand to ask, or continue the lesson.';
+    const box=$('[data-floor-controls]');if(box)box.hidden=true;
   }
   function status(){
     const s=host.snapshot(),conversation=isOwnerConversation(s),available=s&&(conversation?s.view==='conversation':s.view==='lesson'&&s.purpose==='LEARNING')&&s.connected!==false&&!s.busy&&!s.pending;
     const selected=providerFor(selectedProviderId),providerReady=!!selected?.available&&!!voice;
     const startButton=$('[data-voice-start]'),voiceActive=active(),gateSummary=`Start gates: browser=${supported?'ready':'blocked'}, provider=${providerReady?'ready':'blocked'}, connected=${s?.connected===false?'no':'yes'}, busy=${s?.busy?'yes':'no'}, pending=${s?.pending?'yes':'no'}, active=${voiceActive?'yes':'no'}, attempted=${attempted?'yes':'no'}, queue=${queue.length}`;
-    startButton.hidden=!s;
+    startButton.hidden=!s||voiceActive;
     startButton.textContent=conversation?'Start voice conversation':'Start Live Class';
     const trial=panel.querySelector('.voice-trial-note');if(trial)trial.textContent=conversation?'Private owner conversation · up to 60 minutes':'Fictional learner lesson · up to 60 minutes';
     const boardReady=conversation||typeof s?.teacher_scope!=='string'||!!s.teacher_scope;
@@ -126,9 +121,12 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     const prep=$('[data-teacher-preparation]');
     if(prep)prep.textContent=teacherPreparation?.scope===preparationScope(s)?teacherPreparation.text:'';
     // Stop remains usable during every Academy save and re-render.
-    $('[data-voice-stop]').textContent=conversation?'Save session & start fresh':'Stop voice';
+    $('[data-voice-stop]').textContent=conversation?'Save session & start fresh':'End live class';
+    $('[data-voice-stop]').hidden=!voiceActive;
     $('[data-voice-stop]').disabled=!active();
+    $('[data-voice-interrupt]').hidden=!['responding','speaking'].includes(transportState);
     $('[data-voice-interrupt]').disabled=!['responding','speaking'].includes(transportState);
+    $('[data-voice-mic]').hidden=!voiceActive;
     $('[data-voice-mic]').disabled=!active();
     $('[data-voice-audio]').disabled=!active();
     $('[data-voice-mic]').textContent=micMuted?'Unmute microphone':'Mute microphone';
@@ -139,7 +137,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     $('[data-voice-retry]').hidden=!saveFailed||queue.length===0;
     $('[data-voice-retry]').disabled=!!s?.busy||!!s?.pending||!!flushing;
     const input=voice?.inputState?.();
-    const listeningText=micMuted?'Voice connected. Microphone muted.':floorMode==='lecture'&&!floorState?.armed?'Voice connected. Microphone gated. Raise hand to speak.':input?.unavailable?'Voice connected. Microphone input is unavailable.':'Voice connected. Listening for your question.';
+    const listeningText=micMuted?'Voice connected. Microphone muted.':input?.unavailable||!input?.enabled?'Voice connected. Microphone input is unavailable.':'Voice connected. Listening for your question.';
     if(voiceActive)label.textContent=lastError||(transportState==='listening'?listeningText:transportState==='interrupted'?'Interrupted. '+listeningText:phrases[transportState]);
     else if(lastError)label.textContent=lastError;
     else if(attempted)label.textContent='Voice start is still settling. Wait for the connection result before trying again. '+gateSummary;
@@ -388,10 +386,12 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     askQuestion:()=>{
       if(!active()){label.textContent='Choose Start Live Class to speak with Mr. Vox.';const b=$('[data-voice-start]');b.focus?.();return}
       if(micMuted){micMuted=false;voice?.setMicrophoneEnabled(true);status()}
-      if(floorMode==='lecture'){if(['responding','speaking'].includes(transportState))voice?.interrupt?.();voice?.raiseHand?.();renderFloor()}
-      else if(['responding','speaking'].includes(transportState))voice?.interrupt?.();
+      if(['responding','speaking'].includes(transportState))voice?.interrupt?.();
       panel.scrollIntoView?.({block:'nearest'});status();
     },
+    isClassConnected:()=>!!(active()&&binding?.reserved&&!isOwnerConversation(binding)&&scope(host.snapshot())===scope(binding)),
+    sendText:text=>active()&&binding?.reserved&&!isOwnerConversation(binding)&&voice?.sendText?.(text)===true,
+    respondToBoard:()=>!!(active()&&binding?.reserved&&!isOwnerConversation(binding)&&voice?.requestBoardReply?.()),
     updateLessonContext:context=>{if(active()&&binding?.reserved&&!isOwnerConversation(binding))voice?.setContext?.({type:'teaching_board',board:context})},
     canShareVisualFrames:()=>!!(active()&&binding?.reserved&&!isOwnerConversation(binding)&&scope(host.snapshot())===scope(binding)&&voice?.capabilities?.features?.imageInput&&typeof voice.shareObservation==='function'),
     shareVisualFrame:dataUrl=>{if(!active()||!binding?.reserved||isOwnerConversation(binding)||scope(host.snapshot())!==scope(binding)||!voice?.capabilities?.features?.imageInput)return false;return voice.shareObservation({type:'image',dataUrl})},

@@ -1,9 +1,9 @@
-import {createUnitReader} from './unit-reader.mjs?build=stoich-20261215-r1';
+import {createUnitReader} from './unit-reader.mjs?build=voicefirst-20261215-r1';
 import {ownerSession} from './owner-session.mjs';
-import {createPhase3UI} from './phase3-ui.mjs?build=stoich-20261215-r1';
-import {readLearnerRecall} from './learner-recall.mjs?build=stoich-20261215-r1';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=stoich-20261215-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=stoich-20261215-r1';
+import {createPhase3UI} from './phase3-ui.mjs?build=voicefirst-20261215-r1';
+import {readLearnerRecall} from './learner-recall.mjs?build=voicefirst-20261215-r1';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=voicefirst-20261215-r1';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=voicefirst-20261215-r1';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -171,7 +171,7 @@ function activeBoardAid(){
   if(e.kind==='classroom.diagram_shown'&&e.id!==dismissedDiagramEventId)return diagramCard();
   return '';
 }
-function studio(){return '<div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+(unitReader.panel())+'</aside></div><div class="form-actions"><button type="button" class="text-button" data-tab="overview">Curriculum and progress overview →</button></div>'}
+function studio(){return '<div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+(unitReader.panel())+'</aside></div><details class="owner-lesson-tools"><summary>Owner tools</summary><button type="button" class="text-button" data-tab="overview">Curriculum and progress overview</button></details>'}
 function classroomOverview(){return '<section class="card"><div class="card-body"><h2>Owner lesson tools and records</h2><p class="subtle">Draft review, planning and fictional learner evidence.</p><div class="form-actions"><button type="button" class="secondary" data-tab="lesson">Return to lesson</button><button type="button" class="secondary" id="return-owner-conversation">Return to private conversation</button><button type="button" class="secondary" id="open-simulation">Open coefficient sandbox</button><button type="button" class="secondary" data-phase3-action="review">Review source references</button></div><div id="phase3-admin-review"></div></div></section>'+progressCard()+simulationCard()+diagramCard()+courseNotes()+checkedWaterPractice()+'<section class="card" id="learner-recall-panel">'+learnerRecallContents()+'</section>'}
 function syncBoardHeader(){
   if(!state||ownerConversation)return;
@@ -638,6 +638,7 @@ document.addEventListener('change',event=>{if(event.target.id==='follow-notes'){
 $('#learner').addEventListener('change',async()=>{await stopVoice();generation++;learner=$('#learner').value;sid=oldSession();state=null;drafts={};lastResult=null;pending=recallPending();tab='lesson';render();await reconnect()});
 if(window.speechSynthesis)window.speechSynthesis.addEventListener('voiceschanged',updateVoices);
 window.academyVoiceHost={
+  classroomBoard:()=>unitReader.board(),
   refreshControls:controls,
   presentation:()=>{if(ownerConversation)return{view:'conversation',opened:true,cue_index:0,cue_label:'Private owner conversation',voice_phase:remoteVoicePhase};const board=tab==='lesson'?unitReader.context():null;return{view:state?.session.purpose==='RETENTION'?'retention':state?tab:'lesson',opened:!!state,cue_index:board?.segment_index??state?.progress?.cue_index??0,cue_label:board?.segment?.label||state?.lesson?.instruction_flow?.[state?.progress?.cue_index||0]?.label||'',voice_phase:remoteVoicePhase}},
   onVoiceState:phase=>{remoteVoicePhase=phase;if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('academy-teacher-state'))},
@@ -676,6 +677,16 @@ window.academyVoiceHost={
   classroomTool:async call=>{
     if(busy||pending)throw Error('The Academy is resolving an earlier save; the classroom action was not confirmed.');
     if(call.learner!==learner||call.session_id!==sid||!call.run_id||!call.call_id||!call.operation_id)throw Error('The classroom action is not bound to the active lesson.');
+      if(call.name==='notebook_action')return await unitReader.notebookAction(call.arguments,{origin:'vox_assisted',requestId:call.operation_id});
+      if(call.name==='check_practice'){
+        const r=await unitReader.checkAnswer(call.arguments?.problem_id,call.arguments?.value,call.arguments?.unit,{operationId:call.operation_id,respond:false});
+        return r?{ok:true,...r}:{ok:false,error:'Practice answer could not be confirmed.'};
+      }
+      if(call.name==='show_diagram'&&unitReader.context()){
+        const b=unitReader.showDiagram(call.arguments?.diagram_id);return b?{ok:true,board:b}:{ok:false,error:'Diagram unavailable.'};
+      }
+      if(call.name==='remember_learning_event'&&unitReader.context())return await unitReader.notebookAction({action:'save',text:call.arguments?.summary},{origin:'vox_assisted',requestId:call.operation_id});
+      if(call.name==='get_student_context'&&unitReader.context())return await unitReader.notebookAction({action:'review',query:'current'},{origin:'vox_assisted',requestId:call.operation_id});
       if(call.name==='get_unit_context'){const r=await unitReader.getContext(call.arguments?.kind);return r?{ok:true,context:r}:{ok:false,error:'Lesson context unavailable.'}}
       if(call.name==='request_practice'){const v=await unitReader.requestPractice({...call.arguments,request_id:call.operation_id});return v?{ok:true,activity:v.activity,anchor:v.anchor}:{ok:false,error:'Practice could not be opened for the current objective.'}}
       if(call.name==='advance_lesson'&&unitReader.context()){
@@ -737,5 +748,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=stoich-20261215-r1');
-await import('./voice-ui.mjs?build=stoich-20261215-r1');
+await import('./teacher-stage.mjs?build=voicefirst-20261215-r1');
+await import('./voice-ui.mjs?build=voicefirst-20261215-r1');

@@ -1,95 +1,191 @@
-// One reusable board for note cues and temporary teaching activities.
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=voicefirst-20261215-r1';
+// A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
-  let state={scope:'',view:null,status:'',opened:false,busy:false,operations:new Map()};
+  const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,busy:false,operations:new Map(),pendingText:null});
+  let state=fresh('');
   const key=()=>{const s=getScope();return s.active?s.learner+'|'+s.session_id:''};
-  function sync(){const k=key();if(k!==state.scope)state={scope:k,view:null,status:'',opened:false,busy:false,operations:new Map()}}
+  function sync(){const k=key();if(k!==state.scope)state=fresh(k)}
+  function board(){sync();return state.view?{...state.view.teacher_board,...(state.overlay?{activity:state.overlay}:{})}:null}
+  function publish(){
+    const b=board();if(b)window.academyLiveVoice?.updateLessonContext?.(b);
+    window.dispatchEvent?.(new Event('academy-board-step'));
+    const el=document.getElementById('unit-board');if(el)el.outerHTML=panel();
+  }
   const button=(label,action,extra='')=>'<button type="button" class="secondary" data-unit-action="'+action+'" '+extra+'>'+label+'</button>';
   function panel(){
     sync();if(!state.scope)return '';
     const v=state.view;
     if(!v)return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Stoichiometry</h2><p role="status">'+esc(state.status||'Opening lesson notes…')+'</p>'+button('Open lesson','open')+'</div></section></div>';
-    const a=v.anchor,s=v.segment,activity=v.activity,latest=v.recent_evidence||[];
-    let content='';
-    if(activity){
-      content=activity.problems.map((p,i)=>{
-        const evidence=latest.find(e=>e.problem_id===p.id);
+    const a=v.anchor,s=v.segment,activity=state.overlay||v.activity;
+    const note='<p class="eyebrow">SECTION '+(a.section_index+1)+' OF '+v.section_count+' · CUE '+(a.cue_index+1)+' OF '+v.cue_count+'</p>'+
+      '<h3>'+esc(v.section_title)+'</h3><ol class="unit-outline">'+v.outline.map((x,i)=>'<li'+(i===a.cue_index?' aria-current="step"':'')+'>'+esc(x)+'</li>').join('')+'</ol>'+
+      '<h3>'+esc(s.label)+'</h3><p>'+esc(s.note)+'</p><p><strong>Discuss</strong> '+esc(s.check)+'</p><p class="subtle">'+esc(v.provenance.source_label)+(v.provenance.source_section?' · section '+v.provenance.source_section:'')+'</p>';
+    let content=note;
+    if(activity?.format==='diagram'&&CLASSROOM_DIAGRAMS[activity.diagram_id]){
+      const d=CLASSROOM_DIAGRAMS[activity.diagram_id];content=note+'<hr><h3>'+esc(d.title)+'</h3><p>'+esc(d.description)+'</p><div class="board-visual">'+d.svg+'</div>';
+    }else if(activity?.format==='compose'){
+      content=note+'<hr><h3>Personal note</h3><form data-unit-compose><label class="form-label">Your note<textarea class="standard" name="text" maxlength="1000" required>'+esc(activity.text||'')+'</textarea></label><button class="secondary" type="submit">Save to Medulla</button></form>';
+    }else if(activity?.format==='notebook'){
+      content=note+'<hr><h3>Personal notebook</h3><p class="subtle">Your annotations stay separate from the lesson notes.</p>'+
+        (activity.notes||[]).map(n=>'<article class="unit-problem"><p>'+esc(n.text)+'</p><small>'+esc(n.anchor.objective_id)+' · revision '+n.revision+' · '+esc(n.provenance)+'</small>'+
+          button('Edit note','edit-note','data-note="'+esc(n.note_id)+'"')+
+          (state.editing===n.note_id?'<form data-unit-edit="'+esc(n.note_id)+'" data-revision="'+n.revision+'"><label class="form-label">Personal note<textarea class="standard" name="text" maxlength="1000" required>'+esc(n.text)+'</textarea></label><button class="secondary" type="submit">Save changes</button></form>':'')+'</article>').join('')+
+        (!(activity.notes||[]).length?'<p>No matching notes were found.</p>':'')+(activity.limited?'<p class="subtle">Showing a bounded set of recent matches.</p>':'');
+    }else if(activity?.format==='review'){
+      content=note+'<hr><h3>Checked learning evidence</h3>'+(activity.evidence||[]).map(e=>'<p>'+esc(e.anchor.objective_id)+' · '+esc(e.outcome.replaceAll('_',' '))+'</p>').join('')+
+        (!(activity.evidence||[]).length?'<p>No confirmed evidence was found for this selection.</p>':'');
+    }else if(activity?.format==='answer'){
+      content=note+'<hr><h3>Mr. Vox’s response</h3><p>'+esc(activity.text)+'</p><p class="subtle">AI explanation · unverified</p>';
+    }else if(activity?.problems){
+      content='<p class="eyebrow">'+esc(v.section_title)+' · '+esc(s.label)+'</p>'+activity.problems.map((p,i)=>{
+        const e=(v.recent_evidence||[]).find(x=>x.problem_id===p.id);
         return '<article class="unit-problem"><h3>'+(activity.format==='worked'?'Worked example':'Practice')+' '+(i+1)+'</h3><p>'+esc(p.prompt)+'</p>'+
           (p.solution?'<ol>'+p.solution.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':
-            (activity.format==='guided'?'<p><strong>Hint</strong> '+esc(p.focus)+'</p>':'')+'<form data-unit-answer="'+esc(p.id)+'"><label class="form-label">Answer<input class="standard" name="value" type="text" inputmode="text" placeholder="Number or scientific notation" required maxlength="32"></label><label class="form-label">Unit<select name="unit"><option value="">Choose a unit</option>'+['mol','g','L','particles','%'].map(u=>'<option value="'+esc(u)+'">'+esc(u)+'</option>').join('')+'</select></label><button type="submit" class="secondary">Check and save</button></form>'+
-            (evidence?'<p role="status">'+(evidence.result.correct?'Correct. Continue or try another problem.':esc(evidence.result.unit_correct?'Review the conversion pathway and try again.':'Check the requested unit and try again.'))+'</p>':''))+'</article>';
-      }).join('')+'<div class="form-actions">'+button('Return to notes','resume')+'</div>';
-    }else{
-      content='<p class="eyebrow">SECTION '+(a.section_index+1)+' OF '+v.section_count+' · CUE '+(a.cue_index+1)+' OF '+v.cue_count+'</p>'+
-        '<h3>'+esc(v.section_title)+'</h3><ol class="unit-outline">'+v.outline.map((x,i)=>'<li'+(i===a.cue_index?' aria-current="step"':'')+'>'+esc(x)+'</li>').join('')+'</ol>'+
-        '<h3>'+esc(s.label)+'</h3><p>'+esc(s.note)+'</p><p><strong>Discuss</strong> '+esc(s.check)+'</p>'+
-        '<p class="subtle">'+esc(v.provenance.source_label)+(v.provenance.source_section?' · section '+v.provenance.source_section:'')+'</p>';
+          (activity.format==='guided'?'<p><strong>Hint</strong> '+esc(p.focus)+'</p>':'')+
+          '<form data-unit-answer="'+esc(p.id)+'"><label class="form-label">Answer<input class="standard" name="value" maxlength="32" required></label><label class="form-label">Unit<select name="unit" required><option value="">Choose unit</option>'+
+          ['mol','g','L','particles','%'].map(u=>'<option value="'+esc(u)+'">'+esc(u)+'</option>').join('')+'</select></label><button class="secondary" type="submit">Check answer</button></form>'+
+          (e?'<p role="status">'+(e.result.correct?'Correct.':'Review the conversion and try again.')+'</p>':''))+'</article>';
+      }).join('');
     }
-    const outline='<details class="unit-outline-menu"><summary>Unit outline</summary><ol>'+v.sections.map((x,i)=>'<li>'+button(esc(x),'revisit','data-section="'+i+'"')+'</li>').join('')+'</ol></details>';
-    const practice='<details class="unit-practice-menu"><summary>Request an example or practice</summary><form id="unit-practice-form">'+
-      '<label class="form-label">Request in your own words<input class="standard" name="request" maxlength="160" placeholder="For example, another easier worked example"></label>'+
-      '<label class="form-label">Format<select name="format"><option value="independent">Independent practice</option><option value="guided">Guided practice</option><option value="worked">Worked example</option></select></label>'+
-      '<label class="form-label">Difficulty<select name="difficulty"><option value="standard">Standard</option><option value="foundation">Foundation</option><option value="challenge">Challenge</option></select></label>'+
-      '<label class="form-label">Count<select name="count"><option>1</option><option>2</option><option>3</option></select></label><button class="secondary" type="submit">Show on board</button></form></details>';
+    const controls='<details class="unit-outline-menu"><summary>Lesson controls and outline</summary><div class="form-actions">'+
+      button('Previous','previous')+button('Continue','next')+button('Pause','pause')+button('Return to notes','resume')+'</div><div class="form-actions">'+
+      button('Add personal note','compose')+button('View personal notes','show-notes')+button('Review checked work','review-evidence')+'</div><ol>'+
+      v.sections.map((x,i)=>'<li>'+button(esc(x),'revisit','data-section="'+i+'"')+'</li>').join('')+'</ol></details>';
     return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><p class="eyebrow">CHEMISTRY · STOICHIOMETRY</p>'+
-      (v.paused?'<p role="status">Lesson paused. Your place is saved.</p>':'')+content+
-      '<div class="form-actions">'+button('← Previous','previous')+button(v.paused?'Resume lesson':'Continue →',v.paused?'resume':'next')+
-      button('Pause','pause')+'<button type="button" class="secondary" id="board-ask-question">Ask Mr. Vox a question</button></div>'+
-      '<div class="form-actions">'+button('Worked example','worked')+button('Guided practice','guided')+button('Independent practice','independent')+'</div>'+practice+outline+'<p role="status" class="subtle">'+esc(state.status)+'</p></div></section></div>';
+      (v.paused?'<p role="status">Lesson paused. Your place is saved. You can still speak.</p>':'')+content+
+      (activity?button('Return to lesson notes','resume'):'')+
+      '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" placeholder="Ask a question, request practice, or save a note" required></label><button type="submit" class="secondary">Send</button></form>'+
+      controls+(state.pendingText?button('Check earlier response','check-text'):'')+(state.pendingEvidence?button('Retry Medulla evidence save','sync-evidence'):'')+
+      '<p role="status" class="subtle">'+esc(state.status)+'</p></div></section></div>';
   }
-  function draw(){const el=document.getElementById('unit-board');if(el)el.outerHTML=panel()}
-  async function post(action,extra={}){
+  async function post(action,extra={},respond=true){
     sync();const current=state,s=getScope();if(!current.scope||current.busy)return null;
     current.busy=true;current.status='';
     try{
-      const data=await request('/api/unit/lesson',{method:'POST',body:{action,learner:s.learner,session_id:s.session_id,...extra},timeoutMs:18000});
+      const r=await request('/api/unit/lesson',{method:'POST',body:{action,learner:s.learner,session_id:s.session_id,...extra},timeoutMs:18000});
       if(current!==state)return null;
-      if(data.view){current.view=data.view;current.status=action==='answer'?(data.result.correct?'Answer saved.':'Attempt saved. Review the units and try again.'):'';
-        window.academyLiveVoice?.updateLessonContext?.(data.view.teacher_board);
-        window.dispatchEvent?.(new Event('academy-board-step'))}
-      return data;
+      if(r.view){current.view=r.view;current.overlay=null;current.editing=null;publish()}
+      if(action==='answer'){current.pendingEvidence=r.medulla?.saved?null:r.operation_id;current.status=r.medulla?.saved?'Answer checked and saved to Medulla.':'Answer checked locally. Medulla save is unconfirmed.';if(respond)window.academyLiveVoice?.respondToBoard?.()}
+      if(action==='sync_evidence'){current.pendingEvidence=r.medulla?.saved?null:extra.operation_id;current.status=r.medulla?.saved?'Medulla confirmed the evidence.':'Medulla save remains unconfirmed.'}
+      return r;
     }catch(e){if(current===state)current.status=e.message;return null}
-    finally{current.busy=false;draw()}
+    finally{current.busy=false;const el=document.getElementById('unit-board');if(el)el.outerHTML=panel()}
   }
   function ensureOpen(){sync();if(state.scope&&!state.view&&!state.opened){state.opened=true;void post('open')}}
   async function navigateRelative(direction){
     sync();if(!state.view||!['next','previous','resume','pause'].includes(direction))return null;
-    const data=await post('navigate',{direction,expected_version:state.view.version});
-    return data?.view||null;
+    if(state.overlay&&['next','resume'].includes(direction)){
+      state.overlay=null;state.editing=null;
+      if(state.view.activity)return (await post('navigate',{direction:'resume',expected_version:state.view.version}))?.view||null;
+      publish();return state.view;
+    }
+    const r=await post('navigate',{direction,expected_version:state.view.version});return r?.view||null;
   }
   async function requestPractice(args){
     sync();if(!state.view)return null;
-    const id=args.request_id||crypto.randomUUID();
     const {objective_id,topic,difficulty,misconception,count,format}=args;
-    const data=await post('practice',{objective_id,topic,difficulty,misconception,count,format,request_id:id});
-    return data?.view||null;
+    const r=await post('practice',{objective_id,topic,difficulty,misconception,count,format,request_id:args.request_id||crypto.randomUUID()});
+    return r?.view||null;
   }
-  async function getContext(kind){
-    const data=await post('context',{kind});return data?.context||null;
+  async function getContext(kind){const r=await post('context',{kind});return r?.context||null}
+  function showDiagram(id){
+    sync();const d=CLASSROOM_DIAGRAMS[id];if(!state.view||!d)return null;
+    state.overlay={format:'diagram',diagram_id:id,title:d.title,description:d.description};publish();return board();
+  }
+  async function checkAnswer(problem_id,value,unit,{operationId=null,respond=true}={}){
+    sync();if(!state.view||!Number.isFinite(value)||value<0)return null;
+    const k=JSON.stringify([problem_id,value,unit]);
+    if(!state.operations.has(k))state.operations.set(k,operationId||crypto.randomUUID());
+    const r=await post('answer',{problem_id,value,unit,operation_id:state.operations.get(k)},respond);
+    return r?{result:r.result,medulla:r.medulla,anchor:r.view?.anchor,version:r.view?.version}:null;
+  }
+  async function notebookAction(args,{origin='vox_assisted',requestId=crypto.randomUUID()}={}){
+    sync();const current=state,v=current.view,s=getScope();
+    if(!v||current.busy||!['show','review','save','edit'].includes(args?.action))return{ok:false,error:'Notebook unavailable.'};
+    const {action}=args,anchor={...v.anchor,objective_id:v.objective},lesson={lesson_id:anchor.lesson_id,revision:anchor.revision};
+    let operation,payload;
+    if(action==='show'){operation='notebook.search';payload={...lesson,query:String(args.query||'').slice(0,120)}}
+    if(action==='review'){operation='unit.evidence.get';payload={...lesson,objective_id:args.query==='current'?v.objective:''}}
+    if(action==='save'){operation='notebook.save';payload={note_id:requestId,anchor,text:String(args.text||'').trim(),provenance:origin}}
+    if(action==='edit'){operation='notebook.edit';payload={note_id:args.note_id,expected_revision:args.expected_revision,text:String(args.text||'').trim(),provenance:origin}}
+    const fingerprint=JSON.stringify([operation,action==='save'?{...payload,note_id:null}:payload]),write=['save','edit'].includes(action);
+    if(write&&current.operations.has(fingerprint))requestId=current.operations.get(fingerprint);
+    if(action==='save')payload.note_id=requestId;
+    if(write)current.operations.set(fingerprint,requestId);
+    current.busy=true;current.status='';
+    try{
+      const r=await request('/api/medulla/notebook',{method:'POST',body:{operation,request_id:'nb_'+requestId.replaceAll('-',''),learner:s.learner,session_id:s.session_id,payload},timeoutMs:18000});
+      if(current!==state)return{ok:false,error:'Lesson changed.'};
+      if(r.status!=='completed'||r.result?.ok!==true){
+        current.status=write?'Notebook save unconfirmed. Retry the same change.':'Notebook retrieval is unconfirmed.';
+        return{ok:false,status:r.status,error:r.result?.error_code||current.status};
+      }
+      if(write&&r.result.saved!==true){current.status='Notebook save was not confirmed.';return{ok:false,error:current.status}}
+      if(write)current.operations.delete(fingerprint);
+      current.overlay=action==='review'?{format:'review',evidence:r.result.evidence||[]}:
+        {format:'notebook',notes:write?[r.result.note]:(r.result.notes||[]),limited:!!r.result.limited};
+      current.editing=null;current.status=write?'Personal note saved to Medulla.':'';
+      publish();return{ok:true,...r.result};
+    }catch(e){if(current===state)current.status=write?'Notebook save unconfirmed. Retry the same change.':e.message;return{ok:false,error:current.status}}
+    finally{current.busy=false;const el=document.getElementById('unit-board');if(el)el.outerHTML=panel()}
+  }
+  async function typed(message){
+    sync();const v=state.view;if(!v||!message.trim())return;
+    if(window.academyLiveVoice?.isClassConnected?.()){
+      state.status=window.academyLiveVoice.sendText(message)?'Message sent to Mr. Vox.':'Voice is busy. Your message was not sent.';return;
+    }
+    const t=message.trim(),lower=t.toLowerCase();
+    if(/^(continue|next)( lesson| cue)?[.!]?$/.test(lower))return await navigateRelative('next');
+    if(/^(previous|back)( lesson| cue)?[.!]?$/.test(lower))return await navigateRelative('previous');
+    if(/^(pause|resume)( lesson)?[.!]?$/.test(lower))return await navigateRelative(lower.startsWith('pause')?'pause':'resume');
+    if(/^(show|open|read)( my)?( stoichiometry| personal)? notes[.!]?$/.test(lower))return await notebookAction({action:'show',query:''},{origin:'learner_typed'});
+    if(/struggl|checked evidence|what.*missed/.test(lower))return await notebookAction({action:'review',query:''},{origin:'learner_typed'});
+    if(/^(save|remember)( this)?( note)?\s*[:\-]/i.test(t))return await notebookAction({action:'save',text:t.replace(/^(save|remember)( this)?( note)?\s*[:\-]\s*/i,'')},{origin:'learner_typed'});
+    if(/practice|worked example|another example|give.*example/.test(lower)){
+      return await requestPractice({objective_id:v.objective,topic:v.topic,difficulty:/hard|challenge/.test(lower)?'challenge':/easy|easier/.test(lower)?'foundation':'standard',
+        misconception:'none',count:1,format:/worked|example/.test(lower)?'worked':/guided/.test(lower)?'guided':'independent'});
+    }
+    if(state.pendingText){state.status='Check the earlier text response before sending another.';return}
+    const s=getScope(),body={learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),message:t};
+    state.pendingText=body;state.busy=true;
+    try{
+      const r=await request('/api/ai-text/send',{method:'POST',body,timeoutMs:22000});
+      if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){state.overlay={format:'answer',text:r.result.text};state.pendingText=null;state.status='';publish()}
+      else state.status='Text response is unconfirmed. Check the original response.';
+    }catch{state.status='Text response is unconfirmed. Check the original response.'}
+    finally{state.busy=false}
+  }
+  async function checkText(){
+    if(!state.pendingText||state.busy)return;const b=state.pendingText;state.busy=true;
+    try{
+      const q=new URLSearchParams({learner:b.learner,session_id:b.session_id,operation_id:b.operation_id});
+      const r=await request('/api/ai-text/result?'+q);
+      if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){state.overlay={format:'answer',text:r.result.text};state.pendingText=null;state.status='';publish()}
+      else state.status='Response remains unconfirmed.';
+    }catch{state.status='Response remains unconfirmed.'}finally{state.busy=false;publish()}
   }
   document.addEventListener('click',async e=>{
-    const b=e.target.closest?.('[data-unit-action]');if(!b)return;
-    e.preventDefault();sync();const action=b.dataset.unitAction;
+    const b=e.target.closest?.('[data-unit-action]');if(!b)return;e.preventDefault();sync();const action=b.dataset.unitAction;
     if(action==='open'){state.opened=true;await post('open');return}
-    if(['worked','guided','independent'].includes(action)&&state.view){await requestPractice({objective_id:state.view.objective,topic:state.view.topic,difficulty:'standard',misconception:'none',count:1,format:action});return}
     if(action==='revisit'&&state.view){await post('revisit',{section_index:Number(b.dataset.section),cue_index:0,expected_version:state.view.version});return}
+    if(action==='edit-note'){state.editing=b.dataset.note;publish();return}
+    if(action==='compose'){state.overlay={format:'compose',text:''};publish();return}
+    if(action==='show-notes'){await notebookAction({action:'show',query:''},{origin:'learner_typed'});return}
+    if(action==='review-evidence'){await notebookAction({action:'review',query:''},{origin:'learner_typed'});return}
+    if(action==='sync-evidence'){await post('sync_evidence',{operation_id:state.pendingEvidence});return}
+    if(action==='check-text'){await checkText();return}
     await navigateRelative(action);
   });
   document.addEventListener('submit',async e=>{
-    const f=e.target;if(f.id!=='unit-practice-form'&&!f.dataset.unitAnswer)return;
-    e.preventDefault();sync();if(!state.view)return;
-    const data=new FormData(f);
-    if(f.dataset.unitAnswer){
-      const value=Number(String(data.get('value')).trim()),unit=String(data.get('unit')||''),problem_id=f.dataset.unitAnswer;
-      if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';draw();return}
-      const k=JSON.stringify([problem_id,value,unit]);if(!state.operations.has(k))state.operations.set(k,crypto.randomUUID());
-      await post('answer',{problem_id,value,unit,operation_id:state.operations.get(k)});return;
-    }
-    const text=String(data.get('request')||'').toLowerCase();
-    const format=/worked|solved|example|show.*solution/.test(text)?'worked':String(data.get('format'));
-    const difficulty=/hard|challenge|advanced/.test(text)?'challenge':/easy|easier|foundation|basic/.test(text)?'foundation':String(data.get('difficulty'));
-    const misconception=/invert|reverse.*ratio/.test(text)?'ratio_inverted':/limiting/.test(text)?'limiting_mass':/yield/.test(text)?'yield_inverted':/unit|convert/.test(text)?'units':'none';
-    await requestPractice({objective_id:state.view.objective,topic:state.view.topic,difficulty,misconception,count:Number(data.get('count')),format});
+    const f=e.target;if(f.id!=='unit-message-form'&&!f.dataset.unitAnswer&&!f.dataset.unitEdit&&!f.hasAttribute('data-unit-compose'))return;
+    e.preventDefault();sync();if(!state.view)return;const data=new FormData(f);
+    if(f.id==='unit-message-form'){await typed(String(data.get('message')||''));publish();return}
+    if(f.hasAttribute('data-unit-compose')){const text=String(data.get('text')||'');state.overlay.text=text;await notebookAction({action:'save',text},{origin:'learner_typed'});return}
+    if(f.dataset.unitEdit){await notebookAction({action:'edit',note_id:f.dataset.unitEdit,expected_revision:Number(f.dataset.revision),text:String(data.get('text'))},{origin:'learner_typed'});return}
+    const value=Number(String(data.get('value')).trim()),unit=String(data.get('unit')||''),problem_id=f.dataset.unitAnswer;
+    if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';publish();return}
+    await checkAnswer(problem_id,value,unit);
   });
-  return {panel,ensureOpen,navigateRelative,requestPractice,getContext,context:()=>{sync();return state.view},
-    board:()=>{sync();return state.view?.teacher_board||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
+  return{panel,ensureOpen,navigateRelative,requestPractice,getContext,notebookAction,showDiagram,checkAnswer,board,
+    context:()=>{sync();return state.view||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
 }

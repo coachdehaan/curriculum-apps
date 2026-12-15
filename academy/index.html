@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>CHEM-01 · Mr. Vox Academy</title>
   <meta name="description" content="Mr. Vox Academy: owner-authenticated chemistry lessons, saved practice and live voice.">
-  <link rel="stylesheet" href="./styles.css?build=stoich-20261215-r1">
-  <script type="module" src="./app.js?build=stoich-20261215-r1"></script>
+  <link rel="stylesheet" href="./styles.css?build=voicefirst-20261215-r1">
+  <script type="module" src="./app.js?build=voicefirst-20261215-r1"></script>
   
   
 </head>
@@ -154,9 +154,11 @@
             <button type="button" class="secondary" data-voice-interrupt disabled>Interrupt</button>
             <button type="button" class="secondary" data-voice-play hidden>Play voice</button>
             <button type="button" class="secondary" data-voice-mic aria-pressed="false" disabled>Mute microphone</button>
+          </div>
+          <details class="voice-details"><summary>Audio and display settings</summary><div class="voice-actions">
             <button type="button" class="secondary" data-voice-audio aria-pressed="false" disabled>Mute audio</button>
             <button type="button" class="secondary" data-voice-expand>Expand teacher</button>
-          </div>
+          </div></details>
             <div class="voice-receipts">
               <details class="voice-details"><summary>Voice diagnostics</summary><p role="status" data-voice-diagnostic>No diagnostic events in this session.</p><p>Timing is measured in this browser. Receipts contain fixed labels and timing only.</p></details>
               <p class="voice-save-status" data-teacher-preparation role="status" aria-live="polite"></p>
