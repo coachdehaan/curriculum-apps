@@ -1,6 +1,6 @@
 import {ownerSession} from './owner-session.mjs';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=activity-20261215-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=activity-20261215-r1';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=learner-20261215-r1';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=learner-20261215-r1';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -8,6 +8,7 @@ const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>
 const uid=()=>crypto.randomUUID();
 let bootstrap=null,state=null,ownerConversation=null,learner='student_alpha',sid='',tab=location.hash.slice(1)||'lesson',busy=false,connected=false,lastResult=null,lastAction='',drafts={},follow=true,notesScroll=0,lastNotesCueKey=null,pending=null,generation=0,dismissedDiagramEventId=null,dismissedSimulationEventId=null,simulationSaving=false;const simulationDrafts=new Map();
 const boundNotesBoxes=new WeakSet();
+let learnerRecall={scope:'',status:'idle',evidence:[]};const confirmedLearnerSaves=new Set();
 const sessions=new Map(),pendingByLearner=new Map();let recoveryStorageAvailable=true,voice=null,voices=[],remoteVoicePhase='disconnected';
 function notice(message,bad=false){const warning=pending&&!recoveryStorageAvailable?' Temporary browser storage is unavailable. Keep this page open until the save is reconciled; reloading or closing it can lose this recovery ID.':'';$('#notice').innerHTML=message?`<div class="notice ${bad?'bad':''}">${esc(message+warning)}${pending?' <button class="text-button" id="check-pending">Check saved action</button> <button class="text-button" id="retry-pending">Retry original action safely</button>':''}</div>`:''}
 function keepPending(value){pending=value;if(value)pendingByLearner.set(learner,value);else pendingByLearner.delete(learner);try{if(value)sessionStorage.setItem('academy-web-pending:'+learner,JSON.stringify(value));else sessionStorage.removeItem('academy-web-pending:'+learner);recoveryStorageAvailable=true}catch{recoveryStorageAvailable=false}}
@@ -90,7 +91,40 @@ function simulationCard(){
   const last=saved?`<p class="subtle">Last saved attempt: ${saved.payload.balanced?'atom counts matched':'atom counts did not match'} (${esc(saved.event_id||saved.id)}). This remains ungraded practice.</p>`:'';
   return`<section class="card classroom-simulation" data-simulation-id="${esc(simulation.id)}"><div class="card-body"><div class="teacher-controls"><h3>${esc(simulation.title)}</h3><button class="text-button" id="dismiss-simulation" data-event="${esc(event.id)}">Dismiss</button></div><p>${esc(simulation.description)}</p><p class="simulation-equation">${terms}</p><div class="simulation-counts"><div><b>Reactants</b><span data-simulation-reactants>${counts('reactants')}</span></div><div><b>Products</b><span data-simulation-products>${counts('products')}</span></div></div><p class="simulation-status" data-simulation-status data-balanced="${calculation.balanced}" role="status" aria-live="polite">${calculation.balanced?'Atom counts match.':'Atom counts do not match yet.'}</p><div class="form-actions"><button type="button" class="secondary" id="save-simulation-attempt" data-simulation-save data-simulation="${esc(simulation.id)}" ${simulationSaving||!window.academyLiveVoice?.runId?.()?'disabled':''}>Save ungraded attempt</button></div><p class="subtle">The browser calculates atom counts locally. Saving records only the coefficients and counts in this learner’s Academy timeline; no score or mastery changes.</p>${last}<small class="source-tag">FIXED SANDBOX • OPEN EVENT ${esc(event.event_id||event.id)}</small></div></section>`;
 }
-function studio(){return '<div class="classroom-entry"><button type="button" class="secondary" id="return-owner-conversation">Return to private conversation</button><button type="button" class="secondary" id="open-simulation">Open coefficient sandbox</button><p class="subtle">Classroom uses the selected fictional learner. Start lesson voice to open or save the sandbox.</p></div><div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+simulationCard()+diagramCard()+courseNotes()+'</aside></div>'}
+function learnerRecallContents(){
+  if(state&&connected&&learnerRecall.scope!==JSON.stringify([learner,sid]))queueMicrotask(()=>void loadLearnerRecall());
+  const candidates=(state?.events||[]).filter(e=>['practice.graded','activity.saved','assessment.graded','retention.graded'].includes(e.kind)&&e.payload?.result).slice(-5).reverse();
+  const saved=new Set((state?.events||[]).filter(e=>e.kind==='learning.medulla_saved').map(e=>e.payload.source_event_id));
+  const evidence=learnerRecall.evidence||[];
+  return `<div class="card-body"><h3>Fictional learner memory</h3><p class="subtle">Select a checked result to save its fixed success, struggle and next-step evidence to this learner’s Medulla record. Free text and voice transcripts are excluded.</p>
+    ${candidates.map(e=>`<div class="record"><small>${esc(e.kind)} · ${esc(e.payload.result.code||String(e.payload.result.score??'')+'/5')}</small><button class="secondary" data-save-learner-evidence="${esc(e.id)}" ${saved.has(e.id)||confirmedLearnerSaves.has(e.id)?'disabled':''}>${saved.has(e.id)||confirmedLearnerSaves.has(e.id)?'Saved to Medulla':'Save selected evidence'}</button></div>`).join('')||'<p class="subtle">No checked results yet.</p>'}
+    <div class="form-actions"><button class="secondary" id="refresh-learner-recall">Refresh Medulla recall</button><button class="secondary" id="fresh-fictional-session">Start fresh fictional session</button></div><p class="subtle" role="status">Recall status: ${esc(learnerRecall.status)}</p>
+    ${evidence.map(item=>`<div class="record"><b>${esc(item.topic)}</b>${(item.observations||[]).map(o=>`<p><small>${esc(o.category)}</small> ${esc(o.text)}</p>`).join('')}<small>Source ${esc(item.source_event_id)}</small></div>`).join('')}</div>`;
+}
+function updateLearnerRecallPanel(){const panel=$('#learner-recall-panel');if(panel)panel.innerHTML=learnerRecallContents()}
+async function loadLearnerRecall(force=false){
+  if(!state||state.session.purpose!=='LEARNING'||!connected)return;
+  const scope=JSON.stringify([learner,sid]);if(!force&&learnerRecall.scope===scope)return;
+  learnerRecall={scope,status:'checking',evidence:[]};updateLearnerRecallPanel();
+  try{const data=await api('/api/voice/learner_memory_read',{method:'POST',body:{learner,session_id:sid,topic_id:''},timeoutMs:12000});
+    if(learnerRecall.scope!==scope)return;learnerRecall={scope,status:data.result.status,evidence:data.result.evidence||[]};
+  }catch(e){if(learnerRecall.scope!==scope)return;learnerRecall={scope,status:'unconfirmed',evidence:[]}}
+  updateLearnerRecallPanel();
+}
+async function saveLearnerEvidence(id){
+  const targetLearner=learner,targetSession=sid;
+  try{const data=await api('/api/voice/learner_memory_save',{method:'POST',body:{learner:targetLearner,session_id:targetSession,operation_id:uid(),source_event_id:id,operator_approval:'APPROVED_MOCK'},timeoutMs:12000});
+    if(learner!==targetLearner||sid!==targetSession)return;
+    if(data.result.saved){confirmedLearnerSaves.add(id);notice('Fictional evidence saved to Medulla.');void loadLearnerRecall(true)}
+    else notice('Medulla save is '+data.result.status+'. Retry this evidence to confirm it.',true);
+  }catch(e){notice(e.message,true)}updateLearnerRecallPanel();
+}
+function checkedWaterPractice(){
+  const q=state?.lesson?.assessment?.find(item=>item.id==='Q1');if(!q)return'';
+  return `<section class="card"><div class="card-body"><details ${lastAction==='practice'?'open':''}><summary>Checked water-balancing practice</summary><p class="subtle">Enter coefficients for the fixed water equation. The Academy checks the result and adds a fictional learning record.</p>
+    ${vector(q,'practice')}<button class="secondary" id="submit-practice" data-question="${esc(q.id)}" data-mutate>Check practice</button>${lastAction==='practice'?resultPanel():''}</details></div></section>`;
+}
+function studio(){return '<div class="classroom-entry"><button type="button" class="secondary" id="return-owner-conversation">Return to private conversation</button><button type="button" class="secondary" id="open-simulation">Open coefficient sandbox</button><p class="subtle">Classroom uses the selected fictional learner. Start lesson voice to open or save the sandbox.</p></div><div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+simulationCard()+diagramCard()+courseNotes()+checkedWaterPractice()+'<section class="card" id="learner-recall-panel">'+learnerRecallContents()+'</section></aside></div>'}
 function vector(q,prefix){const formulas=[...q.reactants,...q.products];return`<div class="equation-inputs">${formulas.map((f,i)=>`${i===q.reactants.length?'<span>→</span>':i?'<span>+</span>':''}<label><input id="${prefix}-${i}" data-vector="${prefix}" data-index="${i}" inputmode="numeric" maxlength="5" value="1" aria-label="${esc(prefix)} coefficient before ${esc(f)}"><span>${esc(f)}</span></label>`).join('')}</div>`}
 function coefficients(prefix){const values=[...document.querySelectorAll(`[data-vector="${prefix}"]`)].map(e=>{if(!/^[0-9]{1,5}$/.test(e.value.trim()))throw Error('Use positive whole-number coefficients.');const n=Number(e.value);if(n<1||n>10000)throw Error('Use coefficients from 1 through 10,000.');return n});return{coefficients:values}}
 function resultPanel(){const f=lastResult?.feedback;if(!f)return'';return`<div class="result-box"><span class="source-tag">SAVED BACKEND RESULT • NOT MODEL GRADED</span><h3>${typeof f.score==='number'?`Quiz: ${f.score} / ${f.out_of}`:esc(f.code.replaceAll('_',' '))}</h3>${f.mastery_state?`<p class="subtle">${esc(f.mastery_state.replaceAll('_',' '))}. This is not permanent human mastery.</p>`:''}${f.results?`<ul>${Object.entries(f.results).map(([id,r])=>`<li>${esc(id)} — ${esc(r.code.replaceAll('_',' '))}</li>`).join('')}</ul>`:''}${f.atom_counts?`<table class="counts-table"><thead><tr><th>Element</th><th>Reactants</th><th>Products</th></tr></thead><tbody>${Object.entries(f.atom_counts).map(([e,v])=>`<tr><td>${esc(e)}</td><td>${v.reactants}</td><td>${v.products}</td></tr>`).join('')}</tbody></table>`:''}<p class="record-id">Evidence ${esc(lastResult.event_id)}</p></div>`}
@@ -481,6 +515,13 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
     return;
   }
   if(b.id==='retry-owner-memory')return await retryOwnerMemoryFinalization();
+  if(b.dataset.saveLearnerEvidence)return await saveLearnerEvidence(b.dataset.saveLearnerEvidence);
+  if(b.id==='refresh-learner-recall')return await loadLearnerRecall(true);
+  if(b.id==='fresh-fictional-session'){
+    if(busy||pending||!connected)return;
+    b.disabled=true;await window.academyLiveVoice?.stopAndDrain?.('new_session');await window.academyLiveVoice?.whenIdle?.();
+    await mutate('session',{purpose:'LEARNING'},true);return;
+  }
   if(b.id==='dismiss-simulation'){dismissedSimulationEventId=b.dataset.event;render();return}
   if(b.id==='save-simulation-attempt'){
     const card=b.closest('[data-simulation-id]'),simulation=CLASSROOM_SIMULATIONS[b.dataset.simulation];
@@ -619,5 +660,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=activity-20261215-r1');
-await import('./voice-ui.mjs?build=activity-20261215-r1');
+await import('./teacher-stage.mjs?build=learner-20261215-r1');
+await import('./voice-ui.mjs?build=learner-20261215-r1');
