@@ -1,3 +1,4 @@
+import {captureCameraFrame} from './camera-frame.mjs?build=phase2-20261215-r1';
 // The Academy owns identity, provider access and durable receipts. This surface has no key.
 export function mountAITextPanel({host=window.academyVoiceHost,doc=document,win=window,storage}={}){
   const panel=doc.createElement('section');panel.className='card-body';panel.setAttribute('aria-label','Write to Mr. Vox');
@@ -35,17 +36,14 @@ export function mountAITextPanel({host=window.academyVoiceHost,doc=document,win=
     if(!stream||!eligible()||scope(host.snapshot())!==cameraScope||working||pending||!host.visionEnabled?.()||!storageOK)return;
     const w=preview.videoWidth,h=preview.videoHeight;
     if(!w||!h){cameraStatus.textContent='Waiting for a camera frame.';return}
-    const canvas=doc.createElement('canvas'),scale=Math.min(1,320/Math.max(w,h));
-    canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
     const s=host.snapshot();
     try{
-      canvas.getContext('2d').drawImage(preview,0,0,canvas.width,canvas.height);
-      const frame=canvas.toDataURL('image/png');
+      const frame=captureCameraFrame(preview,{doc,mime:'image/png'});if(!frame)return;
       keep({action:'vision',body:{learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),message:question.value.trim()||'Describe the visible chemistry setup. State what the image alone can establish.'}});
       if(!storageOK){keep(null);cameraStatus.textContent='Frame discarded. Recovery storage unavailable.';return}
       cameraStatus.textContent='One frame submitted. Waiting for the original result.';
       submit(frame);
-    }finally{canvas.width=canvas.height=0}
+    }catch{cameraStatus.textContent='Camera frame unavailable. Nothing was sent.'}
   };
   win.addEventListener('academy-class-stopped',()=>stopCamera());
   win.addEventListener('academy-provider-capture-start',()=>stopCamera('Camera preview stopped for the live conversation.'));

@@ -1,6 +1,7 @@
 import {mountAITextPanel} from './ai-text-ui.mjs';
 import {mountAvatarRenderer} from './vox-avatar.mjs';
 import {assertAvatarRenderer} from './avatar-renderer.mjs?build=vox-v1-20261211-r6';
+import {mountLessonCamera} from './lesson-camera.mjs?build=phase2-20261215-r1';
 
 // Academy owns teacher identity and lesson placement. The replaceable renderer owns
 // only the browser face; a decoded live teacher video always takes precedence.
@@ -55,6 +56,7 @@ export function mountTeacherStage({host=window.academyVoiceHost,doc=document,win
   win.addEventListener('academy-state',sync);
   win.addEventListener('academy-teacher-state',sync);
   sync();
+  if(typeof doc.createElement==='function')mountLessonCamera({stage,host,win,doc});
   return{contractVersion:1,park,sync,videoElement:video,avatarRenderer,setVideoStream,
     setVoiceState(state){avatarRenderer?.setVoiceState(state)},
     setAudioStream(stream){avatarRenderer?.setAudioStream(stream)},

@@ -1,8 +1,8 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=vox-v1-20261214-drain-r1';
-import {assertConversationAdapter} from './conversation-adapter.mjs?build=vox-v1-20261211-r7';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=phase2-20261215-r1';
+import {assertConversationAdapter} from './conversation-adapter.mjs?build=phase2-20261215-r1';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
-import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=vox-v1-20261211-r7';
-import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=vox-v1-20261211-r7';
+import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=phase2-20261215-r1';
+import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=phase2-20261215-r1';
 import {OWNER_MEMORY_TOOL_DEFINITIONS} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
 import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=vox-v1-20261211-r8';
 
@@ -61,10 +61,10 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
         const key=`${binding.run_id}:${call.call_id}`;
         if(!toolOperations.has(key))toolOperations.set(key,crypto.randomUUID());
         while(toolOperations.size>100)toolOperations.delete(toolOperations.keys().next().value);
-        if(isOwnerConversation(binding))return typeof host.ownerMemoryTool==='function'?host.ownerMemoryTool({...call,operation_id:toolOperations.get(key),conversation_id:binding.session_id}):{ok:false,error:'Owner memory is unavailable.'};
+        if(isOwnerConversation(binding))return typeof host.ownerMemoryTool==='function'?host.ownerMemoryTool({...call,operation_id:toolOperations.get(key),conversation_id:binding.session_id,run_id:binding.run_id}):{ok:false,error:'Owner memory is unavailable.'};
         return typeof host.classroomTool==='function'?host.classroomTool({...call,operation_id:toolOperations.get(key),learner:binding.learner,session_id:binding.session_id,run_id:binding.run_id}):{ok:false,error:'The classroom action could not be confirmed.'};
       },
-      onEvent:e=>{if(generation===adapterEpoch&&binding?.reserved){
+      onEvent:e=>{if(generation===adapterEpoch&&e.phase==='visual_frame_status'){try{win.dispatchEvent(new CustomEvent('academy-visual-frame-status',{detail:JSON.parse(e.text)}))}catch{};return}if(generation===adapterEpoch&&binding?.reserved){
         benchmark.observeEvent(e);
         if(isOwnerConversation(binding)){
           if(['assistant_transcript','question_transcript'].includes(e.phase))host.onConversationTranscript?.({...e,conversation_id:binding.session_id});
@@ -290,7 +290,14 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   win.addEventListener('academy-owner-connected',refreshProviderCatalog);
   sync();
   refreshProviderCatalog();
-  return{sync,start,selectProvider,refreshProviderCatalog,runId:()=>active()&&binding?.reserved?binding.run_id:null,stop:(reason='owner_stop')=>voice?.stop(reason),stopAndDrain:(reason='owner_stop')=>voice?.stopAndDrain?.(reason)||Promise.resolve(voice?.stop(reason)),whenIdle:()=>flushing||Promise.resolve(),retireOwnerConversation};
+  return{sync,start,selectProvider,refreshProviderCatalog,
+    canShareVisualFrames:()=>!!(active()&&binding?.reserved&&!isOwnerConversation(binding)&&scope(host.snapshot())===scope(binding)&&voice?.capabilities?.features?.imageInput&&typeof voice.shareObservation==='function'),
+    shareVisualFrame:dataUrl=>{if(!active()||!binding?.reserved||isOwnerConversation(binding)||scope(host.snapshot())!==scope(binding)||!voice?.capabilities?.features?.imageInput)return false;return voice.shareObservation({type:'image',dataUrl})},
+    clearVisualFrames:()=>voice?.clearVisualQueue?.(),
+    endVisualSharing:()=>!!(active()&&binding?.reserved&&!isOwnerConversation(binding)&&scope(host.snapshot())===scope(binding)&&voice?.endVisualSharing?.()),
+    requestVisualReply:()=>!!(active()&&binding?.reserved&&!isOwnerConversation(binding)&&scope(host.snapshot())===scope(binding)&&voice?.requestVisualReply?.()),
+    classroomAction:async(name,args)=>{if(!active()||!binding?.reserved||isOwnerConversation(binding)||scope(host.snapshot())!==scope(binding)||typeof host.classroomTool!=='function')throw Error('Start the lesson voice session first.');return await host.classroomTool({name,arguments:args,call_id:crypto.randomUUID(),operation_id:crypto.randomUUID(),learner:binding.learner,session_id:binding.session_id,run_id:binding.run_id})},
+    runId:()=>active()&&binding?.reserved?binding.run_id:null,stop:(reason='owner_stop')=>voice?.stop(reason),stopAndDrain:(reason='owner_stop')=>voice?.stopAndDrain?.(reason)||Promise.resolve(voice?.stop(reason)),whenIdle:()=>flushing||Promise.resolve(),retireOwnerConversation};
 }
 if(typeof window!=='undefined'&&window.academyVoiceHost){
   window.academyLiveVoice=mountVoicePanel();

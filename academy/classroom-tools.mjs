@@ -3,10 +3,73 @@ export const CLASSROOM_TOOL_DEFINITIONS=Object.freeze([
   Object.freeze({type:'function',name:'get_student_context',description:'Read bounded, identity-scoped notes and prior learning evidence when the learner asks about earlier work or it is needed to answer.',parameters:Object.freeze({type:'object',properties:Object.freeze({}),required:Object.freeze([]),additionalProperties:false})}),
   Object.freeze({type:'function',name:'advance_lesson',description:'Move to the next or previous lesson cue only when the learner explicitly asks to navigate.',parameters:Object.freeze({type:'object',properties:Object.freeze({direction:Object.freeze({type:'string',enum:Object.freeze(['next','previous'])})}),required:Object.freeze(['direction']),additionalProperties:false})}),
   Object.freeze({type:'function',name:'show_diagram',description:'Show one reviewed fixed diagram in the Academy lesson when the learner asks for a visual or it clearly helps explain the current chemistry question.',parameters:Object.freeze({type:'object',properties:Object.freeze({diagram_id:Object.freeze({type:'string',enum:Object.freeze(['atom_conservation','coefficient_subscript'])})}),required:Object.freeze(['diagram_id']),additionalProperties:false})}),
+  Object.freeze({type:'function',name:'open_simulation',description:'Open the fixed ungraded coefficient sandbox only when the learner asks to practice balancing the hydrogen-oxygen equation.',parameters:Object.freeze({type:'object',properties:Object.freeze({simulation_id:Object.freeze({type:'string',enum:Object.freeze(['balance_hydrogen_oxygen'])})}),required:Object.freeze(['simulation_id']),additionalProperties:false})}),
   Object.freeze({type:'function',name:'remember_learning_event',description:'Save a concise AI-drafted personal note only after the learner explicitly asks Mr. Vox to remember or save that point. It remains unverified and is not a grade or Medulla memory.',parameters:Object.freeze({type:'object',properties:Object.freeze({summary:Object.freeze({type:'string',minLength:1,maxLength:300})}),required:Object.freeze(['summary']),additionalProperties:false})})
 ]);
 
-export const CLASSROOM_TOOL_NAMES=Object.freeze(CLASSROOM_TOOL_DEFINITIONS.map(tool=>tool.name));
+export const CLASSROOM_UI_ACTION_NAMES=Object.freeze(['save_simulation_attempt']);
+export const CLASSROOM_TOOL_NAMES=Object.freeze([...CLASSROOM_TOOL_DEFINITIONS.map(tool=>tool.name),...CLASSROOM_UI_ACTION_NAMES]);
+
+export const CLASSROOM_SIMULATIONS=Object.freeze({
+  balance_hydrogen_oxygen:Object.freeze({
+    id:'balance_hydrogen_oxygen',title:'Coefficient sandbox',equation:'H₂ + O₂ → H₂O',
+    description:'Adjust whole-number coefficients to make each atom count equal on both sides. Subscripts stay fixed. This DRAFT lesson sandbox is ungraded.',
+    elements:Object.freeze(['H','O']),initialCoefficients:Object.freeze([1,1,1]),
+    terms:Object.freeze([
+      Object.freeze({side:'reactants',formula:'H₂',atoms:Object.freeze({H:2})}),
+      Object.freeze({side:'reactants',formula:'O₂',atoms:Object.freeze({O:2})}),
+      Object.freeze({side:'products',formula:'H₂O',atoms:Object.freeze({H:2,O:1})})
+    ])
+  })
+});
+
+export function calculateSimulationCounts(simulation,coefficients){
+  if(!simulation||!Array.isArray(coefficients)||coefficients.length!==simulation.terms.length||
+    coefficients.some(value=>!Number.isInteger(value)||value<1||value>6))throw new TypeError('Simulation coefficients must be whole numbers from 1 to 6.');
+  const counts={reactants:Object.fromEntries(simulation.elements.map(element=>[element,0])),products:Object.fromEntries(simulation.elements.map(element=>[element,0]))};
+  simulation.terms.forEach((term,index)=>{for(const[element,count]of Object.entries(term.atoms))counts[term.side][element]+=count*coefficients[index]});
+  return{counts,balanced:simulation.elements.every(element=>counts.reactants[element]===counts.products[element])};
+}
+
+export function simulationDraftKey(learner,sessionId,simulationId){
+  if([learner,sessionId,simulationId].some(value=>typeof value!=='string'||!value.trim()))return null;
+  return JSON.stringify([learner,sessionId,simulationId]);
+}
+
+export function simulationAttemptFromValues(simulation,values){
+  if(!simulation||!Array.isArray(values)||values.length!==simulation.terms.length)return null;
+  const coefficients=values.map(value=>{
+    const raw=String(value??'').trim();
+    return /^[1-6]$/.test(raw)?Number(raw):null;
+  });
+  if(coefficients.some(value=>value===null))return null;
+  return{coefficients,...calculateSimulationCounts(simulation,coefficients)};
+}
+
+export function updateSimulationCard(card,{values,canSave=false}={}){
+  const simulation=CLASSROOM_SIMULATIONS[card?.dataset?.simulationId];
+  if(!simulation)return null;
+  const inputs=[...card.querySelectorAll('[data-simulation-coefficient]')];
+  if(Array.isArray(values))inputs.forEach((input,index)=>{input.value=String(values[index]??'')});
+  const attempt=simulationAttemptFromValues(simulation,inputs.map(input=>input.value));
+  const reactants=card.querySelector('[data-simulation-reactants]');
+  const products=card.querySelector('[data-simulation-products]');
+  const status=card.querySelector('[data-simulation-status]');
+  const save=card.querySelector('[data-simulation-save]');
+  if(!attempt){
+    if(reactants)reactants.textContent='—';
+    if(products)products.textContent='—';
+    if(status){status.dataset.balanced='false';status.textContent='Enter whole-number coefficients from 1 through 6.'}
+    if(save)save.disabled=true;
+    return null;
+  }
+  const format=side=>simulation.elements.map(element=>`${element}: ${attempt.counts[side][element]}`).join(' · ');
+  if(reactants)reactants.textContent=format('reactants');
+  if(products)products.textContent=format('products');
+  if(status){status.dataset.balanced=String(attempt.balanced);status.textContent=attempt.balanced?'Atom counts match.':'Atom counts do not match yet.'}
+  if(save)save.disabled=!canSave;
+  return attempt;
+}
 
 export const CLASSROOM_DIAGRAMS=Object.freeze({
   atom_conservation:Object.freeze({
