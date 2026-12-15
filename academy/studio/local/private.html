@@ -1,0 +1,212 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teacher Studio · Private</title>
+<style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
+
+.storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
+
+body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;font-size:25px}main{max-width:1180px}section{padding:16px}h2{margin:0 0 10px;font-size:20px}select,input,textarea,button,a{border:1px solid #c1ceca;border-radius:6px;color:inherit;background:white}button,a{padding:9px 14px;font-weight:600}button:disabled{opacity:.5}button:enabled:hover{outline:2px solid #729a90}#record{background:#b73427;color:white}#start{background:#185651;color:white}video{width:100%;aspect-ratio:16/9;max-height:50vh;border-radius:8px;margin:0}label{font-size:14px}#level{width:65%}#actual,#location,#details{font-size:13px;overflow-wrap:anywhere}#status{font-weight:600;margin:.6rem 0}#clock{font:16px monospace}#notes{font:22px/1.5 Georgia;height:270px;padding:12px;background:#fffcf4}#plan, #takes{width:100%}#fields{display:grid;grid-template-columns:1fr 1fr}#fields input{width:100%}#deck{display:grid;grid-template-columns:1.85fr 1fr;gap:14px}#location{margin:0 0 12px}#takes{margin-bottom:10px}#details{white-space:pre-wrap}a{display:inline-block} [hidden]{display:none!important}@media(max-width:840px){#deck{display:block}}
+</style>
+<header><h1>Teacher Studio</h1><span>Private · Local recording</span></header>
+<main><div id="location">Checking destination…</div><div id="deck"><section>
+
+<label>Camera <select id="camera"><option value="">Default camera</option></select></label>
+<label>Microphone <select id="mic"><option value="">Default microphone</option></select></label>
+
+<select id="res" aria-label="Resolution"><option value="1080">1080p</option><option value="720">720p</option><option value="360">360p</option></select> <select id="fps" aria-label="Frame rate"><option value="30">30 fps</option><option value="24">24 fps</option><option value="15">15 fps</option></select>
+<video id="preview" muted autoplay playsinline></video><video id="replay" controls hidden playsinline></video>
+<label>Mic level</label> <meter id="level" min="0" max="1"></meter>
+<div id="actual">Aim for eye level, even light and a clear background.</div>
+<p><button id="start">Preview</button> <button id="record" disabled>Record</button> <button id="stop" disabled>Stop</button> <span id="clock">00:00</span></p>
+<div id="status" role="status">Select Preview to check framing and sound.</div>
+</section><section><h2>Recording plan</h2>
+<select id="plan" aria-label="Purpose"><option>DD-001 · Listening & natural blinks · 30 s</option><option>DD-002 · Conversation · 60 s</option><option>DD-003 · Expressions · 60 s</option><option>DD-004 · Head turns & gaze · 60 s</option><option>DD-005 · Teaching gestures · 2 min</option><option>DD-006 · Lecture · 5–10 min</option><option>DD-007 · Validation only · 60 s</option><option>Lecture · Custom</option></select>
+<div id="fields"><label>Course<input id="course" value=""></label><label>Topic<input id="topic" value=""></label><label>Lesson<input id="lesson" value=""></label><label>Section<input id="section" value=""></label><label>Revision<input id="revision" value="1"></label><label>Take<input id="take" value="1"></label></div>
+<textarea id="notes" aria-label="Outline" placeholder="Paste notes or outline cues here. Only camera and microphone are recorded."></textarea>
+<button id="scroll">Scroll</button> <input type="range" id="speed" aria-label="Scroll speed" min="5" max="70" value="20"> <button id="top">Top</button>
+</section></div><section><h2>Local takes</h2><select id="takes" aria-label="Saved takes"></select>
+<button id="open">Replay</button> <a id="export" hidden download>Export copy</a> <select id="review" aria-label="Review"><option>Unreviewed</option><option>Keep</option><option>Retake</option></select> <button id="mark">Save review</button> <button id="restore">Load notes</button>
+<div id="details"></div><label>Import to current plan <input type="file" id="import" accept="video/mp4,video/webm"></label>
+<details><summary>Equipment-free test</summary><label><input type="checkbox" id="test"> Use a generated clock and tone instead of my camera and microphone</label></details></section></main>
+<script type="module">
+const el = id => document.getElementById(id);
+const status = message => { el('status').textContent = message; };
+let stream, recorder, context, frame, generation=0, drawTimer, tone;
+function synthetic(){
+  const c=document.createElement('canvas'),g=c.getContext('2d');
+  c.height=+el('res').value;c.width=Math.round(c.height*16/9);
+  const t=performance.now();
+  drawTimer=setInterval(()=>{
+    const s=(performance.now()-t)/1000;
+    g.fillStyle='#153b3c';g.fillRect(0,0,c.width,c.height);
+    g.fillStyle='#e9f5f1';g.font=c.height/10+'px sans-serif';
+    g.fillText('Studio test   '+s.toFixed(2)+' s',c.width/6,c.height/2);
+    g.fillRect(0,c.height*.75,c.width*(s%1),20);
+  },1000/el('fps').value);
+  const v=c.captureStream(+el('fps').value);
+  tone=new AudioContext();
+  const osc=tone.createOscillator(),gain=tone.createGain(),dst=tone.createMediaStreamDestination();
+  gain.gain.value=.12;osc.connect(gain).connect(dst);osc.start();
+  v.addTrack(dst.stream.getAudioTracks()[0]);return v
+}
+function release() {
+  generation++;clearInterval(drawTimer);tone?.close();tone=null;
+  stream?.getTracks().forEach(track => track.stop());
+  stream = null;
+  el('preview').srcObject = null;
+  cancelAnimationFrame(frame);
+  context?.close().catch(()=>{}); context = null;
+  el('level').value = 0;
+  el('start').disabled = false; el('record').disabled = el('stop').disabled = true;
+  el('camera').disabled = el('mic').disabled = false;
+}
+async function devices() {
+  const all = await navigator.mediaDevices.enumerateDevices();
+  for (const [id,kind] of [['camera','videoinput'],['mic','audioinput']]) {
+    const select = el(id), previous = select.value;
+    select.length = 1;
+    for (const d of all.filter(d=>d.kind===kind)) select.add(new Option(d.label || kind+' '+select.length,d.deviceId));
+    select.value = previous;
+  }
+}
+async function preview() {
+  release(); el("replay").pause(); el("preview").hidden=false; el("replay").hidden=true;
+  const attempt = generation;
+  el('start').disabled = true;
+  try {
+    const source = id => el(id).value ? {deviceId:{exact:el(id).value}} : true;
+    const media = el("test").checked ? synthetic() : await navigator.mediaDevices.getUserMedia({video:{...source('camera'),height:{ideal:+el('res').value},width:{ideal:Math.round(el('res').value*16/9)},frameRate:{ideal:+el('fps').value}},audio:{...source('mic'),sampleRate:{ideal:48000},echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    if (attempt !== generation) { media.getTracks().forEach(t=>t.stop()); return; }
+    stream = media; el('preview').srcObject = media;
+    context = new AudioContext(); const analyser = context.createAnalyser();
+    context.createMediaStreamSource(media).connect(analyser);
+    const samples = new Uint8Array(analyser.fftSize);
+    function meter() { analyser.getByteTimeDomainData(samples); let peak=0; for(const n of samples) peak=Math.max(peak,Math.abs(n-128)/128); el('level').value=peak; frame=requestAnimationFrame(meter); }
+    meter(); await devices(); if (attempt !== generation) return;
+    const v=media.getVideoTracks()[0].getSettings(), a=media.getAudioTracks()[0].getSettings();
+    el('actual').textContent=media.getVideoTracks()[0].label+' · '+v.width+' × '+v.height+' · '+v.frameRate+' fps · '+media.getAudioTracks()[0].label+' · '+(a.sampleRate||'unknown')+' Hz';
+    for(const t of media.getTracks()) t.onended=()=>{if(recorder) fail('Device disconnected');else{release();status('Device disconnected. Preview again.')}};
+    el('record').disabled = !ready; el('stop').disabled = false;
+    status(el('test').checked?'TEST mode. Generated clock and tone only.':'Preview ready. Check framing and microphone level.');
+  } catch(e) { if(attempt===generation){ release(); status('Could not start preview ('+e.name+'). Check browser permissions or select another device.'); } }
+}
+el('start').onclick = preview;
+
+let ready=false,busy=false,rows=[],key,bytes,queue,queued,error,startTime,timer,scrollTimer;
+const fields=['course','topic','lesson','section','revision','take','notes'];
+const current=()=>rows.find(m=>m.id===el('takes').value);
+const size=n=>(n/1048576).toFixed(1)+' MiB';
+async function api(route,data=''){
+  const r=await fetch(route,{method:'POST',body:data});
+  if(!r.ok)throw Error(await r.text());
+  return r.json()
+}
+function show(){
+  const m=current();
+  el('export').hidden=!m;
+  if(!m)return;
+  el('review').value=m.review;
+  el('export').href=m.id;
+  el('export').download=m.id+'-'+m.file;
+  el('details').textContent=m.id+'/'+m.file+' · '+size(m.bytes)+' · '+m.capture.scope+' · '+m.review;
+}
+async function list(id){
+  const d=await api('list');
+  rows=d.rows;
+  el('location').textContent=d.path+'  ·  '+(d.free/1073741824).toFixed(1)+' GiB free';
+  el('takes').replaceChildren(...rows.map(m=>new Option([new Date(m.timestamp).toLocaleString(),(m.capture.synthetic?'TEST · ':'')+m.capture.purpose,m.capture.topic,'Take '+m.capture.take,m.state,m.review].join(' — '),m.id)));
+  if(id)el('takes').value=id;
+  show();ready=true;if(stream&&!busy)el('record').disabled=false;
+}
+function play(){
+  const m=current();if(!m)return;
+  release();el('preview').hidden=true;el('replay').hidden=false;el('replay').src=m.id;
+  el('replay').play().catch(()=>status('Press Play or check this file in a local player.'));
+}
+el('takes').onchange=()=>{el('replay').pause();show()};
+el('open').onclick=play;
+el('mark').onclick=async()=>{if(current())try{const id=current().id;await api('review/'+id+'/'+el('review').value);await list(id);status('Review saved.')}catch(e){status(e.message)}};
+el('restore').onclick=()=>{const m=current()?.capture;if(!m)return;for(const f of fields)el(f).value=m[f]??'';if([...el('plan').options].some(o=>o.value===m.purpose))el('plan').value=m.purpose;el('take').value=(parseInt(m.take)||0)+1};
+function pause(){clearInterval(scrollTimer);scrollTimer=null;el('scroll').textContent='Scroll'}
+el('scroll').onclick=()=>{
+  if(scrollTimer)return pause();
+  const n=el('notes'),t=performance.now(),y=n.scrollTop;
+  el('scroll').textContent='Pause';
+  scrollTimer=setInterval(()=>{n.scrollTop=y+(performance.now()-t)*el('speed').value/1000;if(n.scrollTop+n.clientHeight>=n.scrollHeight-1)pause()},35)
+};
+el('top').onclick=()=>{pause();el('notes').scrollTop=0};
+for(const id of ['camera','mic','res','fps','test'])el(id).onchange=()=>{if(stream)preview()};
+function lock(on){
+  busy=on;el('notes').readOnly=on;
+  for(const id of ['camera','mic','res','fps','start','import','plan','open','mark','takes','restore','test',...fields.slice(0,-1)])el(id).disabled=on;
+  el('record').disabled=true;el('stop').disabled=true;
+}
+function tick(){
+  const s=Math.floor((performance.now()-startTime)/1000);
+  el('clock').textContent=[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')+' · '+size(bytes)
+}
+function fail(msg){
+  error ||= msg;
+  if(recorder?.state==='recording')recorder.stop();
+}
+async function write(blob){
+  for(let i=0;i<blob.size;i+=2097152)bytes=await api('chunk/'+key+'/'+bytes,blob.slice(i,i+2097152))
+}
+async function finish(imported=false){
+  clearInterval(timer);pause();el('stop').disabled=true;
+  const elapsed=imported?null:(performance.now()-startTime)/1000;
+  recorder=null;release();lock(true);status('Finishing disk writes…');
+  await queue;tick();
+  try{
+    if(!bytes)error ||= 'No media received';
+    await api((error?'interrupt':'finish')+'/'+key+'/'+bytes,JSON.stringify(elapsed));
+    await list(key);
+    if(error)status('Interrupted. Check the partial file. '+error);
+    else{
+      el('take').value=(parseInt(el('take').value)||0)+1;
+      status('Saved. Press Play to review or Preview for another take.');
+      el('preview').hidden=true;el('replay').hidden=false;el('replay').src=key;
+    }
+  }catch(e){status('Could not finalize. Check drive and partial file '+key+'. '+e.message)}
+  finally{lock(false)}
+}
+async function begin(file){
+  if(busy||!ready)return;
+  if(file&&!['video/webm','video/mp4'].includes(file.type))return status('Choose WebM or MP4.');
+  if(file)release();
+  lock(true);el('replay').pause();status('Opening new take…');
+  key=null;bytes=queued=0;queue=Promise.resolve();error='';
+  try{
+    const purpose=el('plan').value,lecture=purpose.includes('Lecture');
+    const meta={synthetic:!file&&el('test').checked,purpose,mode:lecture?'Lecture':'Likeness',scope:purpose.startsWith('DD-007')?'Validation only — exclude from training':lecture?'Private lecture':'Private likeness review',...Object.fromEntries(fields.map(f=>[f,el(f).value]))};
+    if(file)Object.assign(meta,{mime:file.type,imported:file.name});
+    else{
+      const mimeType=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+      if(!mimeType)throw Error('Try current Chrome or Edge.');
+      recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:el('res').value>=1080?8000000:4000000,audioBitsPerSecond:192000});
+      Object.assign(meta,{mime:recorder.mimeType,videoBps:recorder.videoBitsPerSecond,audioBps:recorder.audioBitsPerSecond,devices:stream.getTracks().map(t=>{const {deviceId,groupId,...settings}=t.getSettings();return {name:t.label,settings}})});
+    }
+    key=(await api('begin',JSON.stringify(meta))).id;
+    startTime=performance.now();timer=setInterval(tick,500);
+    if(file){status('Copying to disk…');await write(file);return finish(true)}
+    recorder.ondataavailable=({data})=>{
+      if(!data.size||error)return;
+      queued+=data.size;
+      if(queued>24*1048576)return fail('Disk cannot keep up. Try 720p.');
+      queue=queue.then(()=>write(data)).catch(e=>fail(e.message)).finally(()=>queued-=data.size)
+    };
+    recorder.onerror=e=>fail(e.error.message);
+    recorder.onstop=()=>finish();
+    recorder.start(1000);
+    el('stop').disabled=false;status('● Recording locally. Keep this tab and launcher open.');
+  }catch(e){
+    if(key){error=e.message;return finish(!!file)}
+    recorder=null;release();lock(false);status('Could not start. '+e.message)
+  }
+}
+el('record').onclick=()=>begin();
+el('stop').onclick=()=>{if(recorder?.state==='recording'){el('stop').disabled=true;recorder.stop()}else if(!busy){release();status('Preview stopped.')}};
+el('import').onchange=e=>{const file=e.target.files[0];if(file)begin(file);e.target.value=''};
+window.onbeforeunload=e=>{if(busy){e.preventDefault();e.returnValue=''}};
+window.onpagehide=()=>release();
+devices().catch(()=>{});
+list().catch(e=>status('Open through Studio.py and check your drive. '+e.message));
+</script></html>
