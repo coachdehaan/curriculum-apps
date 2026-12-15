@@ -1,4 +1,4 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=stabilize-20261215-r1';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=stabilize-20261215-r2';
 import {assertConversationAdapter} from './conversation-adapter.mjs?build=diagnostics-20261215-r1';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=diagnostics-20261215-r1';
@@ -14,7 +14,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   const providerSelect=$('[data-voice-provider]'),providerStatus=$('[data-provider-status]'),providerEligibility=$('[data-provider-eligibility]'),providerChoices=$('[data-provider-choices]');
   const supported=!!media?.getUserMedia&&typeof Peer==='function'&&win.isSecureContext;
   let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false,providerReadiness=null,providerReadinessState='not_checked',providerCatalogState='not_checked',providerRefreshEpoch=0;
-  let queueFailure='',retryTimer=null,retryCount=0;
+  let queueFailure='',retryTimer=null,retryCount=0,rejectedDiagnostics=0;
   let medullaPrefetchScope='',medullaPrefetchId=null,medullaPrefetchPromise=null;
   let floorMode='tutor',floorState=null,floorScope='';
   const toolOperations=new Map();
@@ -147,6 +147,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     else label.textContent=conversation?'Ready for a private conversation. The microphone starts only when you choose Start.':'Ready to connect. The microphone starts only when you choose Start.';
     const key=scope(s),confirmed=confirmedTranscripts.get(key)?.size||0,observed=observedTranscripts.get(key)?.size||0;
     saved.textContent=conversation?'Conversation transcripts stay in this page only; no learner record is created.':saveFailed?'Timeline save unconfirmed ('+queueFailure+'). Retry the original save before leaving this page.':queue.length?'Saving voice timeline…':confirmed?`${confirmed} transcript${confirmed===1?'':'s'} confirmed saved; AI text remains unverified.`:observed?'Transcript observed; save not yet confirmed.':host.voiceEvents().some(e=>e.learner_id===s?.learner&&e.session_id===s?.session_id)?'Saved transcript history retrieved for this session.':binding?.reserved&&scope(binding)===key?'Voice session reserved. No transcript received or confirmed saved.':'No voice transcript received for this session.';
+    if(rejectedDiagnostics&&!conversation)saved.textContent+=' '+rejectedDiagnostics+' optional diagnostic receipt(s) were rejected.';
     renderProviderSettings();benchmark.refresh();renderFloor();
   }
   function ensureMedullaPrefetch(s=host.snapshot()){
@@ -177,7 +178,17 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     flushing=(async()=>{
       try{
         while(queue.length){
-          const item=queue[0],receipt=await host.post(item.action,item.body);
+          const item=queue[0];let receipt;
+          try{receipt=await host.post(item.action,item.body)}
+          catch(error){
+            // A permanently rejected optional diagnostic cannot be repaired by
+            // retrying it. Keep the rejection visible and continue saving
+            // transcripts and session events with their original IDs.
+            if(item.body.phase==='diagnostic_receipt'&&[400,409,422].includes(error?.status)){
+              rejectedDiagnostics++;queue.shift();continue;
+            }
+            throw error;
+          }
           if(isTranscript(item)){
             const id=receipt?.result?.event_id;
             if(typeof id!=='string'||!id)throw Error('Transcript save receipt missing');
@@ -235,7 +246,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   }
   async function start(){
     status();if($('[data-voice-start]').disabled)return;
-    lastDiagnostic='No diagnostic events in this session.';const diagnosticStatus=$('[data-voice-diagnostic]');if(diagnosticStatus)diagnosticStatus.textContent=lastDiagnostic;
+    rejectedDiagnostics=0;lastDiagnostic='No diagnostic events in this session.';const diagnosticStatus=$('[data-voice-diagnostic]');if(diagnosticStatus)diagnosticStatus.textContent=lastDiagnostic;
     benchmark.start();
     const snapshot=host.snapshot();if(isOwnerConversation(snapshot)){medullaPrefetchScope='';medullaPrefetchId=null;medullaPrefetchPromise=null}else void ensureMedullaPrefetch(snapshot);
     const run=binding={...snapshot,run_id:crypto.randomUUID(),reserved:false};

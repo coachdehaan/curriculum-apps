@@ -57,11 +57,12 @@ export function createPhase3UI({request,getScope,escape:esc}){
   }
   async function walkRequest(action,extra={}){
     sync();const current=walk,s=getScope();if(!current.scope||current.working)return;
-    current.working=true;if(action==='resume')current.opening=true;
+    current.working=true;let confirmed=false;if(action==='resume')current.opening=true;
     current.status=action==='check_step'?'Saving answer…':'Loading lesson…';redrawWalk();
     try{
       const r=await request('/api/phase3/walkthrough',{method:'POST',body:{action,learner:s.learner,session_id:s.session_id,...extra},timeoutMs:18000});
       if(walk!==current)return;
+      confirmed=true;
       if(action==='close'){current.data=null;current.review=null;current.status='Walkthrough closed.'}
       else if(action==='review'){current.review=r.manifest;current.status='Metadata candidates only. Source content still requires review.'}
       else{current.data=r;current.status=action==='check_step'?'Answer saved.':'Lesson ready.';
@@ -72,6 +73,7 @@ export function createPhase3UI({request,getScope,escape:esc}){
     finally{current.working=false;current.opening=false}
     redrawWalk();
     const admin=document.getElementById('phase3-admin-review');if(admin)admin.innerHTML=reviewMarkup(current.review);
+    return confirmed&&walk===current?current.data?.context||null:null;
   }
   function ensureOpen(){sync();if(walk.scope&&!walk.data&&!walk.opened){walk.opened=true;void walkRequest('resume')}}
   document.addEventListener('input',e=>{const f=e.target.closest?.('form');if(!f)return;sync();if(f.id==='phase3-step'){walk.draft=e.target.value;return}if(f.id==='phase3-teaching-search')teaching.query=e.target.value;else if(f.id==='phase3-approve'){if(e.target.name==='text')teaching.draftText=e.target.value;if(e.target.name==='approved')teaching.approved=e.target.checked}});
@@ -115,6 +117,14 @@ export function createPhase3UI({request,getScope,escape:esc}){
     }catch(error){t.status=error.message+' · Refresh approvals before retrying.'}
     redrawOwner();
   });
-  return {walkthroughPanel:()=>'<div id="phase3-walk">'+walkthroughPanel()+'</div>',ensureOpen,context:()=>{sync();return walk.data?.context||null},ownerPanel,ownerExpanded:()=>{sync();return teaching.expanded},setOwnerExpanded:value=>{sync();teaching.expanded=!!value}};
+  async function navigateRelative(direction){
+    sync();const c=walk.data?.context;
+    if(!c||!['next','previous'].includes(direction))return null;
+    const i=c.segment_index,target=i+(direction==='next'?1:-1);
+    if(target<0||target>3)return null;
+    if(direction==='next'&&((i===1&&!walk.data.last_steps?.ratio?.result?.correct)||(i===2&&!walk.data.last_steps?.mass?.result?.correct)))return null;
+    return await walkRequest('navigate',{segment_index:target});
+  }
+  return {walkthroughPanel:()=>'<div id="phase3-walk">'+walkthroughPanel()+'</div>',ensureOpen,navigateRelative,context:()=>{sync();return walk.data?.context||null},ownerPanel,ownerExpanded:()=>{sync();return teaching.expanded},setOwnerExpanded:value=>{sync();teaching.expanded=!!value}};
 }
 
