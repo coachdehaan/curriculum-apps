@@ -1,7 +1,8 @@
 import {ownerSession} from './owner-session.mjs';
-import {readLearnerRecall} from './learner-recall.mjs?build=catalog-20261215-r1';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=catalog-20261215-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=catalog-20261215-r1';
+import {createPhase3UI} from './phase3-ui.mjs?build=phase3-20261215-r1';
+import {readLearnerRecall} from './learner-recall.mjs?build=phase3-20261215-r1';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=phase3-20261215-r1';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=phase3-20261215-r1';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -10,6 +11,7 @@ const uid=()=>crypto.randomUUID();
 let bootstrap=null,state=null,ownerConversation=null,learner='student_alpha',sid='',tab=location.hash.slice(1)||'lesson',busy=false,connected=false,lastResult=null,lastAction='',drafts={},follow=true,notesScroll=0,lastNotesCueKey=null,pending=null,generation=0,dismissedDiagramEventId=null,dismissedSimulationEventId=null,simulationSaving=false;const simulationDrafts=new Map();
 const boundNotesBoxes=new WeakSet();
 let learnerRecall={scope:'',status:'idle',evidence:[]};const confirmedLearnerSaves=new Set();
+const phase3UI=createPhase3UI({request:api,escape:esc,getScope:()=>({active:!!state&&state.session.purpose==='LEARNING',learner,session_id:sid,ownerSession:ownerConversation?.session_id||''})});
 let catalogBrowser={scope:'',status:'Not connected yet.',items:[],selected:null,busy:false};
 function catalogPanel(){
   const c=catalogBrowser;
@@ -160,7 +162,7 @@ function checkedWaterPractice(){
   return `<section class="card"><div class="card-body"><details ${lastAction==='practice'?'open':''}><summary>Checked water-balancing practice</summary><p class="subtle">Enter coefficients for the fixed water equation. The Academy checks the result and adds a fictional learning record.</p>
     ${vector(q,'practice')}<button class="secondary" id="submit-practice" data-question="${esc(q.id)}" data-mutate>Check practice</button>${lastAction==='practice'?resultPanel():''}</details></div></section>`;
 }
-function studio(){return '<div class="classroom-entry"><button type="button" class="secondary" id="return-owner-conversation">Return to private conversation</button><button type="button" class="secondary" id="open-simulation">Open coefficient sandbox</button><p class="subtle">Classroom uses the selected fictional learner. Start lesson voice to open or save the sandbox.</p></div><div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+simulationCard()+diagramCard()+courseNotes()+checkedWaterPractice()+'<section class="card" id="learner-recall-panel">'+learnerRecallContents()+'</section></aside></div>'}
+function studio(){return '<div class="classroom-entry"><button type="button" class="secondary" id="return-owner-conversation">Return to private conversation</button><button type="button" class="secondary" id="open-simulation">Open coefficient sandbox</button><p class="subtle">Classroom uses the selected fictional learner. Start lesson voice to open or save the sandbox.</p></div>'+phase3UI.walkthroughPanel()+'<div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+simulationCard()+diagramCard()+courseNotes()+checkedWaterPractice()+'<section class="card" id="learner-recall-panel">'+learnerRecallContents()+'</section></aside></div>'}
 function vector(q,prefix){const formulas=[...q.reactants,...q.products];return`<div class="equation-inputs">${formulas.map((f,i)=>`${i===q.reactants.length?'<span>→</span>':i?'<span>+</span>':''}<label><input id="${prefix}-${i}" data-vector="${prefix}" data-index="${i}" inputmode="numeric" maxlength="5" value="1" aria-label="${esc(prefix)} coefficient before ${esc(f)}"><span>${esc(f)}</span></label>`).join('')}</div>`}
 function coefficients(prefix){const values=[...document.querySelectorAll(`[data-vector="${prefix}"]`)].map(e=>{if(!/^[0-9]{1,5}$/.test(e.value.trim()))throw Error('Use positive whole-number coefficients.');const n=Number(e.value);if(n<1||n>10000)throw Error('Use coefficients from 1 through 10,000.');return n});return{coefficients:values}}
 function resultPanel(){const f=lastResult?.feedback;if(!f)return'';return`<div class="result-box"><span class="source-tag">SAVED BACKEND RESULT • NOT MODEL GRADED</span><h3>${typeof f.score==='number'?`Quiz: ${f.score} / ${f.out_of}`:esc(f.code.replaceAll('_',' '))}</h3>${f.mastery_state?`<p class="subtle">${esc(f.mastery_state.replaceAll('_',' '))}. This is not permanent human mastery.</p>`:''}${f.results?`<ul>${Object.entries(f.results).map(([id,r])=>`<li>${esc(id)} — ${esc(r.code.replaceAll('_',' '))}</li>`).join('')}</ul>`:''}${f.atom_counts?`<table class="counts-table"><thead><tr><th>Element</th><th>Reactants</th><th>Products</th></tr></thead><tbody>${Object.entries(f.atom_counts).map(([e,v])=>`<tr><td>${esc(e)}</td><td>${v.reactants}</td><td>${v.products}</td></tr>`).join('')}</tbody></table>`:''}<p class="record-id">Evidence ${esc(lastResult.event_id)}</p></div>`}
@@ -491,6 +493,7 @@ function render(){
     const catalogDetails=document.createElement('details');catalogDetails.className='owner-memory';
     catalogDetails.innerHTML='<summary>Browse screened chemistry catalog</summary><div id="owner-catalog-content">'+catalogPanel()+'</div>';
     archivePanel.after(catalogDetails);
+    const teachingDetails=document.createElement('details');teachingDetails.className='owner-memory';teachingDetails.innerHTML='<summary>Curate teaching knowledge</summary><div id="phase3-teaching">'+phase3UI.ownerPanel()+'</div>';catalogDetails.after(teachingDetails);
     $('#owner-continuity-check').textContent=ownerConversation.continuity_status||'Medulla memory check will run before Vox speaks.';$('#owner-memory-status').textContent=ownerConversation.memory_status||'Medulla memory check is waiting for the first voice connection.';
     $('#owner-summary-status').textContent=ownerConversation.summary_status||'No automatic summary saved in this conversation.';
     const retry=document.getElementById('retry-owner-memory');retry.hidden=!ownerConversation.memory_save_failed;retry.disabled=!!ownerConversation.finalizing;retry.textContent=ownerConversation.memory_next_action==='close'?'Retry save and end conversation':'Retry save and start a fresh conversation';
@@ -706,5 +709,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=catalog-20261215-r1');
-await import('./voice-ui.mjs?build=catalog-20261215-r1');
+await import('./teacher-stage.mjs?build=phase3-20261215-r1');
+await import('./voice-ui.mjs?build=phase3-20261215-r1');
