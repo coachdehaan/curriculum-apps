@@ -1,8 +1,8 @@
 import {ownerSession} from './owner-session.mjs';
-import {createPhase3UI} from './phase3-ui.mjs?build=phase3-20261215-r2';
-import {readLearnerRecall} from './learner-recall.mjs?build=phase3-20261215-r2';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=phase3-20261215-r2';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=phase3-20261215-r2';
+import {createPhase3UI} from './phase3-ui.mjs?build=stabilize-20261215-r1';
+import {readLearnerRecall} from './learner-recall.mjs?build=stabilize-20261215-r1';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=stabilize-20261215-r1';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=stabilize-20261215-r1';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -79,7 +79,7 @@ async function api(path,{method='GET',body,timeoutMs=12000}={}){
     const response=await ownerSession.request(path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,signal:controller.signal});
     const data=await response.json();
     if(!response.ok){const e=Error(data.error||'The request was not completed');e.status=response.status;e.noCommit=data.no_commit===true;throw e}setConnected(true);return data;
-  }catch(e){if(!e.status){setConnected(false);throw Error(method==='POST'?'No response was confirmed. The action may already be saved. Check it before resubmitting.':'The owner-connected Academy could not be reached. Reconnect and retry.')}throw e}
+  }catch(e){if(e.status===401)setConnected(false);if(!e.status){throw Error(method==='POST'?'No response was confirmed. The action may already be saved. Check it before resubmitting.':'The owner-connected Academy could not be reached. Retry when the connection returns.')}throw e}
   finally{clearTimeout(timer)}
 }
 function captureDrafts(){document.querySelectorAll('#classroom input,#classroom textarea,#classroom select').forEach(e=>{if(e.id&&!['follow-notes'].includes(e.id))drafts[e.id]=e.type==='checkbox'?e.checked:e.value});notesScroll=$('#notes-scroll')?.scrollTop??notesScroll}
@@ -99,7 +99,7 @@ async function reconnect(){if(busy)return;captureDrafts();busy=true;controls();t
   bootstrap=await api('/api/bootstrap');setConnected(true);if(!sid)sid=oldSession();if(!pending)pending=recallPending();
   if(sid){try{state=(await api(`/api/state?learner=${learner}&session_id=${encodeURIComponent(sid)}`)).state}catch(e){if(![400,403].includes(e.status))throw e;sid='';sessionValue('');state=null;drafts={}}}
   render();notice(pending?'A previous action needs reconciliation. Check its saved result or retry the identical operation ID.':bootstrap.storage==='LOCAL_SQLITE'?'Local application • actual SQLite storage • local owner test identity. Online deployment is not yet published.':'Connected to your authenticated private Academy and durable database.');
-}catch(e){setConnected(false);notice(e.message,true)}finally{busy=false;controls()}}
+}catch(e){if(e.status===401)setConnected(false);notice(e.message,true)}finally{busy=false;controls()}}
 async function checkPending(){if(!pending)return;const operation=pending;try{
   const result=await api(`/api/operation?id=${encodeURIComponent(operation.body.operation_id)}&learner=${encodeURIComponent(operation.body.learner)}&session_id=${encodeURIComponent(operation.body.session_id||'')}`);
   if(!result.found){notice('No committed action was found. Reconnect before manually trying again; no automatic replay occurred.',true);return}
@@ -162,7 +162,7 @@ function checkedWaterPractice(){
   return `<section class="card"><div class="card-body"><details ${lastAction==='practice'?'open':''}><summary>Checked water-balancing practice</summary><p class="subtle">Enter coefficients for the fixed water equation. The Academy checks the result and adds a fictional learning record.</p>
     ${vector(q,'practice')}<button class="secondary" id="submit-practice" data-question="${esc(q.id)}" data-mutate>Check practice</button>${lastAction==='practice'?resultPanel():''}</details></div></section>`;
 }
-function studio(){return '<div class="classroom-entry"><button type="button" class="secondary" id="return-owner-conversation">Return to private conversation</button><button type="button" class="secondary" id="open-simulation">Open coefficient sandbox</button><p class="subtle">Classroom uses the selected fictional learner. Start lesson voice to open or save the sandbox.</p></div>'+phase3UI.walkthroughPanel()+'<div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+simulationCard()+diagramCard()+courseNotes()+checkedWaterPractice()+'<section class="card" id="learner-recall-panel">'+learnerRecallContents()+'</section></aside></div>'}
+function studio(){return '<div class="classroom-entry"><button type="button" class="secondary" id="return-owner-conversation">Return to private conversation</button><p class="subtle">Classroom progress belongs to the selected fictional learner.</p></div><div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+phase3UI.walkthroughPanel()+'</aside></div><details class="owner-memory classroom-admin"><summary>Owner lesson tools and records</summary><div class="form-actions"><button type="button" class="secondary" id="open-simulation">Open coefficient sandbox</button><button type="button" class="secondary" data-phase3-action="review">Review source references</button></div><div id="phase3-admin-review"></div>'+simulationCard()+diagramCard()+courseNotes()+checkedWaterPractice()+'<section class="card" id="learner-recall-panel">'+learnerRecallContents()+'</section></details>'}
 function vector(q,prefix){const formulas=[...q.reactants,...q.products];return`<div class="equation-inputs">${formulas.map((f,i)=>`${i===q.reactants.length?'<span>→</span>':i?'<span>+</span>':''}<label><input id="${prefix}-${i}" data-vector="${prefix}" data-index="${i}" inputmode="numeric" maxlength="5" value="1" aria-label="${esc(prefix)} coefficient before ${esc(f)}"><span>${esc(f)}</span></label>`).join('')}</div>`}
 function coefficients(prefix){const values=[...document.querySelectorAll(`[data-vector="${prefix}"]`)].map(e=>{if(!/^[0-9]{1,5}$/.test(e.value.trim()))throw Error('Use positive whole-number coefficients.');const n=Number(e.value);if(n<1||n>10000)throw Error('Use coefficients from 1 through 10,000.');return n});return{coefficients:values}}
 function resultPanel(){const f=lastResult?.feedback;if(!f)return'';return`<div class="result-box"><span class="source-tag">SAVED BACKEND RESULT • NOT MODEL GRADED</span><h3>${typeof f.score==='number'?`Quiz: ${f.score} / ${f.out_of}`:esc(f.code.replaceAll('_',' '))}</h3>${f.mastery_state?`<p class="subtle">${esc(f.mastery_state.replaceAll('_',' '))}. This is not permanent human mastery.</p>`:''}${f.results?`<ul>${Object.entries(f.results).map(([id,r])=>`<li>${esc(id)} — ${esc(r.code.replaceAll('_',' '))}</li>`).join('')}</ul>`:''}${f.atom_counts?`<table class="counts-table"><thead><tr><th>Element</th><th>Reactants</th><th>Products</th></tr></thead><tbody>${Object.entries(f.atom_counts).map(([e,v])=>`<tr><td>${esc(e)}</td><td>${v.reactants}</td><td>${v.products}</td></tr>`).join('')}</tbody></table>`:''}<p class="record-id">Evidence ${esc(lastResult.event_id)}</p></div>`}
@@ -505,6 +505,7 @@ function render(){
   if(!state){$('#progress-label').textContent='Open the lesson to retrieve saved progress';$('#progress-bar').style.width='0%';$('.lesson-meta>span').textContent='00 / 07 segments';$('#classroom').innerHTML="<div class=\"teacher-layout\"><div data-teacher-slot></div><aside class=\"teacher-notes\"><section class=\"card\"><div class=\"card-header\"><h2>Lesson notes</h2></div><div class=\"card-body\"><p class=\"subtle\">Notes load with your saved lesson. The current section will be highlighted here.</p></div></section></aside></div>";controls();return}
   const isRetention=state.session.purpose==='RETENTION';$('#classroom').innerHTML=isRetention?retention():tab==='lesson'?studio():tab==='readings'?readings():tab==='worksheet'?worksheet():tab==='activity'?worksheet(true):tab==='assessment'?assessment():tab==='research'?research()+tutor():tab==='notes'?notes():historyView();
   if(!isRetention){$('#progress-label').textContent=`${state.completed_cues.length} of 7 segments visited • ${state.counts.objective} objective records saved`;$('#progress-bar').style.width=`${Math.round(state.completed_cues.length/7*100)}%`;$('.lesson-meta>span').textContent=`${String(state.progress.cue_index+1).padStart(2,'0')} / 07 segments`;}
+  if(tab==='lesson'&&!isRetention)phase3UI.ensureOpen();
   restoreDrafts();controls();syncSimulation();syncNotes();$('#integrations').innerHTML=bootstrap?`<div class="service-list"><h3>Actual connection state</h3><p>Storage: ${esc(bootstrap.storage)} • identity: ${esc(bootstrap.identity)}. This is ${bootstrap.storage==='LOCAL_SQLITE'?'a local real-SQLite application, not an online deployment':'the authenticated hosted application'}.</p>${Object.entries(bootstrap.integrations).map(([k,v])=>`<p><b>${esc(k.replaceAll('_',' '))}</b> — ${esc(v.replaceAll('_',' '))}</p>`).join('')}<p>No provider keys are in browser code. Historical provider runs do not establish a current Academy connection.</p></div>`:'';
 }
 function updateVoices(){voices=window.speechSynthesis?window.speechSynthesis.getVoices().filter(v=>v.localService):[];const status=$('#voice-status');if(status)status.textContent=voices.length?'Local device voice available':'No local device voice available';controls()}
@@ -560,6 +561,7 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
     return;
   }
   if(b.id==='retry-owner-memory')return await retryOwnerMemoryFinalization();
+  if(b.id==='board-ask-question')return window.academyLiveVoice?.askQuestion?.();
   if(b.dataset.saveLearnerEvidence)return await saveLearnerEvidence(b.dataset.saveLearnerEvidence);
   if(b.id==='refresh-learner-recall')return await loadLearnerRecall(true);
   if(b.id==='fresh-fictional-session'){
@@ -703,11 +705,11 @@ window.academyVoiceHost={
     }
     return{ok:false,error:'Unsupported owner memory request. Do not claim it was saved.'};
   },
-  post:async(action,body)=>{if(action.startsWith('conversation_'))return await api('/api/voice/'+action,{method:'POST',body});if(busy||pending)throw Error('Resolve the pending Academy action first');const data=await api('/api/voice/'+action,{method:'POST',body});applyVoiceReceipt({data,body,learner,sessionId:sid,update:next=>{state=next;controls()}});return data}
+  post:async(action,body)=>{if(action.startsWith('conversation_'))return await api('/api/voice/'+action,{method:'POST',body});if(action!=='event'&&(busy||pending))throw Error('Resolve the pending Academy action first');const data=await api('/api/voice/'+action,{method:'POST',body});if(!busy&&!pending)applyVoiceReceipt({data,body,learner,sessionId:sid,update:next=>{state=next;controls()}});return data}
 };
 window.addEventListener('academy-owner-connected',async()=>{generation++;learner=$('#learner').value;sid='';sessionValue('');state=null;pending=null;keepPending(null);lastResult=null;drafts={};ownerConversation=newOwnerConversation();render();await reconnect();if(ownerConversation){await checkOwnerMemoryOnEntry(ownerConversation);void loadOwnerPersona()}});
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=phase3-20261215-r2');
-await import('./voice-ui.mjs?build=phase3-20261215-r2');
+await import('./teacher-stage.mjs?build=stabilize-20261215-r1');
+await import('./voice-ui.mjs?build=stabilize-20261215-r1');

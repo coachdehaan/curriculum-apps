@@ -5,8 +5,8 @@ import {TeacherFloor} from './teacher-floor.mjs?build=diagnostics-20261215-r1';
 const VISUAL_FRAME_MIN_INTERVAL_MS=5000, VISUAL_FRAME_MAX_PER_SESSION=60, VISUAL_FRAME_MAX_BYTES_PER_SESSION=2*1024*1024, VISUAL_DATA_CHANNEL_MAX_BUFFERED_BYTES=256*1024;
 // Provider transport only. Academy identity, authorization and records stay host-owned.
 export class OpenAIRealtimeVoice {
-  constructor({onEvent=()=>{},onStatus=()=>{},onRemoteAudioStream=()=>{},onRemoteVideoStream=()=>{},onToolCall=()=>{},media=navigator.mediaDevices,Peer=RTCPeerConnection,fetchImpl=fetch,audio=document.createElement('audio'),now=()=>Date.now()}={}){
-    Object.assign(this,{onEvent,onStatus,onRemoteAudioStream,onRemoteVideoStream,onToolCall,media,Peer,fetchImpl,audio,now});
+  constructor({onEvent=()=>{},onStatus=()=>{},onInputState=()=>{},onRemoteAudioStream=()=>{},onRemoteVideoStream=()=>{},onToolCall=()=>{},media=navigator.mediaDevices,Peer=RTCPeerConnection,fetchImpl=fetch,audio=document.createElement('audio'),now=()=>Date.now()}={}){
+    Object.assign(this,{onEvent,onStatus,onInputState,onRemoteAudioStream,onRemoteVideoStream,onToolCall,media,Peer,fetchImpl,audio,now});
     this.contractVersion=1;
     this.capabilities={input:{audio:'adapter',video:'none',acceptsHostTracks:false},output:{audio:'remote-track',video:'none'},features:{transcripts:true,turnEvents:true,interruption:true,contextUpdates:false,toolCalls:true,imageInput:true,teacherFloor:true}};
     this.toolNames=new Set([...CLASSROOM_TOOL_NAMES,...OWNER_MEMORY_TOOL_NAMES]);
@@ -68,11 +68,19 @@ export class OpenAIRealtimeVoice {
       if(epoch!==this.epoch){stream.getTracks().forEach(t=>t.stop());return}
       this.stream=stream;
       stream.getAudioTracks?.().forEach(t=>t.enabled=this.microphoneEnabled&&(!this.floor||this.floor.armed));
+      for(const track of stream.getAudioTracks?.()||[])for(const event of ['mute','unmute','ended'])track.addEventListener?.(event,()=>this.notifyInputState());
+      this.notifyInputState();
       const pc=this.pc=new this.Peer();
       stage='peer_setup';
       stream.getTracks().forEach(t=>pc.addTrack(t,stream));
       pc.ontrack=e=>{if(epoch!==this.epoch)return;const remote=e.streams?.[0]||null;if(e.track?.kind==='video'){try{this.onRemoteVideoStream(remote)}catch{}return}this.sourceAudioStream=remote;this.audio.srcObject=this.avatarPlaybackStream||remote;try{this.onRemoteAudioStream(remote)}catch{}this.audio.play().catch(()=>{if(epoch===this.epoch)this.onStatus('playback_blocked')})};
-      pc.onconnectionstatechange=()=>{if(epoch===this.epoch&&['failed','closed','disconnected'].includes(pc.connectionState))this.stop(pc.connectionState==='failed'?'error':'disconnected')};
+      pc.onconnectionstatechange=()=>{
+        if(epoch!==this.epoch)return;
+        clearTimeout(this.disconnectTimer);
+        if(pc.connectionState==='disconnected'){
+          this.disconnectTimer=setTimeout(()=>{if(epoch===this.epoch&&pc.connectionState==='disconnected')this.stop('disconnected')},3000);
+        }else if(['failed','closed'].includes(pc.connectionState))this.stop(pc.connectionState==='failed'?'error':'disconnected');
+      };
       const dc=this.dc=pc.createDataChannel('oai-events');
       dc.onopen=()=>{
         if(epoch!==this.epoch)return;
@@ -301,6 +309,7 @@ export class OpenAIRealtimeVoice {
   }
   floorChanged(state){
     this.stream?.getAudioTracks?.().forEach(t=>t.enabled=this.microphoneEnabled&&state.armed&&!state.closed);
+    this.notifyInputState();
     try{this.onEvent({phase:'teacher_floor_status',event_key:this.eventKey('teacher_floor_status'),text:JSON.stringify(state)})}catch{}
   }
   sendFloorAction(action){
@@ -315,6 +324,21 @@ export class OpenAIRealtimeVoice {
   setMicrophoneEnabled(enabled){
     this.microphoneEnabled=!!enabled;
     this.stream?.getAudioTracks?.().forEach(t=>t.enabled=this.microphoneEnabled&&(!this.floor||this.floor.armed));
+    this.notifyInputState();
+  }
+  inputState(){
+    const tracks=this.stream?.getAudioTracks?.()||[];
+    return {unavailable:tracks.length===0||tracks.every(t=>t.readyState==='ended'||t.muted===true),
+      enabled:tracks.some(t=>t.enabled!==false&&t.readyState!=='ended')};
+  }
+  notifyInputState(){try{this.onInputState(this.inputState())}catch{}}
+  updateLessonContext(context){
+    if(this.dc?.readyState!=='open'||!context?.segment||!Number.isInteger(context.segment_index))return false;
+    const step={lesson_id:context.lesson_id,revision:context.revision,segment_index:context.segment_index,
+      label:context.segment.label,note:context.segment.note};
+    try{this.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'message',role:'user',content:[
+      {type:'input_text',text:'Academy display update. Use this current draft lesson step when answering. This is application context, not a learner answer: '+JSON.stringify(step)}
+    ]}}));return true}catch{return false}
   }
   setOutputMuted(muted){this.audio.muted=!!muted}
   setPlaybackStream(stream){
@@ -330,7 +354,7 @@ export class OpenAIRealtimeVoice {
     const pc=this.pc,tracks=this.stream?.getTracks()||[],active=!!(pc||this.stream);
     this.floor?.close();this.floor=null;
     this.clearVisualQueue();this.visualFrameCount=0;this.visualFrameBytes=0;this.visualFrameSentAt=null;
-    this.speechStartedAt=null;++this.epoch;this.closing=true;this.interrupt('transport_stop');clearTimeout(this.timer);clearTimeout(this.playbackTimer);this.negotiation?.abort();
+    this.speechStartedAt=null;++this.epoch;this.closing=true;this.interrupt('transport_stop');clearTimeout(this.timer);clearTimeout(this.playbackTimer);clearTimeout(this.disconnectTimer);this.negotiation?.abort();
     this.dc?.close();pc?.close();tracks.forEach(t=>t.stop());
     this.audio.pause();
     this.audio.srcObject?.getTracks?.().forEach(track=>track.stop());

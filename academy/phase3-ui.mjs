@@ -1,28 +1,30 @@
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs';
 // The public shell contains no private sources or approved text. All data is owner-authenticated.
 export function createPhase3UI({request,getScope,escape:esc}){
   const lesson='CHEM-01-STOICH';
-  let walk={scope:'',data:null,status:''},teaching={scope:'',items:[],entries:[],selected:null,status:'',expanded:false,query:'Stoichiometry',draftText:'',approved:false};
+  let walk={scope:'',data:null,status:'',opening:false,opened:false,draft:'',operation:null,working:false},teaching={scope:'',items:[],entries:[],selected:null,status:'',expanded:false,query:'Stoichiometry',draftText:'',approved:false};
   const scopeKey=()=>{const s=getScope();return s.active?s.learner+'|'+s.session_id:''};
   const ownerKey=()=>getScope().ownerSession||'';
   function sync(){
-    const k=scopeKey();if(walk.scope!==k)walk={scope:k,data:null,status:''};
+    const k=scopeKey();if(walk.scope!==k)walk={scope:k,data:null,status:'',opening:false,opened:false,draft:'',operation:null,working:false};
     const o=ownerKey();if(teaching.scope!==o)teaching={scope:o,items:[],entries:[],selected:null,status:'',expanded:false,query:'Stoichiometry',draftText:'',approved:false};
   }
   const button=(label,action,extra='')=>'<button type="button" class="secondary" data-phase3-action="'+action+'" '+extra+'>'+label+'</button>';
   function walkthroughPanel(){
     sync();if(!walk.scope)return '';
     const d=walk.data,c=d?.context;
-    if(!c)return '<section class="card"><div class="card-body"><p class="eyebrow">OWNER REVIEW · DRAFT</p><h2>Stoichiometry walkthrough</h2><p>Explore the draft with Mr. Vox. Progress is saved for the selected fictional learner.</p>'+button('Open draft walkthrough','resume')+'<p role="status">'+esc(walk.status)+'</p></div></section>';
-    const s=c.segment,e=d.last_evidence;
-    const visual=s.visual_ref==='atom_conservation'?'<p class="subtle">Visual reference · H: 4 and O: 2 on both sides. The existing atom conservation diagram is available in the classroom.</p>':
+    if(!c)return '<section class="card"><div class="card-body"><h2>Stoichiometry lesson</h2><p role="status">'+esc(walk.status||'Loading lesson…')+'</p>'+(!walk.opening?button('Open lesson','resume'):'')+'</div></section>';
+    const s=c.segment,i=c.segment_index,steps=d.last_steps||{},step=i===1?'ratio':i===2?'mass':null,receipt=step&&steps[step];
+    const visual=i<2?CLASSROOM_DIAGRAMS.atom_conservation.svg:
       '<table class="counts-table"><thead><tr><th>Substance</th><th>Rounded molar mass</th></tr></thead><tbody><tr><td>H₂</td><td>2 g/mol</td></tr><tr><td>O₂</td><td>32 g/mol</td></tr><tr><td>H₂O</td><td>18 g/mol</td></tr></tbody></table>';
-    return '<section class="card"><div class="card-body"><p class="eyebrow">OWNER REVIEW · DRAFT 0.1 · '+(c.segment_index+1)+'/4</p><h2>'+esc(s.label)+'</h2><p>'+esc(s.note)+'</p>'+visual+
-      '<p class="subtle">Mr. D leads · Mr. Vox supports. Teaching context: '+esc(c.teaching_status)+' · '+c.approved_teaching.length+' approved entries.</p>'+
-      '<div class="form-actions">'+(c.segment_index?button('Previous','navigate','data-index="'+(c.segment_index-1)+'"'):'')+
-      (c.segment_index<3?button('Next segment','navigate','data-index="'+(c.segment_index+1)+'"'):'')+button('Close walkthrough','close')+'</div>'+
-      (c.segment_index===3?'<form id="phase3-check"><label class="form-label">Moles of water from 1 mol oxygen<input class="standard" name="water_moles" type="number" min="0" max="1000" step="1" required></label><label class="form-label">Mass of 2 mol water in grams<input class="standard" name="mass_grams" type="number" min="0" max="1000" step="1" required></label><button class="secondary" type="submit">Check and save evidence</button></form>':'')+
-      (e?'<p class="subtle">Latest saved draft evidence · '+esc(e.event_id)+' · '+e.result.score+'/'+e.result.out_of+' · '+(e.session_id===getScope().session_id?'this session':'previous session')+' · '+esc(e.result.next_step)+'</p>':'')+
-      button('Review source references','review')+'<div id="phase3-review">'+reviewMarkup(walk.review)+'</div><p role="status">'+esc(walk.status)+'</p></div></section>';
+    const question=step==='ratio'?'With excess H₂ and complete reaction, how many moles of H₂O form from 1 mol O₂?':'Using M(H₂O) = 18 g/mol, what is the mass of 2 mol H₂O in grams?';
+    const check=step?'<form id="phase3-step" data-step="'+step+'"><label class="form-label">'+question+'<input class="standard" name="value" type="number" min="0" max="1000" step="1" required value="'+esc(walk.draft)+'"></label><button class="secondary" type="submit" '+(walk.working?'disabled':'')+'>Check and save answer</button></form>':'';
+    const result=receipt?'<p class="subtle" role="status">'+(receipt.result.correct?'Correct answer saved.':'Answer saved. Review the equation or mass and try again.')+(receipt.session_id===getScope().session_id?'':' Previous session evidence.')+'</p>':'';
+    const review=i===3?'<p class="subtle">Ratio · '+(steps.ratio?(steps.ratio.result.correct?'correct':'needs review'):'not yet checked')+' · Mass · '+(steps.mass?(steps.mass.result.correct?'correct':'needs review'):'not yet checked')+'</p>':'';
+    return '<section class="card lesson-board"><div class="card-body"><p class="eyebrow">CHEMISTRY · DRAFT · STEP '+(i+1)+' OF 4</p><h2>'+esc(s.label)+'</h2><p>'+esc(s.note)+'</p><div class="board-visual">'+visual+'</div>'+check+result+review+
+      '<div class="form-actions">'+(i?button('← Previous','navigate','data-index="'+(i-1)+'"'):'')+
+      (i<3?button('Continue →','navigate','data-index="'+(i+1)+'" '+(step&&!receipt?.result?.correct?'disabled':'')):'')+
+      '<button type="button" class="secondary" id="board-ask-question">Ask Mr. Vox a question</button></div><p role="status">'+esc(walk.status)+'</p></div></section>';
   }
   function reviewMarkup(m){
     if(!m)return '';
@@ -54,18 +56,25 @@ export function createPhase3UI({request,getScope,escape:esc}){
     return data.result;
   }
   async function walkRequest(action,extra={}){
-    sync();const current=walk,s=getScope();if(!current.scope)return;
-    current.status='Loading draft…';redrawWalk();
+    sync();const current=walk,s=getScope();if(!current.scope||current.working)return;
+    current.working=true;if(action==='resume')current.opening=true;
+    current.status=action==='check_step'?'Saving answer…':'Loading lesson…';redrawWalk();
     try{
       const r=await request('/api/phase3/walkthrough',{method:'POST',body:{action,learner:s.learner,session_id:s.session_id,...extra},timeoutMs:18000});
       if(walk!==current)return;
       if(action==='close'){current.data=null;current.review=null;current.status='Walkthrough closed.'}
       else if(action==='review'){current.review=r.manifest;current.status='Metadata candidates only. Source content still requires review.'}
-      else{current.data=r;current.status=action==='check'?'Evidence saved.':'Draft ready.'}
-    }catch(e){if(walk===current)current.status=e.message}
+      else{current.data=r;current.status=action==='check_step'?'Answer saved.':'Lesson ready.';
+        if(action==='navigate'||action==='check_step'){current.draft='';current.operation=null}
+        if(action==='navigate'||action==='resume')window.academyLiveVoice?.updateLessonContext?.(r.context);
+      }
+    }catch(e){if(walk===current)current.status=e.message+(action==='check_step'?' Retry the same answer to confirm the original save.':'')}
+    finally{current.working=false;current.opening=false}
     redrawWalk();
+    const admin=document.getElementById('phase3-admin-review');if(admin)admin.innerHTML=reviewMarkup(current.review);
   }
-  document.addEventListener('input',e=>{const f=e.target.closest?.('form');if(!f)return;sync();if(f.id==='phase3-teaching-search')teaching.query=e.target.value;else if(f.id==='phase3-approve'){if(e.target.name==='text')teaching.draftText=e.target.value;if(e.target.name==='approved')teaching.approved=e.target.checked}});
+  function ensureOpen(){sync();if(walk.scope&&!walk.data&&!walk.opened){walk.opened=true;void walkRequest('resume')}}
+  document.addEventListener('input',e=>{const f=e.target.closest?.('form');if(!f)return;sync();if(f.id==='phase3-step'){walk.draft=e.target.value;return}if(f.id==='phase3-teaching-search')teaching.query=e.target.value;else if(f.id==='phase3-approve'){if(e.target.name==='text')teaching.draftText=e.target.value;if(e.target.name==='approved')teaching.approved=e.target.checked}});
   document.addEventListener('click',async e=>{
     const b=e.target.closest?.('[data-phase3-action]');if(!b)return;
     e.preventDefault();sync();const action=b.dataset.phase3Action,index=Number(b.dataset.index);
@@ -84,8 +93,13 @@ export function createPhase3UI({request,getScope,escape:esc}){
     redrawOwner();
   });
   document.addEventListener('submit',async e=>{
-    const form=e.target;if(!['phase3-check','phase3-teaching-search','phase3-approve'].includes(form.id))return;
+    const form=e.target;if(!['phase3-step','phase3-check','phase3-teaching-search','phase3-approve'].includes(form.id))return;
     e.preventDefault();sync();const f=new FormData(form);
+    if(form.id==='phase3-step'){
+      const step=form.dataset.step,value=Number(f.get('value'));
+      if(!walk.operation||walk.operation.step!==step||walk.operation.value!==value)walk.operation={operation_id:crypto.randomUUID(),step,value};
+      return await walkRequest('check_step',walk.operation);
+    }
     if(form.id==='phase3-check')return await walkRequest('check',{operation_id:crypto.randomUUID(),answer:{water_moles:Number(f.get('water_moles')),mass_grams:Number(f.get('mass_grams'))}});
     const t=teaching;
     try{
@@ -101,6 +115,6 @@ export function createPhase3UI({request,getScope,escape:esc}){
     }catch(error){t.status=error.message+' · Refresh approvals before retrying.'}
     redrawOwner();
   });
-  return {walkthroughPanel:()=>'<div id="phase3-walk">'+walkthroughPanel()+'</div>',ownerPanel,ownerExpanded:()=>{sync();return teaching.expanded},setOwnerExpanded:value=>{sync();teaching.expanded=!!value}};
+  return {walkthroughPanel:()=>'<div id="phase3-walk">'+walkthroughPanel()+'</div>',ensureOpen,context:()=>{sync();return walk.data?.context||null},ownerPanel,ownerExpanded:()=>{sync();return teaching.expanded},setOwnerExpanded:value=>{sync();teaching.expanded=!!value}};
 }
 

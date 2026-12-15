@@ -1,4 +1,4 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=diagnostics-20261215-r1';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=stabilize-20261215-r1';
 import {assertConversationAdapter} from './conversation-adapter.mjs?build=diagnostics-20261215-r1';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=diagnostics-20261215-r1';
@@ -14,6 +14,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   const providerSelect=$('[data-voice-provider]'),providerStatus=$('[data-provider-status]'),providerEligibility=$('[data-provider-eligibility]'),providerChoices=$('[data-provider-choices]');
   const supported=!!media?.getUserMedia&&typeof Peer==='function'&&win.isSecureContext;
   let binding=null,queue=[],flushing=null,transportState='disconnected',attempted=false,saveFailed=false,lastError='',micMuted=false,audioMuted=false,providerReadiness=null,providerReadinessState='not_checked',providerCatalogState='not_checked',providerRefreshEpoch=0;
+  let queueFailure='',retryTimer=null,retryCount=0;
   let medullaPrefetchScope='',medullaPrefetchId=null,medullaPrefetchPromise=null;
   let floorMode='tutor',floorState=null,floorScope='';
   const toolOperations=new Map();
@@ -54,7 +55,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     const factory=factoryFor(id);
     if(typeof factory!=='function')return null;
     const generation=++adapterEpoch;
-    const adapter=assertConversationAdapter(factory({media:media||{},Peer:Peer||null,
+    const adapter=assertConversationAdapter(factory({media:media||{},Peer:Peer||null,onInputState:()=>status(),
       onStatus:s=>{
         if(generation!==adapterEpoch)return;
         const wasActive=active();transportState=s;
@@ -80,7 +81,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
           outcome=result?.ok===true?'confirmed':'unconfirmed';return result;
         }finally{diagnostic({kind:'tool',tool:call.name,outcome,elapsed_ms:Math.min(120000,Math.max(0,Math.round(performance.now()-started)))},snapshot)}
       },
-      onEvent:e=>{if(generation===adapterEpoch&&e.phase==='teacher_floor_status'){try{floorState=JSON.parse(e.text);renderFloor()}catch{};return}if(generation===adapterEpoch&&e.phase==='visual_frame_status'){try{win.dispatchEvent(new CustomEvent('academy-visual-frame-status',{detail:JSON.parse(e.text)}))}catch{};return}if(generation===adapterEpoch&&binding?.reserved){
+      onEvent:e=>{if(generation===adapterEpoch&&e.phase==='input_state'){status();return}if(generation===adapterEpoch&&e.phase==='teacher_floor_status'){try{floorState=JSON.parse(e.text);renderFloor()}catch{};status();return}if(generation===adapterEpoch&&e.phase==='visual_frame_status'){try{win.dispatchEvent(new CustomEvent('academy-visual-frame-status',{detail:JSON.parse(e.text)}))}catch{};return}if(generation===adapterEpoch&&binding?.reserved){
         if(e.phase==='interrupted'){try{const data=JSON.parse(e.text);diagnostic({kind:'interruption',outcome:'buffer_cleared',reason:data.reason,elapsed_ms:data.interruption_to_silence_ms??null})}catch{}}
         benchmark.observeEvent(e);
         if(isOwnerConversation(binding)){
@@ -88,7 +89,10 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
           else enqueue('conversation_event',{run_id:binding.run_id,...e},binding);
           return;
         }
-        enqueue('event',{run_id:binding.run_id,...e});
+        // Lesson events have a strict wire format. Provider turn metadata is
+        // retained for owner conversations and must not invalidate this save.
+        const {phase,event_key,text}=e;
+        enqueue('event',{run_id:binding.run_id,phase,event_key,text:typeof text==='string'?text.slice(0,4000):''});
       }}
     }));
     if(adapter.capabilities.features.toolCalls)adapter.setTools(CLASSROOM_TOOL_DEFINITIONS);
@@ -128,7 +132,9 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     $('[data-voice-play]').hidden=transportState!=='playback_blocked';
     $('[data-voice-retry]').hidden=!saveFailed||queue.length===0;
     $('[data-voice-retry]').disabled=!!s?.busy||!!s?.pending||!!flushing;
-    if(voiceActive)label.textContent=lastError||(transportState==='interrupted'?'Interrupted — listening.':phrases[transportState]);
+    const input=voice?.inputState?.();
+    const listeningText=micMuted?'Voice connected. Microphone muted.':floorMode==='lecture'&&!floorState?.armed?'Voice connected. Microphone gated. Raise hand to speak.':input?.unavailable?'Voice connected. Microphone input is unavailable.':'Voice connected. Listening for your question.';
+    if(voiceActive)label.textContent=lastError||(transportState==='listening'?listeningText:transportState==='interrupted'?'Interrupted. '+listeningText:phrases[transportState]);
     else if(lastError)label.textContent=lastError;
     else if(attempted)label.textContent='Voice start is still settling. Wait for the connection result before trying again. '+gateSummary;
     else if(!supported)label.textContent='Microphone unavailable here. You can continue by text.';
@@ -140,7 +146,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     else if(!available)label.textContent=conversation?'Open a private conversation to talk to Mr. Vox. '+gateSummary:'Open a learning lesson to talk to Mr. Vox. '+gateSummary;
     else label.textContent=conversation?'Ready for a private conversation. The microphone starts only when you choose Start.':'Ready to connect. The microphone starts only when you choose Start.';
     const key=scope(s),confirmed=confirmedTranscripts.get(key)?.size||0,observed=observedTranscripts.get(key)?.size||0;
-    saved.textContent=conversation?'Conversation transcripts stay in this page only; no learner record is created.':saveFailed?'Timeline save unconfirmed. Retry the original save before leaving this page.':queue.length?'Saving voice timeline…':confirmed?`${confirmed} transcript${confirmed===1?'':'s'} confirmed saved; AI text remains unverified.`:observed?'Transcript observed; save not yet confirmed.':host.voiceEvents().some(e=>e.learner_id===s?.learner&&e.session_id===s?.session_id)?'Saved transcript history retrieved for this session.':binding?.reserved&&scope(binding)===key?'Voice session reserved. No transcript received or confirmed saved.':'No voice transcript received for this session.';
+    saved.textContent=conversation?'Conversation transcripts stay in this page only; no learner record is created.':saveFailed?'Timeline save unconfirmed ('+queueFailure+'). Retry the original save before leaving this page.':queue.length?'Saving voice timeline…':confirmed?`${confirmed} transcript${confirmed===1?'':'s'} confirmed saved; AI text remains unverified.`:observed?'Transcript observed; save not yet confirmed.':host.voiceEvents().some(e=>e.learner_id===s?.learner&&e.session_id===s?.session_id)?'Saved transcript history retrieved for this session.':binding?.reserved&&scope(binding)===key?'Voice session reserved. No transcript received or confirmed saved.':'No voice transcript received for this session.';
     renderProviderSettings();benchmark.refresh();renderFloor();
   }
   function ensureMedullaPrefetch(s=host.snapshot()){
@@ -167,6 +173,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   }
   function flush(){
     if(flushing)return flushing;
+    clearTimeout(retryTimer);retryTimer=null;
     flushing=(async()=>{
       try{
         while(queue.length){
@@ -178,8 +185,16 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
           }
           queue.shift();
         }
-        saveFailed=false;
-      }catch{saveFailed=true}
+        saveFailed=false;queueFailure='';retryCount=0;
+      }catch(error){
+        saveFailed=true;
+        const code=Number.isInteger(error?.status)?error.status:0;
+        queueFailure=(queue[0]?.body?.phase||'event')+' · '+(code?'HTTP '+code:'connection unconfirmed');
+        if((!code||code===429||code>=500)&&retryCount<4){
+          const delay=Math.min(15000,1000*2**retryCount++);
+          retryTimer=setTimeout(()=>{retryTimer=null;void flush()},delay);
+        }
+      }
       finally{flushing=null;sync()}
     })();
     return flushing;
@@ -326,6 +341,14 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
   sync();
   refreshProviderCatalog();
   return{sync,start,selectProvider,refreshProviderCatalog,
+    askQuestion:()=>{
+      if(!active()){label.textContent='Choose Start Live Class to speak with Mr. Vox.';const b=$('[data-voice-start]');b.focus?.();return}
+      if(micMuted){micMuted=false;voice?.setMicrophoneEnabled(true);status()}
+      if(floorMode==='lecture'){if(['responding','speaking'].includes(transportState))voice?.interrupt?.();voice?.raiseHand?.();renderFloor()}
+      else if(['responding','speaking'].includes(transportState))voice?.interrupt?.();
+      panel.scrollIntoView?.({block:'nearest'});status();
+    },
+    updateLessonContext:context=>{if(active()&&binding?.reserved&&!isOwnerConversation(binding))voice?.updateLessonContext?.(context)},
     canShareVisualFrames:()=>!!(active()&&binding?.reserved&&!isOwnerConversation(binding)&&scope(host.snapshot())===scope(binding)&&voice?.capabilities?.features?.imageInput&&typeof voice.shareObservation==='function'),
     shareVisualFrame:dataUrl=>{if(!active()||!binding?.reserved||isOwnerConversation(binding)||scope(host.snapshot())!==scope(binding)||!voice?.capabilities?.features?.imageInput)return false;return voice.shareObservation({type:'image',dataUrl})},
     clearVisualFrames:()=>voice?.clearVisualQueue?.(),
