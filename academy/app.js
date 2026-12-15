@@ -1,8 +1,8 @@
 import {ownerSession} from './owner-session.mjs';
-import {createPhase3UI} from './phase3-ui.mjs?build=phase3-20261215-r1';
-import {readLearnerRecall} from './learner-recall.mjs?build=phase3-20261215-r1';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=phase3-20261215-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=phase3-20261215-r1';
+import {createPhase3UI} from './phase3-ui.mjs?build=phase3-20261215-r2';
+import {readLearnerRecall} from './learner-recall.mjs?build=phase3-20261215-r2';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=phase3-20261215-r2';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=phase3-20261215-r2';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -493,7 +493,7 @@ function render(){
     const catalogDetails=document.createElement('details');catalogDetails.className='owner-memory';
     catalogDetails.innerHTML='<summary>Browse screened chemistry catalog</summary><div id="owner-catalog-content">'+catalogPanel()+'</div>';
     archivePanel.after(catalogDetails);
-    const teachingDetails=document.createElement('details');teachingDetails.className='owner-memory';teachingDetails.innerHTML='<summary>Curate teaching knowledge</summary><div id="phase3-teaching">'+phase3UI.ownerPanel()+'</div>';catalogDetails.after(teachingDetails);
+    const teachingDetails=document.createElement('details');teachingDetails.className='owner-memory';teachingDetails.id='phase3-teaching-details';teachingDetails.open=phase3UI.ownerExpanded();teachingDetails.addEventListener('toggle',()=>{if(teachingDetails.isConnected)phase3UI.setOwnerExpanded(teachingDetails.open)});teachingDetails.innerHTML='<summary>Curate teaching knowledge</summary><div id="phase3-teaching">'+phase3UI.ownerPanel()+'</div>';catalogDetails.after(teachingDetails);
     $('#owner-continuity-check').textContent=ownerConversation.continuity_status||'Medulla memory check will run before Vox speaks.';$('#owner-memory-status').textContent=ownerConversation.memory_status||'Medulla memory check is waiting for the first voice connection.';
     $('#owner-summary-status').textContent=ownerConversation.summary_status||'No automatic summary saved in this conversation.';
     const retry=document.getElementById('retry-owner-memory');retry.hidden=!ownerConversation.memory_save_failed;retry.disabled=!!ownerConversation.finalizing;retry.textContent=ownerConversation.memory_next_action==='close'?'Retry save and end conversation':'Retry save and start a fresh conversation';
@@ -709,5 +709,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
 
-await import('./teacher-stage.mjs?build=phase3-20261215-r1');
-await import('./voice-ui.mjs?build=phase3-20261215-r1');
+await import('./teacher-stage.mjs?build=phase3-20261215-r2');
+await import('./voice-ui.mjs?build=phase3-20261215-r2');
