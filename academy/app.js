@@ -220,9 +220,9 @@ function ownerArchiveMarkup(archive){
   return`${rows||'<p class="subtle">No records in this page.</p>'}${archive.hasMore?'<div class="form-actions"><button type="button" class="secondary" data-owner-archive-more>Load next page</button></div>':''}`;
 }
 function renderOwnerArchive(){const archive=ownerConversation?.archive;if(!archive)return;const content=document.getElementById('owner-archive-content');if(content)content.innerHTML=ownerArchiveMarkup(archive);const status=document.getElementById('owner-archive-status');if(status)status.textContent=archive.status;const load=document.getElementById('load-owner-archive');if(load)load.disabled=archive.loading;const search=document.querySelector('#owner-memory-search-form button[type="submit"]');if(search)search.disabled=archive.loading;const select=document.getElementById('owner-archive-collection');if(select)select.disabled=archive.loading}
-async function searchOwnerMemoryArchive(event){
+async function searchOwnerMemoryArchive(){
   const current=ownerConversation,archive=current?.archive;if(!current||!archive||archive.loading)return;
-  const form=event?.currentTarget||document.getElementById('owner-memory-search-form');if(!form)return;
+  const form=document.getElementById('owner-memory-search-form');if(!form)return;
   const value=id=>form.elements.namedItem(id)?.value?.trim()||'';
   const body={conversation_id:current.session_id,operation_id:uid().replaceAll('-',''),query:value('query'),topic:value('topic'),category:value('category'),from_date:value('from_date'),to_date:value('to_date')};
   if(!body.query){archive.status='Enter a topic or phrase to search.';renderOwnerArchive();return}
