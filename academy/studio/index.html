@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.5</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.6</title>
 <style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
 
 .storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
@@ -11,7 +11,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 #person{width:100%;height:auto}#identity button{color:#133331;background:#ebf5ed;margin:0 4px 5px 0}#identity button#connectD{background:#ffda90;border-color:#ffda90}
 @media(max-width:760px){#identity{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}}
 </style>
-<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.5 · Local recording</span></header>
+<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.6 · Local recording</span></header>
 <style>
 #lab{max-width:1180px;margin:auto;padding:16px}#lab *{box-sizing:border-box}#lab button,#goLab{font-size:14px;border-radius:7px;margin:3px 1px;padding:9px 13px}#lab button:enabled:hover{outline:2px solid #ca8f43}#lab .primary,#goLab{background:#125550;color:white;border:1px solid #ffffff55}#lab h2{font:600 21px Georgia,serif;margin:0 0 9px}#lab p{font-size:14px;line-height:1.45;margin:7px 0}#lab section{padding:16px;min-width:0}#lab select{max-width:100%}#lab video,#stage{width:100%;aspect-ratio:16/9;max-height:none;display:block;margin:8px 0;background:#0c2526;border-radius:7px;object-fit:contain}#stage{cursor:crosshair;touch-action:manipulation}#labTop,.labRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#workspace{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}#labTop{margin-bottom:14px}#labTop h1{font-size:27px}#labLog{background:#deece5;padding:10px;border-left:3px solid #216f61;overflow-wrap:anywhere}#cards{display:flex;gap:6px;overflow-x:auto;min-height:70px}#lab #cards button{padding:4px;min-width:146px;line-height:1.45}#cards canvas{display:block;width:136px;border-radius:4px}#lab button[aria-pressed=true]{background:#154747;color:white}#lab button:disabled{opacity:.45}#lab .tag{font:bold 11px system-ui;letter-spacing:1px;color:#206457}#labMetrics,#labTiming{font:13px monospace}#lab details{margin-top:8px}#lab summary{cursor:pointer}#lab label{margin:4px 0}#lab .subtle{color:#4f6661;font-size:13px}#lab #states{display:flex;flex-wrap:wrap}#lab #states button{flex:1;padding:7px}#labTake{width:100%}#labNotice{max-width:590px}#labSave{margin-top:10px}#labReady{font-weight:600}#lab #labOpen{font-size:15px}#labMotion{width:100%}@media(max-width:850px){#workspace{display:block}#lab{padding:10px}header{flex-wrap:wrap}}
 </style>
@@ -62,7 +62,10 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 <p id="modelStatus" role="status">Checking for your Teacher Studio folder…</p>
 <button id="connectD">Connect Teacher Studio folder</button>
 <button id="pauseD" hidden>Pause motion</button>
-<p id="motionStats"></p><small id="storageD">Your portrait and motion profile stay in the folder you connect. Allow changes to save new versions automatically.</small></div></section><section style="padding:12px 16px"><button id="choose" style="background:#185651;color:white">Choose recording folder</button> <span id="location">Select a dedicated folder on your external drive.</span>
+<p id="motionStats"></p><p style="margin:8px 0">Vox offline · <span id="behavior">idle</span></p>
+<details><summary style="cursor:pointer">Local interaction test</summary>
+<form id="promptD"><label>Text stays here. Simulated responses only.<br><input id="questionD" maxlength="600" autocomplete="off" placeholder="Try a question" required></label>
+<button type="submit">Test</button><button type="button" id="interruptD">Interrupt</button></form><small id="replyD" role="status"></small></details><small id="storageD">Your portrait and motion profile stay in the folder you connect. Allow changes to save new versions automatically.</small></div></section><section style="padding:12px 16px"><button id="choose" style="background:#185651;color:white">Choose recording folder</button> <span id="location">Select a dedicated folder on your external drive.</span>
 <details><summary>Storage and download options</summary>
 <p>Use desktop Chrome or Edge. Create or select a dedicated Teacher Studio subfolder on E: and allow changes. Check the drive letter in the picker. Only the folder name is visible here. Re-select it after reopening. No uploads. This page shares the GitHub Pages origin, so allow access only to the recording folder for this visit.</p>
 <p>Keep the tab visible until Saved. A crash can lose everything since the last disk checkpoint. Re-select the folder to find partial takes. Replay makes Export copy available. Browser downloads may use your internal drive.</p>
@@ -260,7 +263,7 @@ el('fallback').onclick=()=>destination(true);
 async function openTake(meta){
   const now=new Date().toISOString();
   key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
-  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.5'};
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.6'};
   if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
   checkpoint=0;writer=null;
   if(root){
@@ -714,8 +717,8 @@ function gestureTrack(data){
   const keys=['x','y','d','tilt','turn','left','right','look','open','sl','sr'];
   const groups=[[],[],[],[]];
   for(const src of data.sources){
-    if(src.motion!==2||src.samples.length<7)continue;
-    const rows=src.samples,center=keys.map(k=>medianD(rows.map(r=>r[k])));
+    if(src.motion<2||src.samples.length<7)continue;
+    const rows=src.samples.filter(r=>r.confidence!=='weak cues');if(rows.length<7)continue;const center=keys.map(k=>medianD(rows.map(r=>r[k])));
     const curve=rows.map((row,i)=>{
       const near=rows.slice(Math.max(0,i-2),i+3).filter(r=>Math.abs(r.t-row.t)<.52);
       const [x,y,d,tilt,turn,left,right,look,open,sl,sr]=keys.map((k,j)=>{
@@ -750,8 +753,9 @@ function gestureTrack(data){
   const renderAt=ms=>{
     const base=idle(ms),t=ms/1000;
     if(!action&&t>=from){
-      const pool=pools[index%pools.length];
-      action=pool[Math.floor(index/pools.length)%pool.length];index++;rate=.79+.23*rnd()
+      const pool=pools[Math.floor(rnd()*pools.length)];
+      const available=pool.filter(x=>x.part[0]!==index);
+      action=available[Math.floor(rnd()*available.length)]||pool[0];index=action.part[0];rate=.74+.38*rnd()
     }
     if(!action)return base;
     const elapsed=(t-from)*rate,{part,duration}=action;
@@ -833,6 +837,11 @@ async function readVersion(store,ptr){
     !/^[a-f0-9]{64}$/.test(data.imageHash)||data.points.length!==3||
     !data.points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<640&&p.y>=0&&p.y<360)||
     data.points[1].x-data.points[0].x<25||!Number.isInteger(data.seed))throw Error('Invalid portrait or motion data.');
+  for(const [name,v] of Object.entries(data.viewpoints||{})){
+    if(!['front','imageLeft','imageRight','tilt'].includes(name)||!/^[a-f0-9]{64}$/.test(v.hash))throw Error('Invalid viewpoint');
+    const view=await createImageBitmap(await checkedFile(dir,name+'.jpg',8388608,v.hash));
+    const ok=view.width===v.width&&view.height===v.height;view.close();if(!ok)throw Error('Invalid view dimensions')
+  }
   const img=await createImageBitmap(await checkedFile(dir,'reference.png',2097152,data.imageHash));
   try{
     if(img.width!==640||img.height!==360)throw Error('Wrong portrait dimensions.');
@@ -853,7 +862,21 @@ async function publishVersion(store,old,additions,check){
   const png=await new Promise((resolve,reject)=>ref.toBlob(b=>b?resolve(b):reject(Error('Portrait encoding failed.')),'image/png'));
   const imageHash=await writeAsset(dir,'reference.png',png);
   const sources=[...new Map([...(old?.data.sources||[]),...additions.map(a=>a.source)].map(s=>[s.id,s])).values()];
-  const data={version,renderer:'silent-2d-v1',created:new Date().toISOString(),parent:old?.data.version||null,
+  const viewpoints={};
+  const fresh=additions.find(a=>a.views);
+  if(fresh){
+    for(const [name,{image,...pose}] of Object.entries(fresh.views)){
+      const jpg=await new Promise((ok,fail)=>image.toBlob(b=>b?ok(b):fail(Error('View encode failed')),'image/jpeg',.96));
+      viewpoints[name]={...pose,source:fresh.source.id,width:image.width,height:image.height,hash:await writeAsset(dir,name+'.jpg',jpg)}
+    }
+  }else if(old?.data.viewpoints){
+    const prior=await store.getDirectoryHandle(old.data.version);
+    for(const [name,v] of Object.entries(old.data.viewpoints)){
+      const file=await checkedFile(prior,name+'.jpg',8388608,v.hash);
+      await writeAsset(dir,name+'.jpg',file);viewpoints[name]=v
+    }
+  }
+  const data={version,viewpoints,renderer:'silent-2d-v1',created:new Date().toISOString(),parent:old?.data.version||null,
     seed:old?.data.seed??crypto.getRandomValues(new Uint32Array(1))[0],points:old?.data.points||first.points,
     referenceTime:old?.data.referenceTime??first.time,imageHash,sources,profile:measuredProfile(sources),
     method:'Single still, coordinated measured gesture excerpts with seeded idle movement and simulated blinks, resting jaw'};
@@ -905,20 +928,210 @@ function clearD(){
   el('person').hidden=el('pauseD').hidden=true;el('emptyD').hidden=false;el('motionStats').textContent='';
   el('pauseD').textContent='Pause motion';
 }
+// Studio's MediaRecorder WebM. Refuse unknown or laced video instead of guessing timestamps.
+function packetsD(bytes){
+  let p=0,scale=1000000,base=0,track,codec,number,type;
+  const frames=[],dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
+  function vint(id=false){
+    const first=bytes[p++];let n=1,bit=128;
+    if(!first)throw Error('Invalid WebM integer.');
+    while(!(first&bit)){bit>>=1;n++}
+    let v=id?first:first-bit,unknown=!id&&v===bit-1;
+    for(let j=1;j<n;j++){unknown=unknown&&bytes[p]===255;v=v*256+bytes[p++]}
+    return unknown?-1:v
+  }
+  function walk(stop,level=0){
+    if(level>6)throw Error('Invalid nesting.');
+    while(p<stop){
+      const id=vint(true),size=vint(),end=size<0?stop:p+size;
+      if(end>stop||end<p)throw Error('Truncated WebM.');
+      if(id===0x18538067||id===0x1549a966||id===0x1654ae6b||id===0x1f43b675)continue;
+      if(id===174){
+        type=number=codec=null;walk(end,level+1);
+        if(type===1){
+          if(track||codec!=='V_VP8')throw Error('Full analysis requires a single VP8 track.');
+          track=number
+        }
+      }else if(id===134)codec=new TextDecoder().decode(bytes.subarray(p,end));
+      else if([0x2ad7b1,231,215,131].includes(id)){
+        let value=0;while(p<end)value=256*value+bytes[p++];
+        if(id===231)base=value;else if(id===215)number=value;else if(id===131)type=value;else scale=value
+      }else if(id===163){
+        if(vint()===track){
+          const timestamp=Math.round((base+dv.getInt16(p))*scale/1000),flags=bytes[p+2];p+=3;
+          if(flags&6||p>=end||timestamp<=frames.at(-1)?.timestamp)throw Error('Unsupported video block or presentation order.');
+          frames.push({timestamp,type:flags&128?'key':'delta',data:bytes.subarray(p,end)})
+        }
+      }else if(id===160)throw Error('Unsupported grouped block.');
+      p=end
+    }
+  }
+  walk(bytes.length);
+  if(!frames.length||frames[0].type!=='key')throw Error('Missing VP8 keyframe.');
+  return frames
+}
+function surfaceD(w,h){
+  const c=document.createElement('canvas');c.width=w;c.height=h;return c
+}
+// Native-resolution eye regions. Weighted dark centroids and local contrast are proxies.
+function eyeDetailD(frame,q,g){
+  return q.points.slice(0,2).map(p=>{
+    const x=Math.round(p.x*frame.displayWidth/640),y=Math.round(p.y*frame.displayHeight/360);
+    g.drawImage(frame,x-40,y-24,80,48,0,0,80,48);
+    const d=g.getImageData(0,0,80,48).data;
+    let min=255,max=0,mass=0,sx=0,sy=0,syy=0;
+    for(let i=1;i<d.length;i+=4){min=Math.min(min,d[i]);max=Math.max(max,d[i])}
+    for(let j=-17;j<=17;j++)for(let i=-22;i<=22;i++){
+      const w=Math.max(0,min+34-d[((j+24)*80+i+40)*4+1]);
+      mass+=w;sx+=w*i;sy+=w*j;syy+=w*j*j
+    }
+    if(mass<500||max-min<32)return null;
+    return [x+Math.round(sx/mass),y+Math.round(sy/mass),Math.round(100*Math.sqrt(Math.max(0,syy/mass-(sy/mass)**2)))/100,max-min]
+  })
+}
+async function fullD(base,m,check){
+  const start=performance.now(),dir=await base.getDirectoryHandle(m.id),verified=await getTake(dir);
+  if(!eligibleD(verified)||verified.bytes!==m.bytes||verified.capture.purpose!==m.capture.purpose)throw Error('Source changed.');
+  if(!window.VideoDecoder||m.bytes>220*1048576)throw Error('Full batch requires WebCodecs and a VP8 take up to 220 MiB. Previous model retained.');
+  const file=await (await dir.getFileHandle(m.file)).getFile(),frames=packetsD(new Uint8Array(await file.arrayBuffer()));
+  const g=surfaceD(640,360).getContext('2d',{willReadFrequently:true}),eye=surfaceD(80,48).getContext('2d',{willReadFrequently:true});
+  const samples=[],missing=[],views={},all=[],queue=[];let failed,processing=0,decode=0,best,retries=0;
+  function record(frame,i){
+    const t=frame.timestamp/1000000;
+    if(frame.timestamp!==frames[i].timestamp)throw Error('Timestamp mismatch at frame '+i);
+    g.drawImage(frame,0,0,640,360);
+    const pix=g.getImageData(0,0,640,360).data;
+    let q=portraitCues(pix,true),v=q&&q.eye>.24?observeD(pix,q,t):null;
+    if(!v||q.confidence==='weak cues'){
+      retries++;
+      const alt=portraitCues(pix,false);
+      if(alt&&alt.eye>.24&&(!v||alt.quality>q.quality)){
+        const retry=observeD(pix,alt,t);if(retry){q=alt;v=retry}
+      }
+    }
+    if(!v){
+      missing.push({i,t,reason:!q?'no eye pair':q.eye<=.24?'weak eye contrast':'pose outside tracking bounds'});
+      all.push(null);return
+    }
+    const detail=eyeDetailD(frame,q,eye);
+    Object.assign(v,{i,ptsUs:frame.timestamp,quality:q.quality,confidence:q.confidence,detail,
+      neck:[v.sl,v.sr].every(Number.isFinite)?[v.x-320,v.y-(v.sl+v.sr)/2]:null});
+    samples.push(v);all.push(v);
+    if(q.confidence==='weak cues')return;
+    const score=q.quality+q.eye*6;
+    if(q.confidence==='strong cues'&&(!best||score>best.score)){
+      const ref=surfaceD(640,360);ref.getContext('2d').drawImage(g.canvas,0,0);best={ref,score,time:t,points:q.points}
+    }
+    const rank={front:score-80*Math.abs(v.turn)-65*Math.abs(v.tilt),
+      imageLeft:v.turn<-.09?score*.42-145*v.turn:-Infinity,
+      imageRight:v.turn>.09?score*.42+145*v.turn:-Infinity,
+      tilt:Math.abs(v.tilt)>.15?score*.45+110*Math.abs(v.tilt):-Infinity};
+    for(const [name,s] of Object.entries(rank)){
+      if(s<=(views[name]?.score??-Infinity))continue;
+      const image=views[name]?.image||surfaceD(frame.displayWidth,frame.displayHeight);
+      image.getContext('2d').drawImage(frame,0,0);
+      views[name]={image,score:s,i,t,turn:v.turn,tilt:v.tilt,points:q.points}
+    }
+  }
+  const decoder=new VideoDecoder({output:f=>queue.push(f),error:e=>{failed=e}});
+  try{
+    decoder.configure({codec:'vp8',optimizeForLatency:true,hardwareAcceleration:'prefer-software'});
+    for(let i=0;i<frames.length;i+=6){
+      check();
+      while(busy||stream){await new Promise(r=>setTimeout(r,300));check()}
+      const chunk=frames.slice(i,i+6),before=performance.now();
+      for(const packet of chunk)decoder.decode(new EncodedVideoChunk(packet));
+      const due=performance.now()+10000;
+      while(!failed&&queue.length<chunk.length&&performance.now()<due)await new Promise(r=>setTimeout(r,4));
+      if(failed||queue.length!==chunk.length)throw Error('Decode failed at frame '+(i+queue.length)+'. '+(failed?.message||'Timeout'));
+      decode+=performance.now()-before;
+      const stamp=performance.now();
+      while(queue.length){const f=queue.shift();try{record(f,all.length)}finally{f.close()}}
+      processing+=performance.now()-stamp;
+      modelLabel('Full analysis · '+all.length+' / '+frames.length+' frames');
+      await new Promise(r=>setTimeout(r,4))
+    }
+    await decoder.flush();
+    if(failed||queue.length||all.length!==frames.length)throw Error('Incomplete frame batch.');
+  }finally{if(decoder.state!=='closed')decoder.close();for(const f of queue)f.close()}
+  if(!best||samples.length<7)throw Error('No reliable identity. Previous model retained.');
+  const audit={expected:frames.length,decoded:all.length,retries,missing,processingMs:Math.round(processing),
+    decodeWaitMs:Math.round(decode),elapsedMs:Math.round(performance.now()-start),ptsHash:await checksum(new Blob([frames.map(f=>f.timestamp/1000).join(',')])),
+    weak:samples.filter(v=>v.confidence==='weak cues').length,method:'contrast-45 plus native eye patches',analysisSize:[640,360],marksOrder:['pupils 2','lip 1','left brow 5 lids 2','right brow 5 lids 2','contour 6','left shoulder 11','right shoulder 11']};
+  return {...best,views,source:{id:m.id,plan:m.capture.purpose.slice(0,6),bytes:m.bytes,motion:3,audit,samples}}
+}
+// Isolated text interface. Only a trusted Studio server integration may supply transport.
+function behaviorD(track){
+  let mode='idle',intent='attend',at=0,prior=0,output=null;
+  const allowed=['idle','listening','thinking','responding','interrupted','offline'];
+  function event(state,gesture='attend',now=performance.now()){
+    if(!allowed.includes(state)||!['attend','nod','question','consider'].includes(gesture))return false;
+    mode=state;intent=gesture;at=now;return true
+  }
+  function sample(ms,now=performance.now()){
+    const p={yaw:0,roll:0,lean:0,nod:0,browL:0,browR:0,shoulderL:0,shoulderR:0,...track(ms)},age=(now-at)/1000;
+    const focus=mode!=='idle'&&mode!=='offline',listen=mode==='listening',think=mode==='thinking',reply=mode==='responding';
+    if(focus){
+      const nod=reply&&intent==='nod'?Math.exp(-(((age-.36)/.18)**2))*.73:0;
+      p.yaw=p.yaw*.23+(think?.43:0);p.roll=p.roll*.32+(think?-.045:listen?.032:0);
+      p.lean=p.lean*.25+(listen?.036:0);p.nod=p.nod*.24+nod+(listen?-.21:think?.22:0);
+      p.gaze=think?.025:0;p.vertical=think?-.012:0;
+      p.browL=p.browL*.18+(listen?.32:think?.51:reply?.25:0);
+      p.browR=p.browR*.18+(intent==='question'?.62:listen?.32:think?-.17:0);
+      p.shoulderL=.18*p.shoulderL+p.nod*.068;p.shoulderR=.18*p.shoulderR+p.nod*.068+p.roll*.62
+    }
+    const k=prior?1-Math.exp(-(now-prior)/(mode==='interrupted'?64:118)):1;
+    prior=now;
+    for(const key of ['yaw','roll','lean','nod','gaze','vertical','browL','browR','shoulderL','shoulderR']){
+      p[key]=(output?.[key]||0)*(1-k)+(p[key]||0)*k
+    }
+    p.jaw=0;output=p;return p
+  }
+  return {event,sample,get state(){return mode}}
+}
+function adapterD(emit,display,transport=null){
+  let seq=0,abort,timeout;
+  const stop=()=>{seq++;abort?.abort();clearTimeout(timeout)};
+  const settle=(delay)=>{clearTimeout(timeout);timeout=setTimeout(()=>emit('idle'),delay)};
+  const interrupt=()=>{stop();emit('interrupted');display('Interrupted.');settle(650)};
+  const listen=()=>{stop();emit('listening');settle(3400)};
+  async function ask(value){
+    const text=value.trim().slice(0,600);if(!text)return;
+    stop();const id=seq;abort=new AbortController();
+    emit('thinking','consider');display(transport?'Waiting for Vox…':'Simulating a response locally…');
+    const limit=new Promise((_,reject)=>{timeout=setTimeout(()=>{reject(Error());abort.abort()},15000)});
+    try{
+      const job=transport?transport({text},abort.signal):new Promise(resolve=>setTimeout(()=>resolve({text:'Local motion test complete.',intent:text.includes('?')?'question':'nod'}),1350));
+      const result=await Promise.race([job,limit]);
+      if(id!==seq)return;
+      if(!result||typeof result.text!=='string'||!result.text.trim()||result.text.length>4000||
+        !['nod','question','attend','consider'].includes(result.intent)||Object.keys(result).some(k=>!['intent','text'].includes(k)))throw Error();
+      emit('responding',result.intent);display(result.text);settle(2400)
+    }catch{if(id===seq){emit('offline');display('No valid response. Ready to retry.');settle(2400)}}
+  }
+  return {listen,ask,interrupt}
+}
+let controllerD;
+const interactionD=adapterD((s,g)=>{if(controllerD?.event(s,g))el('behavior').textContent=s},t=>el('replyD').textContent=t);
+el('questionD').oninput=()=>interactionD.listen();
+el('promptD').onsubmit=e=>{e.preventDefault();interactionD.ask(el('questionD').value)};
+el('interruptD').onclick=()=>interactionD.interrupt();
+
 function showD(model){
   clearD();activeModel=model;
   const {data,ref}=model,canvas=el('person'),engine=new PortraitRenderer(canvas,()=>{});
-  const state=gestureTrack(data);
+  const state=behaviorD(gestureTrack({...data,seed:crypto.getRandomValues(new Uint32Array(1))[0]}));
+  controllerD=state;el('behavior').textContent='idle';
   engine.load(ref,data.points);el('emptyD').hidden=true;canvas.hidden=el('pauseD').hidden=false;
   let prior=0,time=0,count=0,baseline=0,blinks=0,closed=false,peak=0;
   function step(){
     if(paused||document.hidden||!el('lab').hidden||busy||stream){prior=0;liveId=setTimeout(step,180);return}
     const now=performance.now(),dt=prior?now-prior:0;prior=now;time+=dt;
     liveId=setTimeout(step,33);
-    const pose=state(time);if(!closed&&pose.blink>.5)blinks++;closed=pose.blink>.5;
+    const pose=state.sample(time);if(!closed&&pose.blink>.5)blinks++;closed=pose.blink>.5;
     const start=performance.now();engine.render(pose);peak=Math.max(peak,performance.now()-start);count++;
     if(time-baseline>=1000){
-      el('motionStats').textContent='Listening · '+(1000*count/(time-baseline)).toFixed(1)+' fps · '+Math.floor(time/1000)+' s · '+blinks+' blinks';
+      el('motionStats').textContent='Motion · '+(1000*count/(time-baseline)).toFixed(1)+' fps · '+Math.floor(time/1000)+' s · '+blinks+' blinks';
       el('motionStats').title='Peak draw '+peak.toFixed(1)+' ms';count=0;baseline=time;
     }
   }
@@ -934,7 +1147,8 @@ async function syncD(base,items,ticket){
     try{store=await base.getDirectoryHandle(modelFolder)}catch(e){if(e.name!=='NotFoundError')throw e}
     let model=store?await currentVersion(store):null;check();
     if(model&&model.data.version!==activeModel?.data.version)showD(model);
-    const pending=items.filter(eligibleD).filter(m=>!model?.data.sources.some(s=>s.id===m.id&&s.bytes===m.bytes&&s.motion===2))
+    const needsFull=m=>m.file==='original.webm'&&m.capture.purpose.startsWith('DD-001');
+    const pending=items.filter(eligibleD).filter(m=>!model?.data.sources.some(s=>s.id===m.id&&s.bytes===m.bytes&&(s.motion===3||(!needsFull(m)&&s.motion===2))))
       .sort((a,b)=>a.capture.purpose.localeCompare(b.capture.purpose)||a.id.localeCompare(b.id));
     if(!model&&!pending.some(m=>m.capture.purpose.startsWith('DD-001'))){
       modelLabel('Folder connected. Record DD-001 to create your first silent portrait.');return
@@ -944,7 +1158,7 @@ async function syncD(base,items,ticket){
       const additions=[];
       for(const m of pending){
         if(!model&&!additions.length&&!m.capture.purpose.startsWith('DD-001'))continue;
-        try{const a=await analyzeD(base,m,check);if(model||additions.length)delete a.ref;additions.push(a)}
+        try{const a=await (needsFull(m)?fullD:analyzeD)(base,m,check);if(model||additions.length)delete a.ref;additions.push(a)}
         catch(e){check();errors.push(info(e))}
       }
       if(additions.length){
@@ -954,7 +1168,7 @@ async function syncD(base,items,ticket){
       }
     }
     check();
-    if(model)modelLabel('Loaded from '+base.name+' · '+model.data.sources.length+ (model.data.sources.length===1?' take · ':' takes · ')+model.data.version.slice(0,10)+(model.data.sources.some(s=>s.motion===2)?' · Recorded gestures':''));
+    if(model)modelLabel('Loaded from '+base.name+' · '+model.data.sources.length+ (model.data.sources.length===1?' take · ':' takes · ')+model.data.version.slice(0,10)+(model.data.sources.some(s=>s.motion===3)?' · Full frame analysis':model.data.sources.some(s=>s.motion===2)?' · Sampled gestures':''));
     if(errors.length)modelLabel((model?'Portrait available. ':'')+errors.join(' '));
     if(!canWrite||errors.length){el('connectD').hidden=false;if(!canWrite)modelLabel('Reconnect to allow automatic updates.')}
   };
