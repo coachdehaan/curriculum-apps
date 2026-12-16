@@ -1,22 +1,22 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.2</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.3</title>
 <style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
 
 .storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
 
 body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;font-size:25px}main{max-width:1180px}section{padding:16px}h2{margin:0 0 10px;font-size:20px}select,input,textarea,button,a{border:1px solid #c1ceca;border-radius:6px;color:inherit;background:white}button,a{padding:9px 14px;font-weight:600}button:disabled{opacity:.5}button:enabled:hover{outline:2px solid #729a90}#record{background:#b73427;color:white}#start{background:#185651;color:white}video{width:100%;aspect-ratio:16/9;max-height:50vh;border-radius:8px;margin:0}label{font-size:14px}#level{width:65%}#actual,#location,#details{font-size:13px;overflow-wrap:anywhere}#status{font-weight:600;margin:.6rem 0}#clock{font:16px monospace}#notes{font:22px/1.5 Georgia;height:270px;padding:12px;background:#fffcf4}#plan, #takes{width:100%}#fields{display:grid;grid-template-columns:1fr 1fr}#fields input{width:100%}#deck{display:grid;grid-template-columns:1.85fr 1fr;gap:14px}#location{margin:0 0 12px}#takes{margin-bottom:10px}#details{white-space:pre-wrap}a{display:inline-block} [hidden]{display:none!important}@media(max-width:840px){#deck{display:block}}
 </style>
-<header><h1>Teacher Studio</h1><button id="goLab">Digital Mr. D Lab</button><span>Web 1.2 · Local recording</span></header>
+<header><h1>Teacher Studio</h1><button id="goLab">Digital Mr. D Lab</button><span>Web 1.3 · Local recording</span></header>
 <style>
 #lab{max-width:1180px;margin:auto;padding:16px}#lab *{box-sizing:border-box}#lab button,#goLab{font-size:14px;border-radius:7px;margin:3px 1px;padding:9px 13px}#lab button:enabled:hover{outline:2px solid #ca8f43}#lab .primary,#goLab{background:#125550;color:white;border:1px solid #ffffff55}#lab h2{font:600 21px Georgia,serif;margin:0 0 9px}#lab p{font-size:14px;line-height:1.45;margin:7px 0}#lab section{padding:16px;min-width:0}#lab select{max-width:100%}#lab video,#stage{width:100%;aspect-ratio:16/9;max-height:none;display:block;margin:8px 0;background:#0c2526;border-radius:7px;object-fit:contain}#stage{cursor:crosshair;touch-action:manipulation}#labTop,.labRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#workspace{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}#labTop{margin-bottom:14px}#labTop h1{font-size:27px}#labLog{background:#deece5;padding:10px;border-left:3px solid #216f61;overflow-wrap:anywhere}#cards{display:flex;gap:6px;overflow-x:auto;min-height:70px}#lab #cards button{padding:4px;min-width:146px;line-height:1.45}#cards canvas{display:block;width:136px;border-radius:4px}#lab button[aria-pressed=true]{background:#154747;color:white}#lab button:disabled{opacity:.45}#lab .tag{font:bold 11px system-ui;letter-spacing:1px;color:#206457}#labMetrics,#labTiming{font:13px monospace}#lab details{margin-top:8px}#lab summary{cursor:pointer}#lab label{margin:4px 0}#lab .subtle{color:#4f6661;font-size:13px}#lab #states{display:flex;flex-wrap:wrap}#lab #states button{flex:1;padding:7px}#labTake{width:100%}#labNotice{max-width:590px}#labSave{margin-top:10px}#labReady{font-weight:600}#lab #labOpen{font-size:15px}#labMotion{width:100%}@media(max-width:850px){#workspace{display:block}#lab{padding:10px}header{flex-wrap:wrap}}
 </style>
 <div id="lab" hidden>
 <div id="labTop"><h1>Digital Mr. D Lab</h1><button id="backStudio">← Back to recorder</button></div>
 <section>
-<div class="labRow"><div id="labNotice"><strong>Automatic visual review</strong><p>Choose your Teacher Studio folder. Studio will analyze DD-001 and save a provisional preview there for your review. Keep this tab visible.</p></div><div><button class="primary" id="labOpen">Choose folder & build preview</button> <button id="labDemo">Try a test face</button></div></div>
+<div class="labRow"><div id="labNotice"><strong>Automatic listening draft</strong><p>Choose your Teacher Studio folder. Studio will analyze DD-001 and save a silent working draft there. Keep this tab visible.</p></div><div><button class="primary" id="labOpen">Choose folder & build preview</button> <button id="labDemo">Try a test face</button></div></div>
 <select id="labTake" aria-label="Local reference take"></select>
 <button id="autoRun" class="primary" disabled>Analyze selected take</button> <span id="cueStats"></span><p role="status" id="labLog">Open the folder containing the take folders. DD-007 is held out.</p>
 </section>
-<section id="previewBox" hidden><div class="tag">PROVISIONAL · SILENT 2D MOTION TEST</div><h2>Review your likeness</h2><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><video id="labResult" style="max-width:640px;flex:2 1 380px" controls loop playsinline muted hidden></video><div style="flex:1 1 210px"><p id="receipt"></p><div id="reviewBar" hidden><p id="reviewText">Does this look like you?</p><button class="primary" id="approve">Keep this likeness</button><button id="reject">Reject</button><button id="retry">Try another frame</button></div><p class="subtle">Head, eyelid and jaw movements come from a timed control signal. This test has no speech. Approval applies only to this private version.</p></div></div></section>
+<section id="previewBox" hidden><div class="tag">PROVISIONAL · SILENT 2D MOTION TEST</div><h2>Listening and thinking</h2><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><video id="labResult" style="max-width:640px;flex:2 1 380px" controls loop playsinline muted hidden></video><div style="flex:1 1 210px"><p id="receipt"></p><div id="reviewBar" hidden><p id="reviewText">Draft saved. Feedback is optional.</p><button class="primary" id="approve">Favorite reference</button><button id="reject">Skip</button><button id="retry">Try another frame</button></div><p class="subtle">A still portrait blinks, tilts and nods. Speech and jaw controls stay off during this test.</p></div></div></section>
 <div id="workspace">
 <section>
 <div class="tag">01 &nbsp; / &nbsp; ORIGINAL FOOTAGE</div><h2>Ranked alternatives</h2>
@@ -43,7 +43,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 <p id="labMetrics">Waiting for motion</p>
 <p class="subtle">Live controls deform one photograph. Speaking uses a timed jaw signal without sound or word matching. Eyelids, glasses and teeth can distort. No model has been trained.</p>
 <details><summary>Optional audio-level test</summary><label>Separate local speech clip <input id="voiceFile" type="file" accept="audio/*,video/webm,video/mp4"></label><audio id="driveVoice" controls hidden></audio><p>Press Play to drive the jaw from loudness. No phoneme matching or audio export.</p></details><details><summary>Manual save</summary>
-<label><input type="checkbox" id="like"> I choose this frame as my reference.</label><br>
+<label><input type="checkbox" id="like"> Mark this reference as a favorite (optional).</label><br>
 <button class="primary" id="labSave">Save reference & samples</button>
 <button id="renderLab">Render 6 s test</button>
 <p class="subtle">Each save creates a new derived folder in the selected take. The silent test renders 144 frames from a control signal. Originals remain unchanged.</p>
@@ -243,7 +243,7 @@ el('fallback').onclick=()=>destination(true);
 async function openTake(meta){
   const now=new Date().toISOString();
   key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
-  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.2'};
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.3'};
   if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
   checkpoint=0;writer=null;
   if(root){
@@ -373,9 +373,18 @@ function signal(state,ms){
     nod:still?0:listen?.85*Math.pow(Math.max(0,Math.sin(t*3)),4):.14*Math.sin(t*2.7),
     brow:look?.7:listen?.28:0,jaw:talk?Math.max(0,Math.sin(14*t)+.25*Math.sin(29*t))*(.63+.3*Math.sin(5*t)):0}
 }
+// Silent loop. Independent timing for eyelids, weight shift and acknowledgment.
 function proofTrack(ms){
-  const state=ms<1500?'Listening':ms<3000?'Thinking':ms<5500?'Speaking':'Interrupted';
-  return {...signal(state,ms),state}
+  const t=ms/1000;
+  const ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+  const pulse=(a,b,c,e)=>ease((t-a)/(b-a))*(1-ease((t-c)/(e-c)));
+  const look=pulse(1.74,2.39,3.48,4.24),settle=pulse(.08,1.14,1.64,2.56);
+  const blink=pulse(.929,1,1.025,1.18)+pulse(3.743,3.833,3.858,4.04);
+  return {ms,state:look>.5?'Thinking':'Listening',blink,jaw:0,
+    yaw:.45*look-.17*settle-.09*pulse(4.22,4.85,5.1,5.93),
+    roll:.019*look-.008*settle,
+    brow:.23*pulse(.12,.54,.72,1.24)+.16*pulse(3.95,4.29,4.81,5.67),
+    nod:.09*(Math.cos(t*Math.PI/3)-1)+.53*pulse(4.13,4.39,4.43,4.86)-.10*pulse(4.6,4.95,5.04,5.49)}
 }
 class PortraitRenderer {
   constructor(canvas,report){
@@ -404,7 +413,7 @@ class PortraitRenderer {
     };step()
   }
   trigger(name){this.pulse={name,start:performance.now(),duration:name==='blink'?140:370};if(!this.frame)this.start()}
-  render({ms,blink=0,yaw=0,nod=0,brow=0,jaw=0}){
+  render({ms,roll=0,blink=0,yaw=0,nod=0,brow=0,jaw=0}){
     const [a,b,c]=this.points,d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)*.5,cy=(a.y+b.y)*.5;
     const src=this.src.data,out=this.dst.data;out.set(src);
     const x0=Math.max(0,Math.floor(cx-2*d)),x1=Math.min(639,Math.ceil(cx+2*d));
@@ -413,8 +422,8 @@ class PortraitRenderer {
       const u=(x-cx)/d,v=(y-cy)/d;
       let mask=clamp(1-u*u*.26-(v-.23)*(v-.23)*.15);
       if(mask===0)continue;
-      mask=mask*mask*(3-2*mask);
-      let px=x-yaw*d*.126*mask,py=y-d*(nod*.115+.027*yaw*u)*mask;
+      mask=clamp(mask*1.65);mask=mask*mask*(3-2*mask);
+      let px=x-d*(yaw*.126-roll*(v-1))*mask,py=y-d*(nod*.115+.027*yaw*u+roll*u)*mask;
       const eye=x<cx?a:b,ex=(px-eye.x)/d,ey=(py-eye.y)/d;
       if(Math.abs(ex)<.38&&Math.abs(ey)<.6){
         const h=clamp(1-ex*ex*7.2);
@@ -700,8 +709,8 @@ function controls(){
   for(const b of states)b.disabled=!aligned||working;
   for(const k of ['labTake','labOpen','backStudio','labDemo','like','motionType'])$(k).disabled=working;
   $('reviewMotion').disabled=$('labMotion').disabled=!motion.length||working;
-  $('labSave').disabled=!aligned||!take||!$('like').checked||working;
-  $('renderLab').disabled=!aligned||working||(!demo&&!$('like').checked);
+  $('labSave').disabled=!aligned||!take||working;
+  $('renderLab').disabled=!aligned||working;
   $('labOpen').disabled=!direct||working;
   $('labTake').disabled=working||!$('labTake').options.length;
   $('cards').inert=working;
@@ -875,7 +884,7 @@ $('restoreRef').onclick=attempt(async()=>{
           const f=await item.getFile();if(f.size>4096)continue;
           const review=JSON.parse(await f.text());if(!decision||review.at>decision.at)decision=review
         }
-        if(decision?decision.decision!=='accepted':!data.reference.selected)continue;
+        if(decision&&decision.decision!=='accepted')continue;
         if(!best||data.created>best.data.created)best={entry,data}
       }catch{}
     }
@@ -885,7 +894,7 @@ $('restoreRef').onclick=attempt(async()=>{
     if(file.size>10000000||marks.length!==3||!marks.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=640&&p.y>=0&&p.y<=360))throw Error('Invalid saved reference.');
     const bitmap=await createImageBitmap(file);
     const image=draw(bitmap,bitmap.width,bitmap.height);bitmap.close();
-    choose({image,t:ref.seconds,detail:ref.detail});points=marks;$('like').checked=true;still();
+    choose({image,t:ref.seconds,detail:ref.detail});points=marks;$('like').checked=false;still();
     msg('Restored the saved portrait and alignment from '+new Date(best.data.created).toLocaleString()+'. Recorded samples remain in the previous version.')
   }catch(e){if(e.name==='NotFoundError')msg('No saved reference yet. Compare frames to choose one.');else throw e}
   finally{working=false;controls()}
@@ -901,7 +910,7 @@ async function save(result,provisional=false){
   const original=await getTake(dir);if(original.bytes!==take.bytes||!valid(original))throw Error('Source changed. Reopen the folder.');
   const derived=await dir.getDirectoryHandle('derived',create);
   const name='lab-v0-'+crypto.randomUUID(),out=await derived.getDirectoryHandle(name,create);
-  const data={version:'Lab V0.2',created:new Date().toISOString(),original:{id:take.id,file:take.file,bytes:take.bytes,purpose:take.capture.purpose,scope:take.capture.scope,synthetic:!!take.capture.synthetic},
+  const data={version:'Lab V0.3',created:new Date().toISOString(),original:{id:take.id,file:take.file,bytes:take.bytes,purpose:take.capture.purpose,scope:take.capture.scope,synthetic:!!take.capture.synthetic},
     reference:{file:'reference.jpg',seconds:reference.t,detail:reference.detail,selected:!provisional,review:provisional?"pending":"manual",points640x360:points,order:['imageLeftPupil','imageRightPupil','lipSeam']},
     candidates:choices.map(c=>({seconds:c.t,detail:c.detail,cues:c.cues})),recordedMotion:[],render:null};
   await put(out,'reference.jpg',await jpg(reference.image));
@@ -921,7 +930,7 @@ async function save(result,provisional=false){
   if(provisional)autoVersion=out;
   msg('Saved beside the original in '+root.name+' / '+take.id+' / derived / '+name);
 }
-async function process(render,provisional=false){
+async function process(render,provisional=!$('like').checked){
   if(working||scanType)return msg('Finish sampling first.');
   stop();video.pause();working=true;controls();let result;
   try{
@@ -937,7 +946,7 @@ async function process(render,provisional=false){
       v.play().catch(()=>{});
     }
     if(demo)return msg('Test face rendered in memory. No owner recording used.');
-    msg('Writing a new private version…');await save(result,provisional);if(provisional){reviewResult=result;reviewUI(true);$('reviewText').textContent='Does this look like you?';$('previewBox').scrollIntoView({block:'center'})}
+    msg('Writing a new private version…');await save(result,provisional);if(provisional&&render){reviewResult=result;reviewUI(true);$('reviewText').textContent='Draft saved. Feedback is optional.';$('previewBox').scrollIntoView({block:'center'})}
   }finally{working=false;controls()}
 }
 $('labSave').onclick=attempt(()=>process(false));$('renderLab').onclick=attempt(()=>process(true));
