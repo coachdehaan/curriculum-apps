@@ -1,10 +1,10 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=voicefirst-20261215-r1';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=navigation-20261216-r1';
 import {assertConversationAdapter} from './conversation-adapter.mjs?build=diagnostics-20261215-r1';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=diagnostics-20261215-r1';
-import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=voicefirst-20261215-r1';
+import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=navigation-20261216-r1';
 import {OWNER_MEMORY_TOOL_DEFINITIONS,OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=voicefirst-20261215-r1';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=navigation-20261216-r1';
 import {normalizeVoiceDiagnostic} from './voice-diagnostics.mjs?build=diagnostics-20261215-r1';
 import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=vox-v1-20261211-r8';
 
@@ -399,7 +399,7 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     endVisualSharing:()=>!!(active()&&binding?.reserved&&!isOwnerConversation(binding)&&scope(host.snapshot())===scope(binding)&&voice?.endVisualSharing?.()),
     requestVisualReply:()=>!!(active()&&binding?.reserved&&!isOwnerConversation(binding)&&scope(host.snapshot())===scope(binding)&&voice?.requestVisualReply?.()),
     classroomAction:async(name,args)=>{if(!active()||!binding?.reserved||isOwnerConversation(binding)||scope(host.snapshot())!==scope(binding)||typeof host.classroomTool!=='function')throw Error('Start the lesson voice session first.');return await host.classroomTool({name,arguments:args,call_id:crypto.randomUUID(),operation_id:crypto.randomUUID(),learner:binding.learner,session_id:binding.session_id,run_id:binding.run_id})},
-    runId:()=>active()&&binding?.reserved?binding.run_id:null,stop:(reason='owner_stop')=>voice?.stop(reason),stopAndDrain:(reason='owner_stop')=>voice?.stopAndDrain?.(reason)||Promise.resolve(voice?.stop(reason)),whenIdle:()=>flushing||Promise.resolve(),retireOwnerConversation};
+    runId:()=>active()&&binding?.reserved?binding.run_id:null,stop:(reason='owner_stop')=>voice?.stop(reason),stopAndDrain:(reason='owner_stop')=>voice?.stopAndDrain?.(reason)||Promise.resolve(voice?.stop(reason)),whenIdle:()=>flushing||Promise.resolve(),hasUnconfirmedSaves:()=>!!(queue.length||saveFailed||flushing),retireOwnerConversation};
 }
 if(typeof window!=='undefined'&&window.academyVoiceHost){
   window.academyLiveVoice=mountVoicePanel();

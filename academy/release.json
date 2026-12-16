@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-15T22:19:38.133Z",
+  "built": "2026-12-16T17:01:14.020Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -14,8 +14,8 @@
     },
     {
       "path": "app.js",
-      "bytes": 122715,
-      "sha256": "08250e4478828b93710561a9eb0f9d6dc4670893395e897912fc5b66db0126f9"
+      "bytes": 125117,
+      "sha256": "3aa4ab9f5a61c557b69242e95244b92e6a0d5131ab2e5761f10c27e2ee284de2"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -29,8 +29,8 @@
     },
     {
       "path": "classroom-tools.mjs",
-      "bytes": 13002,
-      "sha256": "dffc5ff054f9f08c4118f79b2b5ea5cf0c2a8f3f6f3b387b8f0010788389385c"
+      "bytes": 14753,
+      "sha256": "5cd701cae979215977a4e2b808f9fa41bd245e5946f6c25db89f98d429c0ea14"
     },
     {
       "path": "conversation-adapter.mjs",
@@ -40,7 +40,7 @@
     {
       "path": "index.html",
       "bytes": 16136,
-      "sha256": "43d94d3251942b5f4f5c335bb46c04ffb7f3b274b050019f6ccf05433f947d47"
+      "sha256": "ccea11b153827aac2ffc38b2213284695d1d97b0fca1738e2cb32398c41cbfb6"
     },
     {
       "path": "learner-recall.mjs",
@@ -104,13 +104,13 @@
     },
     {
       "path": "realtime-voice.mjs",
-      "bytes": 31726,
-      "sha256": "4493552b1c255d0a3a2d75d35600a431ad890a805ba1e6804e2268291f6bb4dd"
+      "bytes": 31916,
+      "sha256": "21296e3e2c836d3cb3d555ec6be3752b055deebef10cff9b5652562c6cbd480a"
     },
     {
       "path": "styles.css",
-      "bytes": 48146,
-      "sha256": "f2351d1512132d80b4306c70c9e807f6afbd0392045975372baab064f5e4c0d7"
+      "bytes": 48688,
+      "sha256": "01d8554e9fc6c82859cbf3b050243682546c8247d3568a307dba7d1f2fd0e1f7"
     },
     {
       "path": "teacher-floor.mjs",
@@ -129,8 +129,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 17426,
-      "sha256": "1a0124b9e9d58a1ba70a7b8f37dc8c4a0dbe8c2d1d79e66541aa2d235aa412a5"
+      "bytes": 23811,
+      "sha256": "8ceed34055fdc0d0af30a68993eb613d0f8ec4d5abb7632bc25d99eab8591726"
     },
     {
       "path": "vendor/LICENSE.livekit-client.txt",
@@ -169,8 +169,8 @@
     },
     {
       "path": "voice-ui.mjs",
-      "bytes": 36368,
-      "sha256": "104a00ce6dfe5c274223032f78430e83c5c80ddfc1f5166797ebf17ec3187133"
+      "bytes": 36431,
+      "sha256": "7d01cc6f7750680f7c5169f45f063b325f1254eb0f10e0202293987a41d61240"
     },
     {
       "path": "vox-avatar.mjs",
@@ -183,7 +183,7 @@
       "sha256": "b8f9d35dee894c7f7c578e72b83bf7ba6287056409787ac33c40d0d1f2e1bdcc"
     }
   ],
-  "source_commit": "da7cf2294f77a3cedf9e2e9ca1e5c3e6b695dd9f",
-  "backend_version": 71,
-  "backend_deployment": "appgdep_6b21be1a5c6881918be79560361a6fa4"
+  "source_commit": "e12a8ebb36f49de13ff7dbafc7c0498d91245594",
+  "backend_version": 72,
+  "backend_deployment": "appgdep_6b22c4604a1081919a076bf76d7d5cdc"
 }

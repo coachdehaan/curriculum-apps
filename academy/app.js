@@ -1,19 +1,19 @@
-import {createUnitReader} from './unit-reader.mjs?build=voicefirst-20261215-r1';
+import {createUnitReader} from './unit-reader.mjs?build=navigation-20261216-r1';
 import {ownerSession} from './owner-session.mjs';
-import {createPhase3UI} from './phase3-ui.mjs?build=voicefirst-20261215-r1';
-import {readLearnerRecall} from './learner-recall.mjs?build=voicefirst-20261215-r1';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=voicefirst-20261215-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=voicefirst-20261215-r1';
+import {createPhase3UI} from './phase3-ui.mjs?build=navigation-20261216-r1';
+import {readLearnerRecall} from './learner-recall.mjs?build=navigation-20261216-r1';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=navigation-20261216-r1';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=navigation-20261216-r1';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
-let bootstrap=null,state=null,ownerConversation=null,learner='student_alpha',sid='',tab=location.hash.slice(1)||'lesson',busy=false,connected=false,lastResult=null,lastAction='',drafts={},follow=true,notesScroll=0,lastNotesCueKey=null,pending=null,generation=0,dismissedDiagramEventId=null,dismissedSimulationEventId=null,simulationSaving=false;const simulationDrafts=new Map();
+let bootstrap=null,state=null,ownerConversation=null,entryMode='home',learner='student_alpha',sid='',tab=location.hash.slice(1)||'lesson',busy=false,connected=false,lastResult=null,lastAction='',drafts={},follow=true,notesScroll=0,lastNotesCueKey=null,pending=null,generation=0,dismissedDiagramEventId=null,dismissedSimulationEventId=null,simulationSaving=false;const simulationDrafts=new Map();
 const boundNotesBoxes=new WeakSet();
 let learnerRecall={scope:'',status:'idle',evidence:[]};const confirmedLearnerSaves=new Set();
 const phase3UI=createPhase3UI({request:api,escape:esc,getScope:()=>({active:!!state&&state.session.purpose==='LEARNING',learner,session_id:sid,ownerSession:ownerConversation?.session_id||''})});
-const unitReader=createUnitReader({request:api,escape:esc,getScope:()=>({active:!!state&&state.session.purpose==='LEARNING',learner,session_id:sid})});
+const unitReader=createUnitReader({request:api,escape:esc,getScope:()=>({active:entryMode==='class'&&!!state&&state.session.purpose==='LEARNING',learner,session_id:sid})});
 let catalogBrowser={scope:'',status:'Not connected yet.',items:[],selected:null,busy:false};
 function catalogPanel(){
   const c=catalogBrowser;
@@ -70,7 +70,9 @@ function controls(){
   if(startLive)startLive.disabled=busy||!connected||!!pending||!bootstrap?.voice_experiment?.enabled||!window.academyLiveVoice;
   const ownerStart=$('#start-owner-conversation');if(ownerStart)ownerStart.disabled=busy||!connected||!!pending||!window.academyLiveVoice;
   const simulationSave=document.querySelector('[data-simulation-save]');if(simulationSave)simulationSave.disabled=busy||!!pending||simulationSaving||!window.academyLiveVoice?.runId?.();
-  $('#opening').hidden=!!state||!!ownerConversation;document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab===tab));
+  $('#opening').hidden=true;
+  for(const id of ['enter-live-conversation','enter-live-class']){const e=document.getElementById(id);if(e)e.disabled=busy||!connected||!!pending;}
+  document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab===tab));
   if(window.academyVoiceHost&&typeof window.dispatchEvent==='function'&&typeof queueMicrotask==='function')queueMicrotask(()=>window.dispatchEvent(new Event('academy-state')));
 }
 function setConnected(value){if(connected===value)return;connected=value;controls()}
@@ -171,14 +173,17 @@ function activeBoardAid(){
   if(e.kind==='classroom.diagram_shown'&&e.id!==dismissedDiagramEventId)return diagramCard();
   return '';
 }
-function studio(){return '<div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+(unitReader.panel())+'</aside></div><details class="owner-lesson-tools"><summary>Owner tools</summary><button type="button" class="text-button" data-tab="overview">Curriculum and progress overview</button></details>'}
+function studio(){return '<button type="button" class="secondary" id="back-to-home">Back to Academy</button><div class="teacher-layout">'+teacher()+'<aside class="teacher-notes">'+(unitReader.panel())+'</aside></div><details class="owner-lesson-tools"><summary>Owner tools</summary><button type="button" class="text-button" data-tab="overview">Curriculum and progress overview</button></details>'}
 function classroomOverview(){return '<section class="card"><div class="card-body"><h2>Owner lesson tools and records</h2><p class="subtle">Draft review, planning and fictional learner evidence.</p><div class="form-actions"><button type="button" class="secondary" data-tab="lesson">Return to lesson</button><button type="button" class="secondary" id="return-owner-conversation">Return to private conversation</button><button type="button" class="secondary" id="open-simulation">Open coefficient sandbox</button><button type="button" class="secondary" data-phase3-action="review">Review source references</button></div><div id="phase3-admin-review"></div></div></section>'+progressCard()+simulationCard()+diagramCard()+courseNotes()+checkedWaterPractice()+'<section class="card" id="learner-recall-panel">'+learnerRecallContents()+'</section>'}
 function syncBoardHeader(){
   if(!state||ownerConversation)return;
   const board=tab==='lesson'?unitReader.context():null,title=$('#page-title h1'),eyebrow=$('#page-title .eyebrow');
   if(title)title.textContent=board?.title||(tab==='overview'?'Curriculum and progress':'Stoichiometry');
   if(eyebrow)eyebrow.textContent=board?'CHEMISTRY · LESSON':tab==='overview'?'OWNER OVERVIEW':'CHEMISTRY · LESSON 01';
-  if(board){const total=board.total_cues,position=board.segment_index+1;$('#progress-label').textContent='Section '+(board.anchor.section_index+1)+' of '+board.section_count+' · Cue '+(board.anchor.cue_index+1)+' of '+board.cue_count;$('#progress-bar').style.width=(position/total*100)+'%';$('.lesson-meta>span').textContent=String(position).padStart(2,'0')+' / '+total+' cues'}
+  if(board){const total=board.total_cues,position=board.segment_index+1,review=board.navigation?.mode==='review';
+    $('#progress-label').textContent=(review?'Temporary review · ':'')+'Section '+(board.anchor.section_index+1)+' of '+board.section_count+' · Cue '+(board.anchor.cue_index+1)+' of '+board.cue_count;
+    $('#progress-bar').style.width=(review?0:(board.completed_sections?.length||0)/board.section_count*100)+'%';
+    $('.lesson-meta>span').textContent=String(position).padStart(2,'0')+' / '+total+' cues'}
 }
 window.addEventListener('academy-board-step',()=>{syncBoardHeader();window.dispatchEvent?.(new Event('academy-state'))});
 function vector(q,prefix){const formulas=[...q.reactants,...q.products];return`<div class="equation-inputs">${formulas.map((f,i)=>`${i===q.reactants.length?'<span>→</span>':i?'<span>+</span>':''}<label><input id="${prefix}-${i}" data-vector="${prefix}" data-index="${i}" inputmode="numeric" maxlength="5" value="1" aria-label="${esc(prefix)} coefficient before ${esc(f)}"><span>${esc(f)}</span></label>`).join('')}</div>`}
@@ -473,7 +478,7 @@ async function finalizeOwnerConversation({conversation_id,rotate=false,drain=fal
       const savedText=memory.saved===true?`Previous session saved at Medulla revision ${memory.memory_revision??current.memory_revision}. A fresh context check will run before Vox speaks.`:'No conversation transcript needed saving. A fresh context check will run before Vox speaks.';
       const queueNote=retiredVoice?.discarded_events?` ${retiredVoice.discarded_events} old voice-status event(s) remained unconfirmed after the session closed; the saved memory is preserved.`:'';
       ownerConversation=newOwnerConversation({memory_revision:current.memory_revision,memory_generation:current.memory_generation,automatic_profile:current.automatic_profile,memory_status:savedText,continuity_status:'Medulla context will be checked fresh before Vox speaks.',summary_status:savedText+queueNote});render();notice(memory.saved===true?'Whole-session memory saved. A fresh voice session is ready.':'Voice stopped. A fresh voice session is ready.');
-    }else{ownerConversation=null;render();const memoryText=memory.saved===true?`Whole-session memory saved at revision ${memory.memory_revision??current.memory_revision}.`:noTranscript?'There was no transcript to save.':`Automatic memory was not confirmed (${memory.error_code||memory.status||'unavailable'}).`;notice('Conversation ended. '+memoryText,memory.saved!==true&&!noTranscript)}
+    }else{ownerConversation=null;entryMode='home';render();const memoryText=memory.saved===true?`Whole-session memory saved at revision ${memory.memory_revision??current.memory_revision}.`:noTranscript?'There was no transcript to save.':`Automatic memory was not confirmed (${memory.error_code||memory.status||'unavailable'}).`;notice('Conversation ended. '+memoryText,memory.saved!==true&&!noTranscript)}
     return memory;
   })().catch(error=>{current.memory_save_failed=true;const code=Number.isSafeInteger(error?.status)?`HTTP ${error.status}`:'finalization_failed';ownerMemoryStatus(`Conversation finalization was not confirmed (${code}); the current transcript remains in this page. Retry before starting a fresh voice session.`);controls();return{saved:false,status:'unconfirmed',error_code:code}}).finally(()=>{
     if(ownerConversation===current){current.finalizing=false;current.finalize_promise=null;const retryButton=document.getElementById('retry-owner-memory');if(retryButton)retryButton.disabled=false;controls()}
@@ -502,11 +507,17 @@ async function editOwnerMemoryEntry(entry,action){
 function render(){
   notesScroll=$('#notes-scroll')?.scrollTop??notesScroll;
   window.academyTeacherStage?.park();
+  if(entryMode==='home'){
+    document.body.dataset.focusMode='home';$('#page-title').hidden=true;
+    $('.breadcrumb').hidden=true;$('.learner-field').hidden=true;$('#reconnect').hidden=false;
+    $('#classroom').innerHTML='<section class="card academy-entry"><div class="card-body"><p class="eyebrow">MR. VOX ACADEMY</p><h1>Choose a live session</h1><p>Talk privately with Mr. Vox or enter the classroom.</p><div class="form-actions"><button type="button" class="primary" id="enter-live-conversation">Live Conversation</button><button type="button" class="primary" id="enter-live-class">Live Class</button></div></div></section>';
+    window.history.replaceState(null,'','#home');controls();return;
+  }
   if(ownerConversation){
     if(catalogBrowser.scope!==ownerConversation.session_id)catalogBrowser={scope:ownerConversation.session_id,status:'Not connected yet.',items:[],selected:null,busy:false};
     document.body.dataset.focusMode='conversation';$('#page-title').hidden=true;
     $('.breadcrumb').hidden=true;$('.learner-field').hidden=true;$('#reconnect').hidden=true;
-    $('#classroom').innerHTML=`<section class="card owner-conversation-card"><div class="card-body"><p class="eyebrow">PRIVATE OWNER CONVERSATION</p><h1>Talk with Mr. Vox</h1><p class="subtle">This conversation is separate from lessons, learner records, notes, and grades. Live voice is started only when you choose Start voice conversation.</p><div class="owner-conversation-stage" data-conversation-teacher-slot></div><p class="subtle">Medulla context is requested only for the owner namespace. On Stop, completed turns and usable unpaired speech are evaluated together; concise categorized observations and a session recap are persisted. Spoken text and raw transcripts remain in this browser session.</p><p class="owner-continuity" id="owner-continuity-check" role="status" aria-live="polite">Medulla memory check will run before Vox speaks.</p><p class="subtle" id="owner-memory-status" role="status" aria-live="polite">Medulla memory check is waiting for the first voice connection.</p><p class="subtle" id="owner-summary-status" role="status" aria-live="polite">Automatic profile status is waiting for completed turns.</p><button type="button" class="secondary" id="retry-owner-memory" hidden>Retry memory save</button><details class="owner-memory"><summary>Automatic profile from Medulla</summary><div id="owner-auto-profile-content"><p class="subtle">The latest profile and session summaries appear after Medulla context is loaded.</p></div></details>${ownerPersonaMarkup()}<details class="owner-memory"><summary>Save a fact for future conversations</summary><p class="subtle">Only the fact you write below or explicitly ask Mr. Vox to remember is sent to owner-scoped Medulla. Voice transcripts are not saved.</p><label class="form-label" for="owner-context-summary">Fact or preference (maximum 240 characters)</label><textarea class="standard" id="owner-context-summary" maxlength="240" placeholder="A preference or fact you want Mr. Vox to remember."></textarea><div class="form-actions"><button type="button" class="secondary" id="save-owner-context">Save fact to Medulla</button><span id="owner-context-status" role="status" aria-live="polite"></span></div></details><button type="button" class="secondary" id="open-owner-classroom">Open classroom with a fictional learner</button><button type="button" class="secondary" id="end-owner-conversation">End conversation &amp; return to Academy</button></div></section>`;
+    $('#classroom').innerHTML=`<section class="card owner-conversation-card"><div class="card-body"><p class="eyebrow">PRIVATE OWNER CONVERSATION</p><h1>Talk with Mr. Vox</h1><p class="subtle">This conversation is separate from lessons, learner records, notes, and grades. Live voice is started only when you choose Start voice conversation.</p><div class="owner-conversation-stage" data-conversation-teacher-slot></div><p class="subtle">Medulla context is requested only for the owner namespace. On Stop, completed turns and usable unpaired speech are evaluated together; concise categorized observations and a session recap are persisted. Spoken text and raw transcripts remain in this browser session.</p><p class="owner-continuity" id="owner-continuity-check" role="status" aria-live="polite">Medulla memory check will run before Vox speaks.</p><p class="subtle" id="owner-memory-status" role="status" aria-live="polite">Medulla memory check is waiting for the first voice connection.</p><p class="subtle" id="owner-summary-status" role="status" aria-live="polite">Automatic profile status is waiting for completed turns.</p><button type="button" class="secondary" id="retry-owner-memory" hidden>Retry memory save</button><details class="owner-memory"><summary>Automatic profile from Medulla</summary><div id="owner-auto-profile-content"><p class="subtle">The latest profile and session summaries appear after Medulla context is loaded.</p></div></details>${ownerPersonaMarkup()}<details class="owner-memory"><summary>Save a fact for future conversations</summary><p class="subtle">Only the fact you write below or explicitly ask Mr. Vox to remember is sent to owner-scoped Medulla. Voice transcripts are not saved.</p><label class="form-label" for="owner-context-summary">Fact or preference (maximum 240 characters)</label><textarea class="standard" id="owner-context-summary" maxlength="240" placeholder="A preference or fact you want Mr. Vox to remember."></textarea><div class="form-actions"><button type="button" class="secondary" id="save-owner-context">Save fact to Medulla</button><span id="owner-context-status" role="status" aria-live="polite"></span></div></details><button type="button" class="secondary" id="end-owner-conversation">End conversation &amp; return to Academy</button></div></section>`;
     const archivePanel=document.createElement('details');archivePanel.className='owner-memory';archivePanel.id='owner-medulla-archive';archivePanel.innerHTML=`<summary>Search and browse the Medulla archive</summary><p class="subtle">Topics are personal and flexible. Record categories keep the same evidence meaning for every user. Search checks saved observations, facts, and session recaps across the full archive; results stay within this owner account.</p><form id="owner-memory-search-form"><label class="form-label" for="owner-archive-query">Search all saved memory</label><input class="standard" id="owner-archive-query" name="query" type="search" maxlength="160" placeholder="A topic, decision, or earlier conversation" required><div class="form-actions"><label class="form-label" for="owner-archive-topic">User topic</label><input class="standard" id="owner-archive-topic" name="topic" maxlength="64" placeholder="Optional topic filter"><label class="form-label" for="owner-archive-category">Record category</label><select class="standard" id="owner-archive-category" name="category"><option value="">All categories</option>${['fact','preference','goal','success','struggle','correction','next_step','session'].map(value=>`<option value="${value}">${value.replaceAll('_',' ')}</option>`).join('')}</select><label class="form-label" for="owner-archive-from">From date</label><input class="standard" id="owner-archive-from" name="from_date" type="date"><label class="form-label" for="owner-archive-to">Through date</label><input class="standard" id="owner-archive-to" name="to_date" type="date"><button type="submit" class="secondary" ${ownerConversation.archive.loading?'disabled':''}>Search archive</button></div></form><div class="form-actions"><label class="form-label" for="owner-archive-collection">Browse archive section</label><select class="standard" id="owner-archive-collection">${[['observations','Memory observations'],['sessions','Session history'],['facts','Saved facts'],['topics','Topics']].map(([value,label])=>`<option value="${value}" ${ownerConversation.archive.collection===value?'selected':''}>${label}</option>`).join('')} </select><button type="button" class="secondary" id="load-owner-archive" ${ownerConversation.archive.loading?'disabled':''}>Load page</button></div><p class="subtle" id="owner-archive-status" role="status" aria-live="polite">${esc(ownerConversation.archive.status)}</p><div id="owner-archive-content">${ownerArchiveMarkup(ownerConversation.archive)}</div>`;document.getElementById('owner-auto-profile-content')?.closest('details')?.after(archivePanel);
     const catalogDetails=document.createElement('details');catalogDetails.className='owner-memory';
     catalogDetails.innerHTML='<summary>Browse screened chemistry catalog</summary><div id="owner-catalog-content">'+catalogPanel()+'</div>';
@@ -533,6 +544,31 @@ async function readVoice(){if(!state||!voices.length||busy)return;await stopVoic
   u.onstart=()=>{if(voice===token)mutate('speech',{phase:'started',cue_index:index,playhead_ms:0})};
   const finish=phase=>{if(voice!==token)return;voice=null;if(sid===snapshot)mutate('speech',{phase,cue_index:index,playhead_ms:Math.round(performance.now()-token.started)})};u.onend=()=>finish('ended');u.onerror=()=>finish('error');window.speechSynthesis.speak(u);}
 document.addEventListener('click',async event=>{const b=event.target.closest('button');if(!b||b.disabled)return;try{
+  if(b.id==='enter-live-conversation'){
+    if(busy||pending||!connected||entryMode!=='home')return;
+    entryMode='conversation';ownerConversation=newOwnerConversation();render();
+    void checkOwnerMemoryOnEntry(ownerConversation);void loadOwnerPersona();
+    window.academyLiveVoice?.sync?.();await window.academyLiveVoice?.start?.();return;
+  }
+  if(b.id==='enter-live-class'){
+    if(busy||pending||!connected||entryMode!=='home')return;
+    entryMode='class';tab='lesson';window.history.replaceState(null,'','#lesson');
+    if(!state||state.session.purpose!=='LEARNING')await mutate('session',{purpose:'LEARNING'},true);
+    else render();
+    if(!state||state.session.purpose!=='LEARNING'){entryMode='home';render();return}
+    const board=await unitReader.ensureOpen();
+    if(board){window.academyLiveVoice?.sync?.();await window.academyLiveVoice?.start?.()}
+    return;
+  }
+  if(b.id==='back-to-home'){
+    if(busy||pending)return;
+    const result=await window.academyLiveVoice?.stopAndDrain?.('left_lesson');
+    await window.academyLiveVoice?.whenIdle?.();
+    if(result?.drained===false||window.academyLiveVoice?.hasUnconfirmedSaves?.()){
+      notice('The previous voice session has unconfirmed saves. Retry them before leaving.',true);return;
+    }
+    entryMode='home';render();return;
+  }
   if(b.id==='catalog-status')return await runCatalog('catalog.status');
   if(b.dataset.catalogId)return await runCatalog('catalog.get',{resource_id:b.dataset.catalogId,revision:Number(b.dataset.catalogRevision)});
   if(b.dataset.autoMemoryAction){const entry=ownerConversation?.automatic_profile?.entries?.find(item=>item.id===b.dataset.autoMemoryId);if(!entry)return;await editOwnerMemoryEntry(entry,b.dataset.autoMemoryAction);return}
@@ -540,12 +576,6 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
   if(b.hasAttribute('data-owner-archive-more'))return await loadOwnerMemoryArchive({more:true});
   if(b.dataset.archiveMemoryAction){const entry=ownerConversation?.archive?.items?.find(item=>item.id===b.dataset.archiveMemoryId);if(!entry)return;await editOwnerArchivedMemory(entry,b.dataset.archiveMemoryAction);return}
   if(b.id==='integrations-toggle'){$('#integrations').hidden=!$('#integrations').hidden;return}
-  if(b.id==='start-owner-conversation'){
-    if(busy||pending||!connected||!window.academyLiveVoice)return;
-    ownerConversation=newOwnerConversation();render();notice('Private conversation opened. No lesson or learner record is attached.');
-    void loadOwnerPersona();
-    return;
-  }
   if(b.id==='load-owner-persona')return await loadOwnerPersona();
   if(b.id==='publish-owner-persona')return await publishOwnerPersona();
   if(b.id==='restore-owner-persona')return await restoreOwnerPersona();
@@ -562,18 +592,11 @@ document.addEventListener('click',async event=>{const b=event.target.closest('bu
     finally{b.disabled=false}
     return;
   }
-  if(b.id==='open-owner-classroom'){
-    if(!ownerConversation||busy||pending||!connected)return;
-    b.disabled=true;await finalizeOwnerConversation({conversation_id:ownerConversation.session_id,rotate:false,drain:true});
-    if(ownerConversation)return;
-    if(!state||state.session.purpose!=='LEARNING')await mutate('session',{purpose:'LEARNING'},true);
-    else{tab='lesson';render()}
-    return;
-  }
   if(b.id==='return-owner-conversation'){
     if(busy||pending||!connected)return;
-    b.disabled=true;await window.academyLiveVoice?.stopAndDrain?.('left_lesson');await window.academyLiveVoice?.whenIdle?.();
-    ownerConversation=newOwnerConversation();render();void checkOwnerMemoryOnEntry(ownerConversation);void loadOwnerPersona();return;
+    b.disabled=true;const result=await window.academyLiveVoice?.stopAndDrain?.('left_lesson');await window.academyLiveVoice?.whenIdle?.();
+    if(result?.drained===false||window.academyLiveVoice?.hasUnconfirmedSaves?.()){notice('The previous voice session has unconfirmed saves. Retry them before leaving.',true);b.disabled=false;return}
+    entryMode='conversation';ownerConversation=newOwnerConversation();render();void checkOwnerMemoryOnEntry(ownerConversation);void loadOwnerPersona();window.academyLiveVoice?.sync?.();await window.academyLiveVoice?.start?.();return;
   }
   if(b.id==='end-owner-conversation'){
     if(ownerConversation)await window.academyVoiceHost?.closeOwnerConversation?.({conversation_id:ownerConversation.session_id});
@@ -640,9 +663,9 @@ if(window.speechSynthesis)window.speechSynthesis.addEventListener('voiceschanged
 window.academyVoiceHost={
   classroomBoard:()=>unitReader.board(),
   refreshControls:controls,
-  presentation:()=>{if(ownerConversation)return{view:'conversation',opened:true,cue_index:0,cue_label:'Private owner conversation',voice_phase:remoteVoicePhase};const board=tab==='lesson'?unitReader.context():null;return{view:state?.session.purpose==='RETENTION'?'retention':state?tab:'lesson',opened:!!state,cue_index:board?.segment_index??state?.progress?.cue_index??0,cue_label:board?.segment?.label||state?.lesson?.instruction_flow?.[state?.progress?.cue_index||0]?.label||'',voice_phase:remoteVoicePhase}},
+  presentation:()=>{if(entryMode==='home')return{view:'home',opened:false,voice_phase:remoteVoicePhase};if(ownerConversation)return{view:'conversation',opened:true,cue_index:0,cue_label:'Private owner conversation',voice_phase:remoteVoicePhase};const board=tab==='lesson'?unitReader.context():null;return{view:state?.session.purpose==='RETENTION'?'retention':state?tab:'lesson',opened:!!state,cue_index:board?.segment_index??state?.progress?.cue_index??0,cue_label:board?.segment?.label||state?.lesson?.instruction_flow?.[state?.progress?.cue_index||0]?.label||'',voice_phase:remoteVoicePhase}},
   onVoiceState:phase=>{remoteVoicePhase=phase;if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('academy-teacher-state'))},
-  snapshot:()=>ownerConversation?{learner:'mr_vox_owner',session_id:ownerConversation.session_id,purpose:'OWNER_CONVERSATION',cue_index:0,view:'conversation',connected,busy:busy||ownerConversation.finalizing,pending:ownerConversation.memory_save_failed||ownerConversation.finalizing}:state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,teacher_scope:unitReader.preparationScope(),view:tab,connected,busy,pending:!!pending}:null,
+  snapshot:()=>entryMode==='home'?null:ownerConversation?{learner:'mr_vox_owner',session_id:ownerConversation.session_id,purpose:'OWNER_CONVERSATION',cue_index:0,view:'conversation',connected,busy:busy||ownerConversation.finalizing,pending:ownerConversation.memory_save_failed||ownerConversation.finalizing}:state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,teacher_scope:unitReader.preparationScope(),view:tab,connected,busy,pending:!!pending}:null,
   providerCatalog:()=>api('/api/voice/providers'),
   voiceReadiness:()=>api('/api/voice/status'),
   enabled:()=>bootstrap?.voice_experiment?.enabled===true,
@@ -678,6 +701,9 @@ window.academyVoiceHost={
     if(busy||pending)throw Error('The Academy is resolving an earlier save; the classroom action was not confirmed.');
     if(call.learner!==learner||call.session_id!==sid||!call.run_id||!call.call_id||!call.operation_id)throw Error('The classroom action is not bound to the active lesson.');
       if(call.name==='notebook_action')return await unitReader.notebookAction(call.arguments,{origin:'vox_assisted',requestId:call.operation_id});
+      if(call.name==='curriculum_catalog'){const r=await unitReader.catalog(call.arguments?.query||'');return r?{ok:true,...unitReader.voiceCatalog(r)}:{ok:false,error:'Curriculum unavailable.'}}
+      if(call.name==='curriculum_preview'){const r=await unitReader.preview(call.arguments?.target);return r?{ok:true,...r}:{ok:false,error:'Target unavailable.'}}
+      if(call.name==='navigate_to'){const r=await unitReader.navigateTo(call.arguments?.mode,call.arguments?.target);return r?{ok:true,board:unitReader.board()}:{ok:false,error:'Navigation was not confirmed.'}}
       if(call.name==='check_practice'){
         const r=await unitReader.checkAnswer(call.arguments?.problem_id,call.arguments?.value,call.arguments?.unit,{operationId:call.operation_id,respond:false});
         return r?{ok:true,...r}:{ok:false,error:'Practice answer could not be confirmed.'};
@@ -744,9 +770,9 @@ window.academyVoiceHost={
   },
   post:async(action,body)=>{if(action.startsWith('conversation_'))return await api('/api/voice/'+action,{method:'POST',body});if(action!=='event'&&(busy||pending))throw Error('Resolve the pending Academy action first');const data=await api('/api/voice/'+action,{method:'POST',body});if(!busy&&!pending)applyVoiceReceipt({data,body,learner,sessionId:sid,update:next=>{state=next;controls()}});return data}
 };
-window.addEventListener('academy-owner-connected',async()=>{generation++;learner=$('#learner').value;sid='';sessionValue('');state=null;pending=null;keepPending(null);lastResult=null;drafts={};ownerConversation=newOwnerConversation();render();await reconnect();if(ownerConversation){await checkOwnerMemoryOnEntry(ownerConversation);void loadOwnerPersona()}});
+window.addEventListener('academy-owner-connected',async()=>{generation++;learner=$('#learner').value;sid='';sessionValue('');state=null;pending=null;keepPending(null);lastResult=null;drafts={};ownerConversation=null;entryMode='home';render();await reconnect()});
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
-updateVoices();if(ownerSession.connected){ownerConversation=newOwnerConversation();void reconnect().then(()=>ownerConversation&&checkOwnerMemoryOnEntry(ownerConversation))}
+render();updateVoices();if(ownerSession.connected){void reconnect()}
 
-await import('./teacher-stage.mjs?build=voicefirst-20261215-r1');
-await import('./voice-ui.mjs?build=voicefirst-20261215-r1');
+await import('./teacher-stage.mjs?build=navigation-20261216-r1');
+await import('./voice-ui.mjs?build=navigation-20261216-r1');
