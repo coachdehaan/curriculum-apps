@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.6</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.6.1</title>
 <style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
 
 .storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
@@ -11,7 +11,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 #person{width:100%;height:auto}#identity button{color:#133331;background:#ebf5ed;margin:0 4px 5px 0}#identity button#connectD{background:#ffda90;border-color:#ffda90}
 @media(max-width:760px){#identity{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}}
 </style>
-<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.6 · Local recording</span></header>
+<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.6.1 · Local recording</span></header>
 <style>
 #lab{max-width:1180px;margin:auto;padding:16px}#lab *{box-sizing:border-box}#lab button,#goLab{font-size:14px;border-radius:7px;margin:3px 1px;padding:9px 13px}#lab button:enabled:hover{outline:2px solid #ca8f43}#lab .primary,#goLab{background:#125550;color:white;border:1px solid #ffffff55}#lab h2{font:600 21px Georgia,serif;margin:0 0 9px}#lab p{font-size:14px;line-height:1.45;margin:7px 0}#lab section{padding:16px;min-width:0}#lab select{max-width:100%}#lab video,#stage{width:100%;aspect-ratio:16/9;max-height:none;display:block;margin:8px 0;background:#0c2526;border-radius:7px;object-fit:contain}#stage{cursor:crosshair;touch-action:manipulation}#labTop,.labRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#workspace{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}#labTop{margin-bottom:14px}#labTop h1{font-size:27px}#labLog{background:#deece5;padding:10px;border-left:3px solid #216f61;overflow-wrap:anywhere}#cards{display:flex;gap:6px;overflow-x:auto;min-height:70px}#lab #cards button{padding:4px;min-width:146px;line-height:1.45}#cards canvas{display:block;width:136px;border-radius:4px}#lab button[aria-pressed=true]{background:#154747;color:white}#lab button:disabled{opacity:.45}#lab .tag{font:bold 11px system-ui;letter-spacing:1px;color:#206457}#labMetrics,#labTiming{font:13px monospace}#lab details{margin-top:8px}#lab summary{cursor:pointer}#lab label{margin:4px 0}#lab .subtle{color:#4f6661;font-size:13px}#lab #states{display:flex;flex-wrap:wrap}#lab #states button{flex:1;padding:7px}#labTake{width:100%}#labNotice{max-width:590px}#labSave{margin-top:10px}#labReady{font-weight:600}#lab #labOpen{font-size:15px}#labMotion{width:100%}@media(max-width:850px){#workspace{display:block}#lab{padding:10px}header{flex-wrap:wrap}}
 </style>
@@ -263,7 +263,7 @@ el('fallback').onclick=()=>destination(true);
 async function openTake(meta){
   const now=new Date().toISOString();
   key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
-  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.6'};
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.6.1'};
   if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
   checkpoint=0;writer=null;
   if(root){
@@ -989,12 +989,41 @@ function eyeDetailD(frame,q,g){
     return [x+Math.round(sx/mass),y+Math.round(sy/mass),Math.round(100*Math.sqrt(Math.max(0,syy/mass-(sy/mass)**2)))/100,max-min]
   })
 }
+// Native gradient probes. Missing edges remain null, and these are not calibrated landmarks.
+function nativeEdgesD(frame,s,g){
+  const scale=frame.displayWidth/640,dim=Math.round(3.3*s.d*scale);
+  const x0=Math.round(s.x*scale-dim/2),y0=Math.round(s.y*scale-dim*.42);
+  g.drawImage(frame,x0,y0,dim,dim,0,0,dim,dim);
+  const data=g.getImageData(0,0,dim,dim).data,edges=[];
+  const lum=(x,y)=>data[4*(clamp(y,0,dim-1)*dim+clamp(x,0,dim-1))+1];
+  function line(x,y,half,wide,n,sign){
+    for(let j=0;j<n;j++){
+      const u=Math.round(x*scale-x0+wide*scale*(2*j/(n-1)-1)),center=Math.round(y*scale-y0);
+      let peak=24,pos=null;
+      for(let v=center-half;v<=center+half;v++){
+        let diff=0;
+        for(let k=-2;k<=2;k+=2)diff+=lum(u+k,v+3)-lum(u+k,v-3);
+        const score=(sign?sign*diff:Math.abs(diff))-.85*Math.abs(v-center);
+        if(score>peak){pos=v;peak=score}
+      }
+      edges.push(pos===null?null:[x0+u,y0+pos,Math.round(peak)])
+    }
+  }
+  for(const [x,y] of s.marks.slice(0,2)){
+    line(x,y-.055*s.d,12,.18*s.d,9,-1);line(x,y+.055*s.d,12,.18*s.d,9,1);
+    line(x,y-.37*s.d,29,.23*s.d,9,-1)
+  }
+  const [x,y]=s.marks[2];line(x,y,18,.32*s.d,15,0);
+  return edges
+}
+
 async function fullD(base,m,check){
   const start=performance.now(),dir=await base.getDirectoryHandle(m.id),verified=await getTake(dir);
   if(!eligibleD(verified)||verified.bytes!==m.bytes||verified.capture.purpose!==m.capture.purpose)throw Error('Source changed.');
   if(!window.VideoDecoder||m.bytes>220*1048576)throw Error('Full batch requires WebCodecs and a VP8 take up to 220 MiB. Previous model retained.');
   const file=await (await dir.getFileHandle(m.file)).getFile(),frames=packetsD(new Uint8Array(await file.arrayBuffer()));
   const g=surfaceD(640,360).getContext('2d',{willReadFrequently:true}),eye=surfaceD(80,48).getContext('2d',{willReadFrequently:true});
+  const dense=surfaceD(1200,1200).getContext('2d',{willReadFrequently:true});
   const samples=[],missing=[],views={},all=[],queue=[];let failed,processing=0,decode=0,best,retries=0;
   function record(frame,i){
     const t=frame.timestamp/1000000;
@@ -1010,21 +1039,24 @@ async function fullD(base,m,check){
       }
     }
     if(!v){
-      missing.push({i,t,reason:!q?'no eye pair':q.eye<=.24?'weak eye contrast':'pose outside tracking bounds'});
+      const prev=samples.at(-1);
+      const partial=prev&&observeD(pix,{points:prev.marks.slice(0,3).map(([x,y])=>({x,y})),center:[prev.x,prev.y],eye:0},t);
+      missing.push({i,t,ptsUs:frame.timestamp,sl:partial?.sl,sr:partial?.sr,shoulderMarks:partial?.marks.slice(-22),reason:!q?'no eye pair':q.eye<=.24?'weak eye contrast':'pose outside tracking bounds'});
       all.push(null);return
     }
     const detail=eyeDetailD(frame,q,eye);
-    Object.assign(v,{i,ptsUs:frame.timestamp,quality:q.quality,confidence:q.confidence,detail,
+    const edges=nativeEdgesD(frame,v,dense);
+    Object.assign(v,{edges,i,ptsUs:frame.timestamp,quality:q.quality,confidence:q.confidence,detail,
       neck:[v.sl,v.sr].every(Number.isFinite)?[v.x-320,v.y-(v.sl+v.sr)/2]:null});
     samples.push(v);all.push(v);
-    if(q.confidence==='weak cues')return;
+    if(q.confidence==='weak cues'||q.quality<62||q.eye<.53||v.d<55||v.d>88)return;
     const score=q.quality+q.eye*6;
     if(q.confidence==='strong cues'&&(!best||score>best.score)){
       const ref=surfaceD(640,360);ref.getContext('2d').drawImage(g.canvas,0,0);best={ref,score,time:t,points:q.points}
     }
     const rank={front:score-80*Math.abs(v.turn)-65*Math.abs(v.tilt),
-      imageLeft:v.turn<-.09?score*.42-145*v.turn:-Infinity,
-      imageRight:v.turn>.09?score*.42+145*v.turn:-Infinity,
+      imageLeft:Math.abs(v.tilt)<.27&&v.turn<-.09?score*.42-145*v.turn:-Infinity,
+      imageRight:Math.abs(v.tilt)<.27&&v.turn>.09?score*.42+145*v.turn:-Infinity,
       tilt:Math.abs(v.tilt)>.15?score*.45+110*Math.abs(v.tilt):-Infinity};
     for(const [name,s] of Object.entries(rank)){
       if(s<=(views[name]?.score??-Infinity))continue;
@@ -1057,8 +1089,8 @@ async function fullD(base,m,check){
   if(!best||samples.length<7)throw Error('No reliable identity. Previous model retained.');
   const audit={expected:frames.length,decoded:all.length,retries,missing,processingMs:Math.round(processing),
     decodeWaitMs:Math.round(decode),elapsedMs:Math.round(performance.now()-start),ptsHash:await checksum(new Blob([frames.map(f=>f.timestamp/1000).join(',')])),
-    weak:samples.filter(v=>v.confidence==='weak cues').length,method:'contrast-45 plus native eye patches',analysisSize:[640,360],marksOrder:['pupils 2','lip 1','left brow 5 lids 2','right brow 5 lids 2','contour 6','left shoulder 11','right shoulder 11']};
-  return {...best,views,source:{id:m.id,plan:m.capture.purpose.slice(0,6),bytes:m.bytes,motion:3,audit,samples}}
+    weak:samples.filter(v=>v.confidence==='weak cues').length,method:'contrast-45 plus native eye patches and 69 gradient probes (9 upper lid, 9 lower lid, 9 brow per eye, 15 lip, xy and strength)',analysisSize:[640,360],marksOrder:['pupils 2','lip 1','left brow 5 lids 2','right brow 5 lids 2','contour 6','left shoulder 11','right shoulder 11']};
+  return {...best,views,source:{id:m.id,plan:m.capture.purpose.slice(0,6),bytes:m.bytes,motion:4,audit,samples}}
 }
 // Isolated text interface. Only a trusted Studio server integration may supply transport.
 function behaviorD(track){
@@ -1148,7 +1180,7 @@ async function syncD(base,items,ticket){
     let model=store?await currentVersion(store):null;check();
     if(model&&model.data.version!==activeModel?.data.version)showD(model);
     const needsFull=m=>m.file==='original.webm'&&m.capture.purpose.startsWith('DD-001');
-    const pending=items.filter(eligibleD).filter(m=>!model?.data.sources.some(s=>s.id===m.id&&s.bytes===m.bytes&&(s.motion===3||(!needsFull(m)&&s.motion===2))))
+    const pending=items.filter(eligibleD).filter(m=>!model?.data.sources.some(s=>s.id===m.id&&s.bytes===m.bytes&&(s.motion===4||(!needsFull(m)&&s.motion===2))))
       .sort((a,b)=>a.capture.purpose.localeCompare(b.capture.purpose)||a.id.localeCompare(b.id));
     if(!model&&!pending.some(m=>m.capture.purpose.startsWith('DD-001'))){
       modelLabel('Folder connected. Record DD-001 to create your first silent portrait.');return
@@ -1168,7 +1200,7 @@ async function syncD(base,items,ticket){
       }
     }
     check();
-    if(model)modelLabel('Loaded from '+base.name+' · '+model.data.sources.length+ (model.data.sources.length===1?' take · ':' takes · ')+model.data.version.slice(0,10)+(model.data.sources.some(s=>s.motion===3)?' · Full frame analysis':model.data.sources.some(s=>s.motion===2)?' · Sampled gestures':''));
+    if(model)modelLabel('Loaded from '+base.name+' · '+model.data.sources.length+ (model.data.sources.length===1?' take · ':' takes · ')+model.data.version.slice(0,10)+(model.data.sources.some(s=>s.motion===4)?' · Full frame analysis':model.data.sources.some(s=>s.motion===2)?' · Sampled gestures':''));
     if(errors.length)modelLabel((model?'Portrait available. ':'')+errors.join(' '));
     if(!canWrite||errors.length){el('connectD').hidden=false;if(!canWrite)modelLabel('Reconnect to allow automatic updates.')}
   };
