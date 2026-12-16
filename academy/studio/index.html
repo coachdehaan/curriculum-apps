@@ -1,16 +1,323 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teacher Studio · Mr. Vox Academy</title>
-<link rel="stylesheet" href="./studio.css"><script type="module" src="./studio.js"></script>
-<header><a href="../">Mr. Vox Academy</a><span>This browser · Device-local drafts</span></header>
-<main><h1>Teacher Studio</h1><p class="storage-note"><strong>Device-local workspace · no sign-in.</strong> Drafts and clips stay in this browser’s storage; there is no upload, account, cloud backup or teacher authorization. This public site shares an origin with Curriculum Apps. Use dummy clips only until private hosting and access are verified.</p><section><h2>Record a lesson</h2>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.0</title>
+<style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
+
+.storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
+
+body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;font-size:25px}main{max-width:1180px}section{padding:16px}h2{margin:0 0 10px;font-size:20px}select,input,textarea,button,a{border:1px solid #c1ceca;border-radius:6px;color:inherit;background:white}button,a{padding:9px 14px;font-weight:600}button:disabled{opacity:.5}button:enabled:hover{outline:2px solid #729a90}#record{background:#b73427;color:white}#start{background:#185651;color:white}video{width:100%;aspect-ratio:16/9;max-height:50vh;border-radius:8px;margin:0}label{font-size:14px}#level{width:65%}#actual,#location,#details{font-size:13px;overflow-wrap:anywhere}#status{font-weight:600;margin:.6rem 0}#clock{font:16px monospace}#notes{font:22px/1.5 Georgia;height:270px;padding:12px;background:#fffcf4}#plan, #takes{width:100%}#fields{display:grid;grid-template-columns:1fr 1fr}#fields input{width:100%}#deck{display:grid;grid-template-columns:1.85fr 1fr;gap:14px}#location{margin:0 0 12px}#takes{margin-bottom:10px}#details{white-space:pre-wrap}a{display:inline-block} [hidden]{display:none!important}@media(max-width:840px){#deck{display:block}}
+</style>
+<header><h1>Teacher Studio</h1><span>Web 1.0 · Local recording</span></header>
+<main><section style="padding:12px 16px"><button id="choose" style="background:#185651;color:white">Choose recording folder</button> <span id="location">Select a dedicated folder on your external drive.</span>
+<details><summary>Storage and download options</summary>
+<p>Use desktop Chrome or Edge. Create or select a dedicated Teacher Studio subfolder on E: and allow changes. Check the drive letter in the picker. Only the folder name is visible here. Re-select it after reopening. No uploads. This page shares the GitHub Pages origin, so allow access only to the recording folder for this visit.</p>
+<p>Keep the tab visible until Saved. A crash can lose everything since the last disk checkpoint. Re-select the folder to find partial takes. Replay makes Export copy available. Browser downloads may use your internal drive.</p>
+<button id="fallback">Use short download mode · 24 MiB max</button></details></section><div id="deck"><section>
+
 <label>Camera <select id="camera"><option value="">Default camera</option></select></label>
 <label>Microphone <select id="mic"><option value="">Default microphone</option></select></label>
-<video id="preview" autoplay muted playsinline></video><label>Mic level <meter id="level" min="0" max="1" value="0"></meter></label>
-<label>Or import a dummy clip (WebM or MP4, up to 32 MiB) <input id="import-clip" type="file" accept="video/webm,video/mp4"></label><button id="start">Preview</button><button id="record" disabled>Record</button><button id="stop" disabled>Stop</button>
-<video id="replay" controls playsinline hidden></video><button id="keep" disabled>Keep clip</button><button id="discard" disabled>Discard clip</button>
-<p id="status" role="status">Select Preview to check your camera and microphone.</p></section>
-<section><h2>Lesson draft</h2><label>Title <input id="title" maxlength="120"></label>
-<p>The interactive exercise below uses H₂ + O₂ → H₂O. Keep your question about that equation.</p><label>Balancing question <textarea id="question" maxlength="1000">Which coefficients balance H₂ + O₂ → H₂O?</textarea></label>
-<button id="save" disabled>Save new draft</button></section>
-<section><h2>Saved drafts</h2><select aria-label="Saved drafts" id="drafts"></select> <button id="open" disabled>Open draft</button>
-<article id="exercise" hidden><h3></h3><video controls playsinline></video><p></p><a id="download-clip" download="academy-lesson.webm">Download clip backup</a>
-<label>H₂ <input type="number" min="1"></label><label>O₂ <input type="number" min="1"></label><label>H₂O <input type="number" min="1"></label><button id="check">Check coefficients</button><output id="feedback"></output></article></section></main></html>
+
+<select id="res" aria-label="Resolution"><option value="1080">1080p</option><option value="720">720p</option><option value="360">360p</option></select> <select id="fps" aria-label="Frame rate"><option value="30">30 fps</option><option value="24">24 fps</option><option value="15">15 fps</option></select>
+<video id="preview" muted autoplay playsinline></video><video id="replay" controls hidden playsinline></video>
+<label>Mic level</label> <meter id="level" min="0" max="1"></meter>
+<div id="actual">Aim for eye level, even light and a clear background.</div>
+<p><button id="start">Preview</button> <button id="record" disabled>Record</button> <button id="stop" disabled>Stop</button> <span id="clock">00:00</span></p>
+<small id="commit"></small><div id="status" role="status">Select Preview to check framing and sound.</div>
+</section><section><h2>Recording plan</h2>
+<select id="plan" aria-label="Purpose"><option>DD-001 · Listening & natural blinks · 30 s</option><option>DD-002 · Conversation · 60 s</option><option>DD-003 · Expressions · 60 s</option><option>DD-004 · Head turns & gaze · 60 s</option><option>DD-005 · Teaching gestures · 2 min</option><option>DD-006 · Lecture · 5–10 min</option><option>DD-007 · Validation only · 60 s</option><option>Lecture · Custom</option></select>
+<div id="fields"><label>Course<input id="course" value=""></label><label>Topic<input id="topic" value=""></label><label>Lesson<input id="lesson" value=""></label><label>Section<input id="section" value=""></label><label>Revision<input id="revision" value="1"></label><label>Take<input id="take" value="1"></label></div>
+<textarea id="notes" aria-label="Outline" placeholder="Paste notes or outline cues here. Only camera and microphone are recorded."></textarea>
+<button id="scroll">Scroll</button> <input type="range" id="speed" aria-label="Scroll speed" min="5" max="70" value="20"> <button id="top">Top</button>
+</section></div><section><h2>Local takes</h2><select id="takes" aria-label="Saved takes"></select>
+<button id="open">Replay</button> <a id="export" hidden download>Download video</a> <a id="json" hidden download>Download manifest</a> <select id="review" aria-label="Review"><option>Unreviewed</option><option>Keep</option><option>Retake</option></select> <button id="mark">Save review</button> <button id="restore">Load notes</button>
+<div id="details"></div><label>Import to current plan <input type="file" id="import" accept="video/mp4,video/webm"></label>
+<details><summary>Equipment-free test</summary><label><input type="checkbox" id="test"> Use a generated clock and tone instead of my camera and microphone</label></details></section></main>
+<script type="module">
+const el = id => document.getElementById(id);
+const status = message => { el('status').textContent = message; };
+let stream, recorder, context, frame, generation=0, drawTimer, tone;
+function synthetic(){
+  const c=document.createElement('canvas'),g=c.getContext('2d');
+  c.height=+el('res').value;c.width=Math.round(c.height*16/9);
+  const noise=g.createImageData(320,180);const t=performance.now();
+  drawTimer=setInterval(()=>{
+    const s=(performance.now()-t)/1000;
+    g.fillStyle='#153b3c';g.fillRect(0,0,c.width,c.height);
+    g.fillStyle='#e9f5f1';g.font=c.height/10+'px sans-serif';
+    g.fillText('Studio test   '+s.toFixed(2)+' s',c.width/6,c.height/2);
+    g.fillRect(0,c.height*.75,c.width*(s%1),20);
+    for(let i=0;i<noise.data.length;i+=4){noise.data[i]=noise.data[i+1]=noise.data[i+2]=Math.random()*255;noise.data[i+3]=255}
+    g.putImageData(noise,0,0);
+  },1000/el('fps').value);
+  const v=c.captureStream(+el('fps').value);
+  tone=new AudioContext();
+  const osc=tone.createOscillator(),gain=tone.createGain(),dst=tone.createMediaStreamDestination();
+  gain.gain.value=.12;osc.connect(gain).connect(dst);osc.start();
+  v.addTrack(dst.stream.getAudioTracks()[0]);return v
+}
+function release() {
+  generation++;clearInterval(drawTimer);tone?.close();tone=null;
+  stream?.getTracks().forEach(track => track.stop());
+  stream = null;
+  el('preview').srcObject = null;
+  cancelAnimationFrame(frame);
+  context?.close().catch(()=>{}); context = null;
+  el('level').value = 0;
+  el('start').disabled = false; el('record').disabled = el('stop').disabled = true;
+  el('camera').disabled = el('mic').disabled = false;
+}
+async function devices() {
+  const all = await navigator.mediaDevices.enumerateDevices();
+  for (const [id,kind] of [['camera','videoinput'],['mic','audioinput']]) {
+    const select = el(id), previous = select.value;
+    select.length = 1;
+    for (const d of all.filter(d=>d.kind===kind)) select.add(new Option(d.label || kind+' '+select.length,d.deviceId));
+    select.value = previous;
+  }
+}
+async function preview() {
+  release(); el("replay").pause(); el("preview").hidden=false; el("replay").hidden=true;
+  const attempt = generation;
+  el('start').disabled = true;
+  try {
+    const source = id => el(id).value ? {deviceId:{exact:el(id).value}} : true;
+    const media = el("test").checked ? synthetic() : await navigator.mediaDevices.getUserMedia({video:{...source('camera'),height:{ideal:+el('res').value},width:{ideal:Math.round(el('res').value*16/9)},frameRate:{ideal:+el('fps').value}},audio:{...source('mic'),sampleRate:{ideal:48000},echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    if (attempt !== generation) { media.getTracks().forEach(t=>t.stop()); return; }
+    stream = media; el('preview').srcObject = media;
+    context = new AudioContext(); const analyser = context.createAnalyser();
+    context.createMediaStreamSource(media).connect(analyser);
+    const samples = new Uint8Array(analyser.fftSize);
+    function meter() { analyser.getByteTimeDomainData(samples); let peak=0; for(const n of samples) peak=Math.max(peak,Math.abs(n-128)/128); el('level').value=peak; frame=requestAnimationFrame(meter); }
+    meter(); await devices(); if (attempt !== generation) return;
+    const v=media.getVideoTracks()[0].getSettings(), a=media.getAudioTracks()[0].getSettings();
+    el('actual').textContent=(el('test').checked?'Test clock':media.getVideoTracks()[0].label)+' · '+v.width+' × '+v.height+' · '+v.frameRate+' fps · '+media.getAudioTracks()[0].label+' · '+(a.sampleRate||'unknown')+' Hz';
+    for(const t of media.getTracks()) t.onended=()=>{if(recorder) fail('Device disconnected');else{release();status('Device disconnected. Preview again.')}};
+    el('record').disabled = !ready; el('stop').disabled = false;
+    status(el('test').checked?'TEST mode. Generated clock and tone only.':'Preview ready. Check framing and microphone level.');
+  } catch(e) { if(attempt===generation){ release(); status('Could not start preview ('+e.name+'). Check browser permissions or select another device.'); } }
+}
+el('start').onclick=()=>ready?preview():status('Choose a folder or short download mode first.');
+
+let ready=false,busy=false,rows=[],key,bytes,queue,queued,error,startTime,timer,scrollTimer;
+const fields=['course','topic','lesson','section','revision','take','notes'];
+const current=()=>rows.find(m=>m.id===el('takes').value);
+const size=n=>(n/1048576).toFixed(1)+' MiB';
+const direct=window.isSecureContext && typeof window.showDirectoryPicker==='function' && typeof window.FileSystemFileHandle?.prototype.createWritable==='function';
+const limit=24*1048576;
+let root,folder,handle,writer,manifest,parts=[],fallback=false,mediaURL,jsonURL,checkpoint=0;
+const create={create:true};
+const info=e=>e.name==='NotAllowedError'?'Folder permission denied. Choose a writable subfolder and allow changes.':e.name==='AbortError'?'Folder selection cancelled.':e.message;
+async function saveJSON(dir,m){
+  const out=await (await dir.getFileHandle('manifest.json',create)).createWritable();
+  try{await out.write(JSON.stringify(m,null,2));await out.close()}catch(e){await out.abort().catch(()=>{});throw e}
+}
+async function getTake(dir){
+  const data=await (await dir.getFileHandle('manifest.json')).getFile();
+  if(data.size>1048576)throw Error('Oversized manifest');
+  const m=JSON.parse(await data.text());
+  if(!m.capture||m.id!==dir.name||!/^original\.(webm|mp4)$/.test(m.file))throw Error('Invalid manifest');
+  const file=await (await dir.getFileHandle(m.file)).getFile();
+  if(m.state==='pending'||file.size!==m.bytes)m.state='interrupted';
+  m.bytes=file.size;
+  return m
+}
+function resetView(){
+  el('replay').pause();el('replay').removeAttribute('src');el('replay').load();
+  el('replay').hidden=true;el('preview').hidden=false;
+  for(const u of [mediaURL,jsonURL])if(u)URL.revokeObjectURL(u);
+  mediaURL=jsonURL=null;
+  el('export').hidden=el('json').hidden=true;el('details').textContent='';
+}
+function show(){
+  resetView();
+  const m=current();
+  for(const id of ['open','mark','restore'])el(id).disabled=!m;
+  if(!m)return;
+  el('review').value=m.review;
+  el('details').textContent=m.id+'/'+m.file+' · '+size(m.bytes)+' · '+m.capture.scope+' · '+m.review+(m.state==='interrupted'?' · Partial take. Only committed bytes are available.':'');
+  jsonURL=URL.createObjectURL(new Blob([JSON.stringify(m,null,2)],{type:'application/json'}));
+  el('json').href=jsonURL;el('json').download=m.id+'.json';el('json').hidden=false;
+}
+async function list(id){
+  let skipped=0;
+  if(root){
+    rows=[];
+    for await(const dir of root.values()){
+      if(dir.kind!=='directory'||!/^\d{8}T\d{6}Z-[0-9a-f-]+$/.test(dir.name))continue;
+      try{rows.push(await getTake(dir))}catch{skipped++}
+    }
+    rows.sort((a,b)=>b.id.localeCompare(a.id));
+  }
+  el('location').textContent=root?'Selected folder · '+root.name+' / take ID / original + manifest.json'+(skipped?' · '+skipped+' unreadable folder(s)':''):'Download only · 24 MiB maximum · Save both files before leaving';
+  el('takes').replaceChildren(...rows.map(m=>new Option([new Date(m.timestamp).toLocaleString(),(m.capture.synthetic?'TEST · ':'')+m.capture.purpose,m.capture.topic,'Take '+m.capture.take,m.state,m.review].filter(Boolean).join(' — '),m.id)));
+  if(id)el('takes').value=id;
+  show();ready=true;
+}
+async function play(auto=true){
+  const m=current();if(!m)return;
+  try{
+    release();resetView();
+    const file=root?await (await (await root.getDirectoryHandle(m.id)).getFileHandle(m.file)).getFile():new Blob(parts,{type:m.capture.mime});
+    if(!file.size)throw Error('No committed bytes. Record another take.');
+    if(current()!==m||busy&&auto)return;
+    mediaURL=URL.createObjectURL(file);
+    el('preview').hidden=true;el('replay').hidden=false;el('replay').src=mediaURL;
+    el('export').href=mediaURL;el('export').download=m.id+'-'+m.file;el('export').hidden=false;
+    el('details').textContent=m.id+'/'+m.file+' · '+size(m.bytes)+' · '+m.capture.scope+' · '+m.state;
+    jsonURL=URL.createObjectURL(new Blob([JSON.stringify(m,null,2)],{type:'application/json'}));
+    el('json').href=jsonURL;el('json').download=m.id+'.json';el('json').hidden=false;
+    if(auto)el('replay').play().catch(()=>status('Press Play or inspect the file on disk.'));
+  }catch(e){status('Replay unavailable. '+info(e))}
+}
+el('takes').onchange=show;
+el('open').onclick=()=>play();
+el('mark').onclick=async()=>{
+  const m=current();if(!m||busy)return;
+  try{
+    const changed={...m,review:el('review').value};
+    if(root){
+      const dir=await root.getDirectoryHandle(m.id);
+      const original=await getTake(dir);
+      if(original.state!=='saved')throw Error('Only completed takes can be marked.');
+      await saveJSON(dir,changed);
+    }else rows=[changed];
+    await list(m.id);await play(false);status(root?'Review saved.':'Download the updated manifest.');
+  }catch(e){status(info(e))}
+};
+async function destination(download){
+  if(busy)return;
+  if(fallback&&rows.length&&!confirm('Have you downloaded both files? Switching will release the previous clip.'))return;
+  release();lock(true);
+  try{
+    const chosen=download?null:await window.showDirectoryPicker({id:'teacher-studio',mode:'readwrite'});
+    if(chosen&&await chosen.requestPermission({mode:'readwrite'})!=='granted')throw Error('Allow write access to the recording folder.');
+    ready=false;root=chosen;fallback=download;parts=[];rows=[];
+    resetView();await list();
+    status(download?'Download mode only. Use short tests and download before leaving.':'Folder selected. Press Preview to check your camera and microphone.');
+  }catch(e){status(info(e))}
+  finally{lock(false)}
+}
+el('choose').onclick=()=>destination(false);
+el('fallback').onclick=()=>destination(true);
+async function openTake(meta){
+  const now=new Date().toISOString();
+  key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.0'};
+  if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
+  checkpoint=0;writer=null;
+  if(root){
+    folder=await root.getDirectoryHandle(key,create);
+    for await(const entry of folder.keys())throw Error('Take folder already exists.');
+    handle=await folder.getFileHandle(manifest.file,create);
+    await saveJSON(folder,manifest);
+    writer=await handle.createWritable();
+  }else{parts=[];rows=[];resetView()}
+  return key
+}
+async function write(blob){
+  if(fallback){
+    if(bytes+blob.size>limit)return fail('Download limit reached.');
+    parts.push(blob);bytes+=blob.size;
+    if(bytes>=20*1048576&&recorder?.state==='recording')recorder.stop();
+    return
+  }
+  if(!writer){
+    if((await handle.getFile()).size!==bytes)throw Error('File changed outside Studio.');
+    writer=await handle.createWritable({keepExistingData:true});
+    await writer.seek(bytes);
+  }
+  await writer.write(blob);bytes+=blob.size;
+  // A closed stream commits its bytes. Increase intervals for longer takes to limit copy cost.
+  if(bytes-checkpoint>=Math.max(16*1048576,checkpoint/4)||(!checkpoint&&performance.now()-startTime>4500)){
+    await writer.close();writer=null;checkpoint=bytes;
+    el('commit').textContent='Last disk checkpoint · '+size(checkpoint);
+  }
+}
+async function finish(imported=false){
+  clearInterval(timer);pause();el('stop').disabled=true;
+  const elapsed=imported?null:(performance.now()-startTime)/1000;
+  recorder=null;release();lock(true);status('Finalizing media and manifest…');
+  try{
+    await queue;tick();
+    if(writer){await writer.close();writer=null}
+    if(root&&(await handle.getFile()).size!==bytes)error ||= 'File length mismatch';
+    if(!bytes)error ||= 'No media received';
+    Object.assign(manifest,{elapsedSeconds:elapsed,bytes,state:error?'interrupted':'saved'});
+    if(root)await saveJSON(folder,manifest);else rows=[manifest];
+    await list(key);
+    if(!current())throw Error('Could not reopen take');
+    el('take').value=(parseInt(el('take').value)||0)+1;
+    el('commit').textContent=root?'On disk · '+size(current().bytes):'Download only';
+    status(error?'Interrupted. '+error:root?'Saved. Press Play to review or Preview for another take.':'In memory only. Download video and manifest now.');
+    if(bytes)await play(false);
+  }catch(e){status('Could not finalize '+key+'. Reopen the folder to check for a partial file. '+info(e))}
+  finally{writer=null;lock(false)}
+}
+el('restore').onclick=()=>{const m=current()?.capture;if(!m)return;for(const f of fields)el(f).value=m[f]??'';if([...el('plan').options].some(o=>o.value===m.purpose))el('plan').value=m.purpose;el('take').value=(parseInt(m.take)||0)+1};
+function pause(){clearInterval(scrollTimer);scrollTimer=null;el('scroll').textContent='Scroll'}
+el('scroll').onclick=()=>{
+  if(scrollTimer)return pause();
+  const n=el('notes'),t=performance.now(),y=n.scrollTop;
+  el('scroll').textContent='Pause';
+  scrollTimer=setInterval(()=>{n.scrollTop=y+(performance.now()-t)*el('speed').value/1000;if(n.scrollTop+n.clientHeight>=n.scrollHeight-1)pause()},35)
+};
+el('top').onclick=()=>{pause();el('notes').scrollTop=0};
+for(const id of ['camera','mic','res','fps','test'])el(id).onchange=()=>{if(stream)preview()};
+function lock(on){
+  busy=on;el('notes').readOnly=on;
+  for(const id of ['choose','fallback','camera','mic','res','fps','start','import','plan','open','mark','takes','restore','test',...fields.slice(0,-1)])el(id).disabled=on;
+  el('choose').disabled=on||!direct;el('import').disabled=on||!ready;el('record').disabled=true;el('stop').disabled=true;
+}
+function tick(){
+  const s=Math.floor((performance.now()-startTime)/1000);
+  el('clock').textContent=[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':')+' · '+size(bytes)
+}
+function fail(msg){
+  error ||= msg;
+  if(recorder?.state==='recording')recorder.stop();
+}
+async function begin(file){
+  if(busy||!ready)return;
+  if(fallback&&file?.size>limit)return status('Download mode accepts up to 24 MiB.');
+  if(fallback&&rows.length&&!confirm('Have you saved the previous download? Continuing replaces the in-memory clip.'))return;
+  el('commit').textContent='';
+  if(file&&!['video/webm','video/mp4'].includes(file.type))return status('Choose WebM or MP4.');
+  if(file)release();
+  lock(true);el('replay').pause();status('Opening new take…');
+  key=null;timer=null;bytes=queued=0;queue=Promise.resolve();error='';
+  try{
+    const purpose=el('plan').value,lecture=purpose.includes('Lecture');
+    const meta={synthetic:!file&&el('test').checked,purpose,mode:lecture?'Lecture':'Likeness',scope:purpose.startsWith('DD-007')?'Validation only — exclude from training':lecture?'Private lecture':'Private likeness review',...Object.fromEntries(fields.map(f=>[f,el(f).value]))};
+    if(file)Object.assign(meta,{mime:file.type,imported:file.name});
+    else{
+      const mimeType=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+      if(!mimeType)throw Error('Try current Chrome or Edge.');
+      recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:el('res').value>=1080?8000000:4000000,audioBitsPerSecond:192000});
+      Object.assign(meta,{mime:recorder.mimeType,videoBps:recorder.videoBitsPerSecond,audioBps:recorder.audioBitsPerSecond,devices:stream.getTracks().map(t=>{const {deviceId,groupId,...settings}=t.getSettings();return {name:t.label,settings}})});
+    }
+    await openTake(meta);
+    startTime=performance.now();timer=setInterval(tick,500);
+    if(file){status('Copying to disk…');for(let i=0;i<file.size;i+=2097152)await write(file.slice(i,i+2097152));return finish(true)}
+    recorder.ondataavailable=({data})=>{
+      if(!data.size||error)return;
+      queued+=data.size;
+      if(queued>24*1048576)return fail('Disk cannot keep up. Try 720p.');
+      queue=queue.then(()=>error?undefined:write(data)).catch(e=>fail(e.message)).finally(()=>queued-=data.size)
+    };
+    recorder.onerror=e=>fail(e.error.message);
+    recorder.onstop=()=>finish();
+    recorder.start(1000);
+    el('stop').disabled=false;status(fallback?'● Download mode · stops near 20 MiB':'● Recording to '+root.name+' · Keep this tab open.');
+  }catch(e){
+    if(timer&&key){error=info(e);return finish(!!file)}
+    recorder=null;release();lock(false);status('Could not start. '+e.message)
+  }
+}
+el('record').onclick=()=>begin();
+el('stop').onclick=()=>{if(recorder?.state==='recording'){el('stop').disabled=true;recorder.stop()}else if(!busy){release();status('Preview stopped.')}};
+el('import').onchange=e=>{const file=e.target.files[0];if(file)begin(file);e.target.value=''};
+window.onbeforeunload=e=>{if(busy||fallback&&rows.length){e.preventDefault();e.returnValue=''}};
+window.onpagehide=()=>release();
+devices().catch(()=>{});
+lock(false);
+if(!direct){el('location').textContent='Folder recording unavailable. Use desktop Chrome or Edge over HTTPS, or select short download mode below.';el('choose').closest('section').querySelector('details').open=true}
+status('Choose your recording folder first.');
+</script></html>
