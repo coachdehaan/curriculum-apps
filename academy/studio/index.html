@@ -1,11 +1,17 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.3</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.4</title>
 <style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
 
 .storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
 
 body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;font-size:25px}main{max-width:1180px}section{padding:16px}h2{margin:0 0 10px;font-size:20px}select,input,textarea,button,a{border:1px solid #c1ceca;border-radius:6px;color:inherit;background:white}button,a{padding:9px 14px;font-weight:600}button:disabled{opacity:.5}button:enabled:hover{outline:2px solid #729a90}#record{background:#b73427;color:white}#start{background:#185651;color:white}video{width:100%;aspect-ratio:16/9;max-height:50vh;border-radius:8px;margin:0}label{font-size:14px}#level{width:65%}#actual,#location,#details{font-size:13px;overflow-wrap:anywhere}#status{font-weight:600;margin:.6rem 0}#clock{font:16px monospace}#notes{font:22px/1.5 Georgia;height:270px;padding:12px;background:#fffcf4}#plan, #takes{width:100%}#fields{display:grid;grid-template-columns:1fr 1fr}#fields input{width:100%}#deck{display:grid;grid-template-columns:1.85fr 1fr;gap:14px}#location{margin:0 0 12px}#takes{margin-bottom:10px}#details{white-space:pre-wrap}a{display:inline-block} [hidden]{display:none!important}@media(max-width:840px){#deck{display:block}}
+#identity{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(260px,1fr);padding:0;overflow:hidden;background:#153b3c;color:#fff;align-items:center}
+#identityInfo{padding:clamp(16px,3vw,34px);line-height:1.45}#identityInfo h2{font-size:clamp(30px,3.5vw,44px);font-weight:400;margin:8px 0}#identityInfo small,#motionStats{color:#c3deda;font-size:13px}
+#portraitBox{background:radial-gradient(ellipse at center,#315859,#102e30);display:grid;place-items:center;aspect-ratio:16/9;width:100%}
+#emptyD{text-align:center;color:#d1e5dc}#emptyD span{display:inline-grid;place-items:center;border:1px solid #95b4aa;border-radius:50%;width:84px;height:84px;font:36px Georgia}
+#person{width:100%;height:auto}#identity button{color:#133331;background:#ebf5ed;margin:0 4px 5px 0}#identity button#connectD{background:#ffda90;border-color:#ffda90}
+@media(max-width:760px){#identity{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}}
 </style>
-<header><h1>Teacher Studio</h1><button id="goLab">Digital Mr. D Lab</button><span>Web 1.3 · Local recording</span></header>
+<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.4 · Local recording</span></header>
 <style>
 #lab{max-width:1180px;margin:auto;padding:16px}#lab *{box-sizing:border-box}#lab button,#goLab{font-size:14px;border-radius:7px;margin:3px 1px;padding:9px 13px}#lab button:enabled:hover{outline:2px solid #ca8f43}#lab .primary,#goLab{background:#125550;color:white;border:1px solid #ffffff55}#lab h2{font:600 21px Georgia,serif;margin:0 0 9px}#lab p{font-size:14px;line-height:1.45;margin:7px 0}#lab section{padding:16px;min-width:0}#lab select{max-width:100%}#lab video,#stage{width:100%;aspect-ratio:16/9;max-height:none;display:block;margin:8px 0;background:#0c2526;border-radius:7px;object-fit:contain}#stage{cursor:crosshair;touch-action:manipulation}#labTop,.labRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#workspace{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}#labTop{margin-bottom:14px}#labTop h1{font-size:27px}#labLog{background:#deece5;padding:10px;border-left:3px solid #216f61;overflow-wrap:anywhere}#cards{display:flex;gap:6px;overflow-x:auto;min-height:70px}#lab #cards button{padding:4px;min-width:146px;line-height:1.45}#cards canvas{display:block;width:136px;border-radius:4px}#lab button[aria-pressed=true]{background:#154747;color:white}#lab button:disabled{opacity:.45}#lab .tag{font:bold 11px system-ui;letter-spacing:1px;color:#206457}#labMetrics,#labTiming{font:13px monospace}#lab details{margin-top:8px}#lab summary{cursor:pointer}#lab label{margin:4px 0}#lab .subtle{color:#4f6661;font-size:13px}#lab #states{display:flex;flex-wrap:wrap}#lab #states button{flex:1;padding:7px}#labTake{width:100%}#labNotice{max-width:590px}#labSave{margin-top:10px}#labReady{font-weight:600}#lab #labOpen{font-size:15px}#labMotion{width:100%}@media(max-width:850px){#workspace{display:block}#lab{padding:10px}header{flex-wrap:wrap}}
 </style>
@@ -49,7 +55,14 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 <p class="subtle">Each save creates a new derived folder in the selected take. The silent test renders 144 frames from a control signal. Originals remain unchanged.</p>
 </details>
 </section></div></div>
-<main><section style="padding:12px 16px"><button id="choose" style="background:#185651;color:white">Choose recording folder</button> <span id="location">Select a dedicated folder on your external drive.</span>
+<main><section id="identity">
+<div id="portraitBox"><canvas id="person" aria-label="Digital Mr. D silent portrait" width="640" height="360" hidden></canvas>
+<div id="emptyD"><span>DD</span><p>Private portrait</p></div></div>
+<div id="identityInfo"><small>TEACHER STUDIO &nbsp; / &nbsp; SILENT 2D</small><h2>Digital Mr. D</h2>
+<p id="modelStatus" role="status">Checking for your Teacher Studio folder…</p>
+<button id="connectD">Connect Teacher Studio folder</button>
+<button id="pauseD" hidden>Pause motion</button>
+<p id="motionStats"></p><small id="storageD">Your portrait and motion profile stay in the folder you connect. Allow changes to save new versions automatically.</small></div></section><section style="padding:12px 16px"><button id="choose" style="background:#185651;color:white">Choose recording folder</button> <span id="location">Select a dedicated folder on your external drive.</span>
 <details><summary>Storage and download options</summary>
 <p>Use desktop Chrome or Edge. Create or select a dedicated Teacher Studio subfolder on E: and allow changes. Check the drive letter in the picker. Only the folder name is visible here. Re-select it after reopening. No uploads. This page shares the GitHub Pages origin, so allow access only to the recording folder for this visit.</p>
 <p>Keep the tab visible until Saved. A crash can lose everything since the last disk checkpoint. Re-select the folder to find partial takes. Replay makes Export copy available. Browser downloads may use your internal drive.</p>
@@ -225,17 +238,21 @@ el('mark').onclick=async()=>{
     await list(m.id);await play(false);status(root?'Review saved.':'Download the updated manifest.');
   }catch(e){status(info(e))}
 };
-async function destination(download){
+async function destination(download,reconnect=false){
   if(busy)return;
   if(fallback&&rows.length&&!confirm('Have you downloaded both files? Switching will release the previous clip.'))return;
   release();lock(true);
   try{
-    const chosen=download?null:await window.showDirectoryPicker({id:'teacher-studio',mode:'readwrite'});
+    let chosen=null;
+    if(!download){
+      if(reconnect&&remembered&&!activeModel&&await remembered.queryPermission({mode:'readwrite'})==='prompt'&&await remembered.requestPermission({mode:'readwrite'})==='granted')chosen=remembered;
+      else chosen=await window.showDirectoryPicker({id:'teacher-studio',mode:'readwrite'});
+    }
     if(chosen&&await chosen.requestPermission({mode:'readwrite'})!=='granted')throw Error('Allow write access to the recording folder.');
     ready=false;root=chosen;fallback=download;parts=[];rows=[];
-    resetView();await list();
+    resetView();await list();await connectedD(root,true);
     status(download?'Download mode only. Use short tests and download before leaving.':'Folder selected. Press Preview to check your camera and microphone.');
-  }catch(e){status(info(e))}
+  }catch(e){status(info(e));if(!activeModel)modelLabel(info(e))}
   finally{lock(false)}
 }
 el('choose').onclick=()=>destination(false);
@@ -243,7 +260,7 @@ el('fallback').onclick=()=>destination(true);
 async function openTake(meta){
   const now=new Date().toISOString();
   key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
-  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.3'};
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.4'};
   if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
   checkpoint=0;writer=null;
   if(root){
@@ -290,7 +307,7 @@ async function finish(imported=false){
     el('take').value=(parseInt(el('take').value)||0)+1;
     el('commit').textContent=root?'On disk · '+size(current().bytes):'Download only';
     status(error?'Interrupted. '+error:root?'Saved. Press Play to review or Preview for another take.':'In memory only. Download video and manifest now.');
-    if(bytes)await play(false);
+    if(bytes)await play(false);if(root&&eligibleD(manifest))updateD();
   }catch(e){status('Could not finalize '+key+'. Reopen the folder to check for a partial file. '+info(e))}
   finally{writer=null;lock(false)}
 }
@@ -306,7 +323,7 @@ el('top').onclick=()=>{pause();el('notes').scrollTop=0};
 for(const id of ['camera','mic','res','fps','test'])el(id).onchange=()=>{if(stream)preview()};
 function lock(on){
   busy=on;el('notes').readOnly=on;
-  for(const id of ['goLab','choose','fallback','camera','mic','res','fps','start','import','plan','open','mark','takes','restore','test',...fields.slice(0,-1)])el(id).disabled=on;
+  for(const id of ['connectD','goLab','choose','fallback','camera','mic','res','fps','start','import','plan','open','mark','takes','restore','test',...fields.slice(0,-1)])el(id).disabled=on;
   el('choose').disabled=on||!direct;el('import').disabled=on||!ready;el('record').disabled=true;el('stop').disabled=true;
 }
 function tick(){
@@ -413,7 +430,7 @@ class PortraitRenderer {
     };step()
   }
   trigger(name){this.pulse={name,start:performance.now(),duration:name==='blink'?140:370};if(!this.frame)this.start()}
-  render({ms,roll=0,blink=0,yaw=0,nod=0,brow=0,jaw=0}){
+  render({ms,gaze=0,vertical=0,roll=0,blink=0,yaw=0,nod=0,brow=0,jaw=0}){
     const [a,b,c]=this.points,d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)*.5,cy=(a.y+b.y)*.5;
     const src=this.src.data,out=this.dst.data;out.set(src);
     const x0=Math.max(0,Math.floor(cx-2*d)),x1=Math.min(639,Math.ceil(cx+2*d));
@@ -428,6 +445,8 @@ class PortraitRenderer {
       if(Math.abs(ex)<.38&&Math.abs(ey)<.6){
         const h=clamp(1-ex*ex*7.2);
         py+=d*brow*.065*h*clamp(1-Math.abs(ey+.35)*5);
+        const iris=clamp(1-(ex/.22)**2-(ey/.105)**2);
+        px-=d*gaze*iris;py-=d*vertical*iris;
         const close=clamp(blink)*h;
         if(close&&Math.abs(ey)<.22)py+=d*close*clamp(1-Math.abs(ey)/.22)*.128*Math.tanh((ey-.028)*100);
       }
@@ -559,7 +578,251 @@ function portraitCues(rgb){
   return {quality,confidence:confidence>.76&&glare/n<.015&&eye>.55&&front>.62&&mouth>.3&&top>4?'strong cues':confidence>.53?'check alignment':'weak cues',
     points:[a,b,lip].map(({x,y})=>({x,y})),eye:round(eye),mouth:round(mouth),headroomPx:top,front:round(front),detail:round(sharp/n),glare:round(glare/n),center:[cx,cy],tilt:round((b.y-a.y)/d)}
 }
-// Isolated local lab. No persistent browser handles or network calls.
+// Stateful silent controller. All distances are relative to pupil spacing.
+function silentTrack(seed,profile){
+  const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const between=(a,b)=>a+(b-a)*rnd(),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+  const axis=(span,min,max,lo,hi)=>{
+    let a=0,b=0,start=0,end=0,next=between(.12,1);
+    return t=>{
+      if(t>=next){a=b;b=between(-span,span);start=t;end=t+between(lo,hi);next=end+between(min,max)}
+      return a+(b-a)*smooth((t-start)/Math.max(.001,end-start))
+    }
+  };
+  const yaw=axis(profile.turn,.8,3.8,.55,1.52),roll=axis(profile.roll,1.2,4,.8,1.6),
+    pitch=axis(.19,1,3,.68,1.45),brow=axis(.16,.9,3.3,.35,.88),
+    gaze=axis(.019,.65,2.9,.09,.17),vertical=axis(.007,1,3,.1,.19);
+  let blinkAt=between(1,3),blinkLength=.235,nodAt=between(3,7),weight=.34;
+  return ms=>{
+    const t=ms/1000;
+    if(t>blinkAt+blinkLength){blinkAt=t+between(1.95,5.9);blinkLength=between(.205,.31)}
+    if(t>nodAt+1.2){nodAt=t+between(4,10);weight=between(.24,profile.nod)}
+    const b=(t-blinkAt)/blinkLength,n=t-nodAt;
+    const blink=smooth(b/.32)*(1-smooth((b-.42)/.58));
+    const nod=weight*(smooth(n/.32)-smooth((n-.38)/.52));
+    return {ms,jaw:0,blink,yaw:yaw(t)+.038*Math.sin(t*1.15),roll:roll(t),
+      nod:pitch(t)+nod+.046*Math.sin(t*1.43),brow:brow(t),
+      gaze:gaze(t)*(1-blink),vertical:vertical(t)*(1-blink)}
+  }
+}
+function measuredProfile(sources){
+  const delta=[],angle=[];
+  for(const {samples} of sources){
+    for(let i=1;i<samples.length;i++){
+      const a=samples[i-1],b=samples[i];
+      if(b.t-a.t>1.5||Math.abs(a.d-b.d)>7)continue;
+      delta.push(Math.abs(a.x-b.x)/a.d);angle.push(Math.abs(a.tilt-b.tilt))
+    }
+  }
+  const q=a=>a.sort((x,y)=>x-y)[Math.floor(.72*a.length)]||0;
+  return {turn:clamp(.21+q(delta)*2,.24,.48),roll:clamp(.009+q(angle)*.23,.011,.026),nod:clamp(.32+q(delta),.34,.5)}
+}
+// Versioned private identity. The only IndexedDB entry is a directory handle.
+const modelFolder='Digital-Mr-D',modelLabel=s=>el('modelStatus').textContent=s;
+let remembered,revision=0,paused=false,liveId,activeModel,transient=false;
+function handleStore(value){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open('teacher-studio-handle',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('folders');
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{
+      const db=req.result,tx=db.transaction('folders',value?'readwrite':'readonly'),store=tx.objectStore('folders');
+      const op=value?store.put(value,'studio'):store.get('studio');
+      tx.oncomplete=()=>{db.close();resolve(op.result)};tx.onabort=()=>{db.close();reject(tx.error)}
+    }
+  })
+}
+async function checksum(file){
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('')
+}
+async function checkedFile(dir,name,limit,hash){
+  const file=await (await dir.getFileHandle(name)).getFile();
+  if(!file.size||file.size>limit||hash&&await checksum(file)!==hash)throw Error('Incomplete or damaged '+name);
+  return file
+}
+async function writeAsset(dir,name,blob,replace=false){
+  const h=await dir.getFileHandle(name,{create:true});
+  if(!replace&&(await h.getFile()).size)throw Error('Version already exists.');
+  const w=await h.createWritable();
+  try{await w.write(blob);await w.close()}catch(e){await w.abort().catch(()=>{});throw e}
+  const digest=await checksum(blob);
+  await checkedFile(dir,name,blob.size,digest);
+  return digest
+}
+const jsonFile=data=>new Blob([JSON.stringify(data)],{type:'application/json'});
+async function readVersion(store,ptr){
+  if(ptr?.format!==1||!/^v-[a-f0-9-]{36}$/.test(ptr.version)||!/^[a-f0-9]{64}$/.test(ptr.hash))throw Error('Invalid identity pointer.');
+  const dir=await store.getDirectoryHandle(ptr.version);
+  const data=JSON.parse(await (await checkedFile(dir,'model.json',4194304,ptr.hash)).text());
+  if(data.version!==ptr.version||data.renderer!=='silent-2d-v1'||!Array.isArray(data.sources)||!data.sources.length||
+    !data.sources.every(s=>/^DD-00[1-5]$/.test(s.plan)&&Array.isArray(s.samples))||data.sources[0].plan!=='DD-001'||
+    !/^[a-f0-9]{64}$/.test(data.imageHash)||data.points.length!==3||
+    !data.points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<640&&p.y>=0&&p.y<360)||
+    data.points[1].x-data.points[0].x<25||!Number.isInteger(data.seed))throw Error('Invalid portrait or motion data.');
+  const img=await createImageBitmap(await checkedFile(dir,'reference.png',2097152,data.imageHash));
+  try{
+    if(img.width!==640||img.height!==360)throw Error('Wrong portrait dimensions.');
+    const ref=document.createElement('canvas');ref.width=640;ref.height=360;ref.getContext('2d').drawImage(img,0,0);
+    return {data,ref,ptr}
+  }finally{img.close()}
+}
+async function currentVersion(store){
+  let h;
+  try{h=await store.getFileHandle('current.json')}catch(e){if(e.name==='NotFoundError')return null;throw e}
+  const f=await h.getFile();if(!f.size)return null;
+  if(f.size>4096)throw Error('Invalid current.json');
+  return readVersion(store,JSON.parse(await f.text()))
+}
+async function publishVersion(store,old,additions,check){
+  const version='v-'+crypto.randomUUID(),dir=await store.getDirectoryHandle(version,{create:true});
+  const first=additions[0],ref=old?.ref||first.ref;
+  const png=await new Promise((resolve,reject)=>ref.toBlob(b=>b?resolve(b):reject(Error('Portrait encoding failed.')),'image/png'));
+  const imageHash=await writeAsset(dir,'reference.png',png);
+  const sources=[...(old?.data.sources||[]),...additions.map(a=>a.source)];
+  const data={version,renderer:'silent-2d-v1',created:new Date().toISOString(),parent:old?.data.version||null,
+    seed:old?.data.seed??crypto.getRandomValues(new Uint32Array(1))[0],points:old?.data.points||first.points,
+    referenceTime:old?.data.referenceTime??first.time,imageHash,sources,profile:measuredProfile(sources),
+    method:'Single still, measured center and tilt variation, procedural eyelids and gaze, resting jaw'};
+  const hash=await writeAsset(dir,'model.json',jsonFile(data));
+  const ptr={format:1,version,hash};
+  await readVersion(store,ptr);check();
+  // createWritable stages changes until close. Retain all previous version directories.
+  await writeAsset(store,'current.json',jsonFile(ptr),true);
+  return currentVersion(store)
+}
+const eligibleD=m=>m.state==='saved'&&m.bytes>0&&m.capture.synthetic===false&&m.capture.mode==='Likeness'&&
+  /^DD-00[1-5]\b/.test(m.capture.purpose)&&!/DD-007|validation|exclude/i.test(m.capture.purpose+' '+m.capture.scope);
+async function analyzeD(base,m,check){
+  const dir=await base.getDirectoryHandle(m.id),verified=await getTake(dir);
+  if(!eligibleD(verified)||verified.bytes!==m.bytes||verified.capture.purpose!==m.capture.purpose)throw Error('Take changed. Reconnect to rescan.');
+  const v=document.createElement('video'),url=URL.createObjectURL(await (await dir.getFileHandle(m.file)).getFile());
+  const c=document.createElement('canvas');c.width=640;c.height=360;
+  const g=c.getContext('2d',{willReadFrequently:true}),samples=[];
+  let best,next=.2;
+  try{
+    v.muted=true;v.playsInline=true;v.src=url;v.playbackRate=2;
+    const start=performance.now();
+    await v.play();
+    while(!v.ended&&v.currentTime<45){
+      check();
+      if(v.error||performance.now()-start>100000)throw Error('Take decode stalled. Keep the Studio tab visible and reconnect.');
+      const t=v.currentTime;
+      if(v.readyState>=2&&t>=next){
+        next=t+.35;g.drawImage(v,0,0,640,360);
+        const q=portraitCues(g.getImageData(0,0,640,360).data);
+        if(q&&q.confidence!=='weak cues'){
+          const [a,b]=q.points;
+          samples.push({t:+t.toFixed(3),x:q.center[0],y:q.center[1],d:b.x-a.x,tilt:q.tilt,eye:q.eye});
+          const score=q.quality+5*q.front+4*q.eye;
+          if(q.confidence==='strong cues'&&(!best||score>best.score)){
+            const ref=c.cloneNode();ref.getContext('2d').drawImage(c,0,0);
+            best={ref,score,time:t,points:q.points}
+          }
+        }
+        modelLabel('Measuring '+m.capture.purpose.slice(0,6)+' locally · '+Math.floor(t)+' s of footage');
+      }
+      await new Promise(resolve=>setTimeout(resolve,55))
+    }
+    if(!best||samples.length<3)throw Error('Too few clear face samples in '+m.capture.purpose.slice(0,6)+'.');
+    return {...best,source:{id:m.id,plan:m.capture.purpose.slice(0,6),bytes:m.bytes,samples}}
+  }finally{v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}
+}
+function clearD(){
+  clearTimeout(liveId);activeModel=null;paused=false;
+  el('person').hidden=el('pauseD').hidden=true;el('emptyD').hidden=false;el('motionStats').textContent='';
+  el('pauseD').textContent='Pause motion';
+}
+function showD(model){
+  clearD();activeModel=model;
+  const {data,ref}=model,canvas=el('person'),engine=new PortraitRenderer(canvas,()=>{});
+  const state=silentTrack(data.seed,data.profile);
+  engine.load(ref,data.points);el('emptyD').hidden=true;canvas.hidden=el('pauseD').hidden=false;
+  let prior=0,time=0,count=0,baseline=0,blinks=0,closed=false,peak=0;
+  function step(){
+    if(paused||document.hidden||!el('lab').hidden||busy||stream){prior=0;liveId=setTimeout(step,180);return}
+    const now=performance.now(),dt=prior?now-prior:0;prior=now;time+=dt;
+    liveId=setTimeout(step,33);
+    const pose=state(time);if(!closed&&pose.blink>.5)blinks++;closed=pose.blink>.5;
+    const start=performance.now();engine.render(pose);peak=Math.max(peak,performance.now()-start);count++;
+    if(time-baseline>=1000){
+      el('motionStats').textContent='Listening · '+(1000*count/(time-baseline)).toFixed(1)+' fps · '+Math.floor(time/1000)+' s · '+blinks+' blinks';
+      el('motionStats').title='Peak draw '+peak.toFixed(1)+' ms';count=0;baseline=time;
+    }
+  }
+  liveId=setTimeout(step,0)
+}
+el('pauseD').onclick=()=>{paused=!paused;el('pauseD').textContent=paused?'Resume motion':'Pause motion';if(paused)el('motionStats').textContent='Paused'};
+async function syncD(base,items,ticket){
+  const check=()=>{if(ticket!==revision||root!==base)throw Error('Connection changed.')};
+  const work=async()=>{
+    check();
+    const canWrite=await base.queryPermission({mode:'readwrite'})==='granted';
+    let store;
+    try{store=await base.getDirectoryHandle(modelFolder)}catch(e){if(e.name!=='NotFoundError')throw e}
+    let model=store?await currentVersion(store):null;check();
+    if(model&&model.data.version!==activeModel?.data.version)showD(model);
+    const pending=items.filter(eligibleD).filter(m=>!model?.data.sources.some(s=>s.id===m.id&&s.bytes===m.bytes))
+      .sort((a,b)=>a.capture.purpose.localeCompare(b.capture.purpose)||a.id.localeCompare(b.id));
+    if(!model&&!pending.some(m=>m.capture.purpose.startsWith('DD-001'))){
+      modelLabel('Folder connected. Record DD-001 to create your first silent portrait.');return
+    }
+    const errors=[];
+    if(pending.length&&canWrite){
+      const additions=[];
+      for(const m of pending){
+        if(!model&&!additions.length&&!m.capture.purpose.startsWith('DD-001'))continue;
+        try{const a=await analyzeD(base,m,check);if(model||additions.length)delete a.ref;additions.push(a)}
+        catch(e){check();errors.push(info(e))}
+      }
+      if(additions.length){
+        check();modelLabel('Verifying the new version on your drive…');
+        store ||= await base.getDirectoryHandle(modelFolder,{create:true});
+        model=await publishVersion(store,model,additions,check);check();showD(model)
+      }
+    }
+    check();
+    if(model)modelLabel('Loaded from '+base.name+' · '+model.data.sources.length+ (model.data.sources.length===1?' take · ':' takes · ')+model.data.version.slice(0,10));
+    if(errors.length)modelLabel((model?'Portrait available. ':'')+errors.join(' '));
+    if(!canWrite||errors.length){el('connectD').hidden=false;if(!canWrite)modelLabel('Reconnect to allow automatic updates.')}
+  };
+  try{if(navigator.locks)await navigator.locks.request('studio-digital-mr-d',work);else await work()}
+  catch(e){if(ticket===revision){modelLabel('Studio portrait could not update. '+info(e));el('connectD').hidden=false}}
+}
+function updateD(){if(root)void syncD(root,[...rows],++revision)}
+async function connectedD(base,persist){
+  ++revision;clearD();el('connectD').hidden=!!base;
+  if(!base){modelLabel('Connect your external folder to load your portrait.');return}
+  remembered=base;modelLabel('Opening your private portrait…');
+  if(persist)try{await handleStore(base);transient=false}catch{transient=true}
+  if(base!==root)return;
+  el('storageD').textContent=transient?'Browser storage unavailable. Reconnect on your next visit.':'Private · Motion pauses while the camera is in use.';
+  updateD()
+}
+async function restoreD(){
+  if(!direct){modelLabel('Open Studio in desktop Chrome or Edge to connect a local folder.');el('connectD').disabled=true;return}
+  try{
+    const h=await handleStore();
+    if(!h||busy||root||fallback)return;
+    remembered=h;
+    const write=await h.queryPermission({mode:'readwrite'})==='granted';
+    if(busy||root||fallback)return;
+    if(!write&&await h.queryPermission({mode:'read'})!=='granted')return;
+    if(busy||root||fallback)return;
+    if(!write){
+      const store=await h.getDirectoryHandle(modelFolder),model=await currentVersion(store);
+      if(model&&!busy&&!root&&!fallback){showD(model);modelLabel('Private portrait · Reconnect to record or update.')}
+      return
+    }
+    lock(true);
+    try{root=h;await list();status('Folder connected. Press Preview to check your camera and microphone.');await connectedD(h,false)}
+    catch(e){root=null;ready=false;throw e}finally{lock(false)}
+  }catch(e){modelLabel('Reconnect your Teacher Studio folder. '+info(e));return}
+  finally{if(!root&&!activeModel&&!fallback&&!busy&&el('modelStatus').textContent.startsWith('Checking'))modelLabel(remembered?'Reconnect your Teacher Studio folder to continue.':'Connect your external folder once. Studio will find DD-001 and build your portrait automatically.')}
+}
+el('connectD').onclick=()=>destination(false,true);
+if(typeof indexedDB!=='undefined')void restoreD();
+
+// Isolated local lab.
 (()=>{
 const $=el, video=$('labSource'),screen=$('stage'),msg=t=>$('labLog').textContent=t;
 let take,dir,sourceURL,resultURL,reference,points=[],motion=[],choices=[],mode='',serial=0,playing,working=false,selectedLabel='',demo=false,lastRef;
