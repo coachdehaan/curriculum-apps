@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.6.1</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.7</title>
 <style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
 
 .storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
@@ -8,10 +8,10 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 #identityInfo{padding:clamp(16px,3vw,34px);line-height:1.45}#identityInfo h2{font-size:clamp(30px,3.5vw,44px);font-weight:400;margin:8px 0}#identityInfo small,#motionStats{color:#c3deda;font-size:13px}
 #portraitBox{background:radial-gradient(ellipse at center,#315859,#102e30);display:grid;place-items:center;aspect-ratio:16/9;width:100%}
 #emptyD{text-align:center;color:#d1e5dc}#emptyD span{display:inline-grid;place-items:center;border:1px solid #95b4aa;border-radius:50%;width:84px;height:84px;font:36px Georgia}
-#person{width:100%;height:auto}#identity button{color:#133331;background:#ebf5ed;margin:0 4px 5px 0}#identity button#connectD{background:#ffda90;border-color:#ffda90}
+#threeBox{position:relative;aspect-ratio:16/9;width:100%}#threeBox canvas{position:absolute;inset:0;width:100%;height:100%}#renderOptions{margin:8px 0}#rigPanel label{font-size:13px;margin:4px 8px 4px 0}#rigPanel input[type=range]{width:104px;vertical-align:middle}#person{width:100%;height:auto}#identity button{color:#133331;background:#ebf5ed;margin:0 4px 5px 0}#identity button#connectD{background:#ffda90;border-color:#ffda90}
 @media(max-width:760px){#identity{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}}
 </style>
-<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.6.1 · Local recording</span></header>
+<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.7 · Local recording</span></header>
 <style>
 #lab{max-width:1180px;margin:auto;padding:16px}#lab *{box-sizing:border-box}#lab button,#goLab{font-size:14px;border-radius:7px;margin:3px 1px;padding:9px 13px}#lab button:enabled:hover{outline:2px solid #ca8f43}#lab .primary,#goLab{background:#125550;color:white;border:1px solid #ffffff55}#lab h2{font:600 21px Georgia,serif;margin:0 0 9px}#lab p{font-size:14px;line-height:1.45;margin:7px 0}#lab section{padding:16px;min-width:0}#lab select{max-width:100%}#lab video,#stage{width:100%;aspect-ratio:16/9;max-height:none;display:block;margin:8px 0;background:#0c2526;border-radius:7px;object-fit:contain}#stage{cursor:crosshair;touch-action:manipulation}#labTop,.labRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#workspace{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}#labTop{margin-bottom:14px}#labTop h1{font-size:27px}#labLog{background:#deece5;padding:10px;border-left:3px solid #216f61;overflow-wrap:anywhere}#cards{display:flex;gap:6px;overflow-x:auto;min-height:70px}#lab #cards button{padding:4px;min-width:146px;line-height:1.45}#cards canvas{display:block;width:136px;border-radius:4px}#lab button[aria-pressed=true]{background:#154747;color:white}#lab button:disabled{opacity:.45}#lab .tag{font:bold 11px system-ui;letter-spacing:1px;color:#206457}#labMetrics,#labTiming{font:13px monospace}#lab details{margin-top:8px}#lab summary{cursor:pointer}#lab label{margin:4px 0}#lab .subtle{color:#4f6661;font-size:13px}#lab #states{display:flex;flex-wrap:wrap}#lab #states button{flex:1;padding:7px}#labTake{width:100%}#labNotice{max-width:590px}#labSave{margin-top:10px}#labReady{font-weight:600}#lab #labOpen{font-size:15px}#labMotion{width:100%}@media(max-width:850px){#workspace{display:block}#lab{padding:10px}header{flex-wrap:wrap}}
 </style>
@@ -57,12 +57,20 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 </section></div></div>
 <main><section id="identity">
 <div id="portraitBox"><canvas id="person" aria-label="Digital Mr. D silent portrait" width="640" height="360" hidden></canvas>
-<div id="emptyD"><span>DD</span><p>Private portrait</p></div></div>
-<div id="identityInfo"><small>TEACHER STUDIO &nbsp; / &nbsp; SILENT 2D</small><h2>Digital Mr. D</h2>
+<div id="threeBox" hidden><canvas id="back3" width="640" height="360"></canvas><canvas id="mesh3" width="960" height="540" aria-label="Fitted 3D preview"></canvas></div><div id="emptyD"><span>DD</span><p>Private portrait</p></div></div>
+<div id="identityInfo"><small>TEACHER STUDIO &nbsp; / &nbsp; <span id="typeD">SILENT 2D</span></small><h2>Digital Mr. D</h2>
 <p id="modelStatus" role="status">Checking for your Teacher Studio folder…</p>
 <button id="connectD">Connect Teacher Studio folder</button>
 <button id="pauseD" hidden>Pause motion</button>
-<p id="motionStats"></p><p style="margin:8px 0">Vox offline · <span id="behavior">idle</span></p>
+<div id="renderOptions"><button id="try3" disabled>Try 3D preview</button>
+<div id="rigPanel" hidden><small>Experimental fitted mesh · limited side coverage</small><br>
+<label>Camera <input id="orbit3" type="range" min="-15" max="15" value="0"></label>
+<label>Head <input id="turn3" type="range" min="-14" max="14" value="0"></label>
+<label>Neck <input id="neck3" type="range" min="-6" max="6" value="0"></label>
+<label>Shoulders <input id="torso3" type="range" min="-6" max="6" value="0"></label>
+<label>Brow <input id="brow3" type="range" min="-1" max="1" step=".05" value="0"></label>
+<button id="center3">Center</button><label><input type="checkbox" id="multi3"> Oblique textures</label></div>
+<small id="rigStatus" role="status"></small></div><p id="motionStats"></p><p style="margin:8px 0">Vox offline · <span id="behavior">idle</span></p>
 <details><summary style="cursor:pointer">Local interaction test</summary>
 <form id="promptD"><label>Text stays here. Simulated responses only.<br><input id="questionD" maxlength="600" autocomplete="off" placeholder="Try a question" required></label>
 <button type="submit">Test</button><button type="button" id="interruptD">Interrupt</button></form><small id="replyD" role="status"></small></details><small id="storageD">Your portrait and motion profile stay in the folder you connect. Allow changes to save new versions automatically.</small></div></section><section style="padding:12px 16px"><button id="choose" style="background:#185651;color:white">Choose recording folder</button> <span id="location">Select a dedicated folder on your external drive.</span>
@@ -263,7 +271,7 @@ el('fallback').onclick=()=>destination(true);
 async function openTake(meta){
   const now=new Date().toISOString();
   key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
-  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.6.1'};
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.7'};
   if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
   checkpoint=0;writer=null;
   if(root){
@@ -837,16 +845,16 @@ async function readVersion(store,ptr){
     !/^[a-f0-9]{64}$/.test(data.imageHash)||data.points.length!==3||
     !data.points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<640&&p.y>=0&&p.y<360)||
     data.points[1].x-data.points[0].x<25||!Number.isInteger(data.seed))throw Error('Invalid portrait or motion data.');
-  for(const [name,v] of Object.entries(data.viewpoints||{})){
+  const maps={};for(const [name,v] of Object.entries(data.viewpoints||{})){
     if(!['front','imageLeft','imageRight','tilt'].includes(name)||!/^[a-f0-9]{64}$/.test(v.hash))throw Error('Invalid viewpoint');
     const view=await createImageBitmap(await checkedFile(dir,name+'.jpg',8388608,v.hash));
-    const ok=view.width===v.width&&view.height===v.height;view.close();if(!ok)throw Error('Invalid view dimensions')
+    const ok=view.width===v.width&&view.height===v.height;if(ok&&name.startsWith('image')){const c=surfaceD(960,540);c.getContext('2d').drawImage(view,0,0,960,540);maps[name]=c}view.close();if(!ok)throw Error('Invalid view dimensions')
   }
   const img=await createImageBitmap(await checkedFile(dir,'reference.png',2097152,data.imageHash));
   try{
     if(img.width!==640||img.height!==360)throw Error('Wrong portrait dimensions.');
     const ref=document.createElement('canvas');ref.width=640;ref.height=360;ref.getContext('2d').drawImage(img,0,0);
-    return {data,ref,ptr}
+    return {data,ref,ptr,maps}
   }finally{img.close()}
 }
 async function currentVersion(store){
@@ -923,7 +931,127 @@ async function analyzeD(base,m,check){
     return {...best,source:{id:m.id,plan:m.capture.purpose.slice(0,6),bytes:m.bytes,motion:2,marksOrder:["pupils 2","lip 1","image-left brow 5 lids 2","image-right brow 5 lids 2","contour 6","image-left shoulder 11","image-right shoulder 11"],samples}}
   }finally{v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}
 }
+// Subject-scaled approximation in units of interpupillary distance. No metric depth claim.
+function geometry3(points){
+  const [a,b]=points,d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+  const verts=[],faces=[];
+  function grid(cols,rows,part,sample){
+    const offset=verts.length/6;
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const [x,y,z,tx=x,ty=y]=sample(i/cols,j/rows);
+      const s=1-z/11;
+      verts.push(x*s,y*s,z,(cx+tx*d)/640,(cy+ty*d)/360,part);
+      if(i&&j){const k=offset+j*(cols+1)+i;faces.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1)}
+    }
+  }
+  // Shoulder surface and neckline. Fill the part hidden behind the beard with the collar area.
+  grid(76,32,0,(u,v)=>{
+    const x=(u-.5)*10,y=.78+v*3.1,z=-.58-.048*x*x+.25*Math.sin(v*Math.PI);
+    const w=clamp((1.25-Math.abs(x))*3)*clamp((2.26-y)*4);
+    return [x,y,z,x,y+w*Math.max(0,2.15-.53*x*x-y)]
+  });
+  grid(32,18,1,(u,v)=>{
+    const x=.70*Math.sin((u-.5)*Math.PI),y=1.07+1.29*v;
+    return [x,y,-.25+.52*Math.cos((u-.5)*Math.PI),x,2.16+.18*v-.24*x*x]
+  });
+  const widths=[[ -1.64,.02],[-1.52,.46],[-1.36,.72],[-1.1,.91],[-.78,1.037],[-.45,1.066],[-.05,1.039],[.34,1.045],[.75,1.015],[1.07,.964],[1.36,.84],[1.65,.69],[1.91,.43],[2.09,.18],[2.14,.025]];
+  const bump=(x,y,w,h)=>Math.exp(-x*x/(w*w)-y*y/(h*h));
+  grid(104,112,2,(u,v)=>{
+    const y=-1.64+3.779*v,i=widths.findIndex(p=>p[0]>y),[lo,l]=widths[i-1],[hi,r]=widths[i];
+    const radius=l+(r-l)*(y-lo)/(hi-lo),angle=(u-.5)*3.52;
+    const x=Math.sin(angle)*radius,ax=Math.abs(x);
+    const z=.92*Math.cos(angle)*Math.min(1,radius)+.26*bump(x,y-.60,.22,.32)+.13*bump(x,y-.22,.16,.55)
+      -.105*bump(ax-.49,y,.30,.21)+.085*bump(ax-.52,y-.51,.42,.31)+.09*bump(x,y-1.27,.43,.48);
+    return [x,y,z]
+  });
+  for(const sign of [-1,1])grid(14,20,3,(u,v)=>{
+    const t=(u-.5)*Math.PI,y=-.075+.71*v;
+    return [sign*(1.052+.135*Math.sin(t)*Math.sin(Math.PI*v)**.55),y,-.18+.14*Math.cos(t)]
+  });
+  return {verts:new Float32Array(verts),faces:new Uint16Array(faces),cx,cy,d}
+}
+const vertex3="precision highp float;\nattribute vec3 position;\nattribute vec2 tex;\nattribute float part;\nuniform vec3 camera;\nuniform vec4 angles,body,eyes;\nuniform vec3 offset;\nvarying vec2 uv;\nvarying vec3 local;\nvarying float section;\nmat2 rot(float t){float c=cos(t),s=sin(t);return mat2(c,s,-s,c);}\nvoid main(){\n  vec3 p=position;\n  uv=tex;section=part;\n  float s=1.-p.z/11.;\n  vec2 xy=p.xy/s;\n  local=vec3(xy,p.z);\n  if(part>1.5){\n    float ex=abs(xy.x)-.5;\n    float brow=exp(-(ex*ex/.0841)-((xy.y+.375)*(xy.y+.375)/.0196));\n    p.y-=s*brow*.082*(xy.x<0.?eyes.x:eyes.y);\n    float lid=exp(-ex*ex/.045-xy.y*xy.y/.017);\n    p.y+=s*lid*xy.y*eyes.w;\n    p.z+=brow*.015;\n    p.y-=.58;\n    p.zy=rot(angles.y)*p.zy;\n    p.zx=rot(angles.x)*p.zx;\n    p.xy=rot(angles.z)*p.xy;\n    p.y+=.58;\n    p.xy+=offset.xy;\n  }else if(part>.5){\n    float follow=clamp((2.34-xy.y)/1.15,0.,1.);\n    p.x+=follow*(offset.x+angles.x*.19);\n    p.y+=follow*offset.y;\n  }else{\n    float k=smoothstep(.75,1.48,xy.y)*(1.-smoothstep(2.4,3.25,xy.y));\n    p.y+=k*mix(body.x,body.y,smoothstep(-1.,1.,xy.x));\n    p.x+=k*offset.x*.34;\n  }\n  float neck=part>1.5?1.:part>.5?clamp((2.34-xy.y)/1.15,0.,1.):0.;\n  p.y-=1.95;p.xy=rot(angles.w*neck)*p.xy;p.y+=1.95;\n  float trunk=1.-smoothstep(2.35,3.25,xy.y);\n  p.y-=2.65;p.xy=rot(body.z*trunk)*p.xy;p.y+=2.65;\n  p.zx=rot(body.w*trunk)*p.zx;\n  float w=1.-p.z/11.;\n  vec2 clip=(camera.xy*w+p.xy*camera.z)/vec2(320.,180.)-vec2(w);\n  gl_Position=vec4(clip.x,-clip.y,-p.z*.22,w);\n}",fragment3="precision highp float;\nvarying vec2 uv;\nvarying vec3 local;\nvarying float section;\nuniform sampler2D portrait,obliqueL,obliqueR;\nuniform vec4 eyes;\nuniform vec3 offset;\nuniform vec4 basisL,basisR;\nuniform float blend;\nvec2 projectView(vec4 b,float signView){\n  float x=local.x+signView*(local.z-.8)*.35;\n  return (b.xy+vec2(x*b.z-local.y*b.w,x*b.w+local.y*b.z))/vec2(640.,360.);\n}\nvoid main(){\n  vec2 st=uv;\n  float side=0.;\n  float seam=0.;\n  if(section>1.5&&section<2.5){\n    float x=abs(local.x)-.5,y=local.y;\n    float h=clamp(1.-x*x/.098,0.,1.);\n    float iris=max(0.,1.-x*x/.039-y*y/.010);\n    st-=vec2(offset.z,0.)*iris*(1.-eyes.z);\n    float line=.024-.39*x*x;\n    float lid=h*eyes.z*max(0.,1.-abs(y)/.205);\n    st.y+=.027*lid*(2.*smoothstep(line-.012,line+.012,y)-1.);\n    seam=eyes.z*h*max(0.,1.-abs(y-line)*56.);\n    side=blend*smoothstep(.66,1.02,abs(local.x))*smoothstep(-1.20,-.5,y)*(1.-smoothstep(.81,1.46,y));\n  }\n  vec3 c=texture2D(portrait,st).rgb;\n  if(abs(side)>0.){\n    vec3 v=blend<0.?texture2D(obliqueL,projectView(basisL,-1.)).rgb:texture2D(obliqueR,projectView(basisR,1.)).rgb;\n    c=mix(c,v,abs(side)*.53);\n  }\n  gl_FragColor=vec4(c*(1.-seam*.43),1.);\n}";
+function renderer3(model){
+  const canvas=el('mesh3'),gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
+  if(!gl)throw Error('WebGL unavailable in this browser.');
+  const mesh=geometry3(model.data.points),program=gl.createProgram(),buffers=[],textures=[];
+  for(const [type,code] of [[gl.VERTEX_SHADER,vertex3],[gl.FRAGMENT_SHADER,fragment3]]){
+    const shader=gl.createShader(type);gl.shaderSource(shader,code);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program,shader);gl.deleteShader(shader)
+  }
+  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  for(const [target,data] of [[gl.ARRAY_BUFFER,mesh.verts],[gl.ELEMENT_ARRAY_BUFFER,mesh.faces]]){
+    const buffer=gl.createBuffer();buffers.push(buffer);gl.bindBuffer(target,buffer);gl.bufferData(target,data,gl.STATIC_DRAW)
+  }
+  for(const [name,n,off] of [['position',3,0],['tex',2,12],['part',1,20]]){
+    const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,24,off)
+  }
+  const uniform=name=>gl.getUniformLocation(program,name);
+  gl.uniform3f(uniform('camera'),mesh.cx,mesh.cy,mesh.d);
+  let mb=mesh.verts.byteLength+mesh.faces.byteLength;
+  for(const [unit,name,key] of [[0,'portrait','reference'],[1,'obliqueL','imageLeft'],[2,'obliqueR','imageRight']]){
+    const source=model.maps?.[key]||model.ref,tex=gl.createTexture();textures.push(tex);gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);gl.uniform1i(uniform(name),unit);mb+=source.width*source.height*4;
+    if(unit){
+      const [a,b]=model.data.viewpoints?.[key]?.points||model.data.points;
+      gl.uniform4f(uniform(unit===1?'basisL':'basisR'),(a.x+b.x)/2,(a.y+b.y)/2,b.x-a.x,b.y-a.y)
+    }
+  }
+  const bg=el('back3').getContext('2d');
+  bg.drawImage(model.ref,0,0,640,360);
+  // Interpolate wall colors between two unobstructed edge strips.
+  const wall=bg.getImageData(0,0,640,360);
+  for(let y=0;y<360;y++)for(let x=0;x<640;x++){
+    const i=y*2560+x*4,a=Math.min(y,184)*2560;
+    for(let j=0;j<3;j++)wall.data[i+j]=wall.data[a+4+j]*(1-x/639)+wall.data[a+2556+j]*x/639
+  }
+  bg.putImageData(wall,0,0);
+  const u=['angles','body','eyes','offset','blend'].map(uniform),deg=id=>Number(el(id).value)*Math.PI/180;
+  const info=mesh.faces.length/3+' triangles · '+(mb/1048576).toFixed(1)+' MiB geometry + textures';
+  return {info,dispose(){for(const t of textures)gl.deleteTexture(t);for(const b of buffers)gl.deleteBuffer(b);gl.deleteProgram(program)},
+    render(p){
+      const yaw=clamp(p.yaw*.235+deg('turn3'),-.34,.34),orbit=deg('orbit3');
+      gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.uniform4f(u[0],yaw,p.nod*.113,p.roll*.65,deg('neck3')+p.roll*.18);
+      gl.uniform4f(u[1],p.shoulderL*.8,p.shoulderR*.8,deg('torso3')+p.roll*.07,orbit);
+      const brow=Number(el('brow3').value);
+      gl.uniform4f(u[2],p.browL+brow,p.browR+brow,p.blink,p.wide||0);
+      gl.uniform3f(u[3],p.lean*.48,p.nod*.035,p.gaze*mesh.d/640);
+      gl.uniform1f(u[4],el('multi3').checked?clamp((yaw+orbit)*3,-1,1):0);
+      gl.drawElements(gl.TRIANGLES,mesh.faces.length,gl.UNSIGNED_SHORT,0)
+    }}
+}
+let rig3,enabled3=false,lastPose3,started3;
+function display3(on){
+  enabled3=on;el('person').hidden=on||!activeModel;el('threeBox').hidden=el('rigPanel').hidden=!on;
+  el('try3').textContent=on?'Return to 2D':'Try 3D preview';
+  el('typeD').textContent=on?'EXPERIMENTAL 3D':'SILENT 2D';
+  if(!on)el('rigStatus').textContent=''
+}
+function draw3(p){
+  rig3.render(p);
+  if(started3){
+    const started=started3;started3=0;
+    requestAnimationFrame(()=>{if(enabled3)el('rigStatus').textContent=rig3.info+' · '+Math.round(performance.now()-started)+' ms to first paint request'})
+  }
+}
+el('try3').onclick=()=>{
+  if(enabled3)return display3(false);
+  if(!activeModel)return;
+  try{
+    started3=performance.now();rig3 ||= renderer3(activeModel);display3(true);if(lastPose3)draw3(lastPose3)
+  }catch(e){display3(false);el('rigStatus').textContent=e.message}
+};
+el('mesh3').addEventListener('webglcontextlost',e=>{e.preventDefault();rig3=null;display3(false);el('rigStatus').textContent='WebGL context lost. Using 2D.'});
+el('rigPanel').oninput=()=>{if(paused&&enabled3&&lastPose3)draw3(lastPose3)};
+el('center3').onclick=()=>{for(const id of ['turn3','orbit3','neck3','torso3','brow3'])el(id).value=0;el('rigPanel').oninput()};
+
 function clearD(){
+  rig3?.dispose();rig3=null;lastPose3=null;display3(false);el("try3").disabled=true;
   clearTimeout(liveId);activeModel=null;paused=false;
   el('person').hidden=el('pauseD').hidden=true;el('emptyD').hidden=false;el('motionStats').textContent='';
   el('pauseD').textContent='Pause motion';
@@ -1150,7 +1278,7 @@ el('promptD').onsubmit=e=>{e.preventDefault();interactionD.ask(el('questionD').v
 el('interruptD').onclick=()=>interactionD.interrupt();
 
 function showD(model){
-  clearD();activeModel=model;
+  clearD();activeModel=model;el('try3').disabled=false;el('multi3').disabled=!(model.maps.imageLeft&&model.maps.imageRight);el('multi3').checked=false;
   const {data,ref}=model,canvas=el('person'),engine=new PortraitRenderer(canvas,()=>{});
   const state=behaviorD(gestureTrack({...data,seed:crypto.getRandomValues(new Uint32Array(1))[0]}));
   controllerD=state;el('behavior').textContent='idle';
@@ -1161,7 +1289,7 @@ function showD(model){
     const now=performance.now(),dt=prior?now-prior:0;prior=now;time+=dt;
     liveId=setTimeout(step,33);
     const pose=state.sample(time);if(!closed&&pose.blink>.5)blinks++;closed=pose.blink>.5;
-    const start=performance.now();engine.render(pose);peak=Math.max(peak,performance.now()-start);count++;
+    const start=performance.now();lastPose3=pose;if(enabled3)draw3(pose);else engine.render(pose);peak=Math.max(peak,performance.now()-start);count++;
     if(time-baseline>=1000){
       el('motionStats').textContent='Motion · '+(1000*count/(time-baseline)).toFixed(1)+' fps · '+Math.floor(time/1000)+' s · '+blinks+' blinks';
       el('motionStats').title='Peak draw '+peak.toFixed(1)+' ms';count=0;baseline=time;
