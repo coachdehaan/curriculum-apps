@@ -409,6 +409,11 @@ body[data-focus-mode="conversation"] #teacher-stage-shell section[aria-label="Wr
 .teacher-floor[hidden],.teacher-floor [hidden]{display:none!important}
 .lesson-board .board-visual{margin:1rem 0;padding:.6rem;border:1px solid #d8e3df;border-radius:.7rem;background:#f4f8f6}
 .lesson-board .board-visual svg{display:block;width:100%;height:auto}
+.lesson-board .board-visual img,.lesson-board .board-visual video{display:block;max-width:100%;max-height:420px;margin:auto}
+.lesson-board .board-visual figcaption{overflow-wrap:anywhere;font-size:.9rem}
+.equation-inputs,.equation-inputs label{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.equation-inputs input{width:4rem;padding:.45rem;border:1px solid #a9bdb5;border-radius:.4rem}
+.unit-problem{margin:1rem 0;padding:.8rem;border:1px solid #d8e3df;border-radius:.6rem}
 .lesson-board form{margin:1rem 0}
 .lesson-board .form-actions button:disabled{opacity:.55}
 .classroom-admin{margin-top:1rem}
