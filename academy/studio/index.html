@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.8.0</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.8.1</title>
 <style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
 
 .storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
@@ -11,7 +11,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 #threeBox{position:relative;aspect-ratio:16/9;width:100%}#threeBox canvas{position:absolute;inset:0;width:100%;height:100%}#renderOptions{margin:8px 0}#rigPanel label{font-size:13px;margin:4px 8px 4px 0}#rigPanel input[type=range]{width:104px;vertical-align:middle}#person{width:100%;height:auto}#identity button{color:#133331;background:#ebf5ed;margin:0 4px 5px 0}#identity button#connectD{background:#ffda90;border-color:#ffda90}
 @media(max-width:760px){#identity{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}}
 </style>
-<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.8.0 · Local recording</span></header>
+<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.8.1 · Local recording</span></header>
 <style>
 #lab{max-width:1180px;margin:auto;padding:16px}#lab *{box-sizing:border-box}#lab button,#goLab{font-size:14px;border-radius:7px;margin:3px 1px;padding:9px 13px}#lab button:enabled:hover{outline:2px solid #ca8f43}#lab .primary,#goLab{background:#125550;color:white;border:1px solid #ffffff55}#lab h2{font:600 21px Georgia,serif;margin:0 0 9px}#lab p{font-size:14px;line-height:1.45;margin:7px 0}#lab section{padding:16px;min-width:0}#lab select{max-width:100%}#lab video,#stage{width:100%;aspect-ratio:16/9;max-height:none;display:block;margin:8px 0;background:#0c2526;border-radius:7px;object-fit:contain}#stage{cursor:crosshair;touch-action:manipulation}#labTop,.labRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#workspace{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}#labTop{margin-bottom:14px}#labTop h1{font-size:27px}#labLog{background:#deece5;padding:10px;border-left:3px solid #216f61;overflow-wrap:anywhere}#cards{display:flex;gap:6px;overflow-x:auto;min-height:70px}#lab #cards button{padding:4px;min-width:146px;line-height:1.45}#cards canvas{display:block;width:136px;border-radius:4px}#lab button[aria-pressed=true]{background:#154747;color:white}#lab button:disabled{opacity:.45}#lab .tag{font:bold 11px system-ui;letter-spacing:1px;color:#206457}#labMetrics,#labTiming{font:13px monospace}#lab details{margin-top:8px}#lab summary{cursor:pointer}#lab label{margin:4px 0}#lab .subtle{color:#4f6661;font-size:13px}#lab #states{display:flex;flex-wrap:wrap}#lab #states button{flex:1;padding:7px}#labTake{width:100%}#labNotice{max-width:590px}#labSave{margin-top:10px}#labReady{font-weight:600}#lab #labOpen{font-size:15px}#labMotion{width:100%}@media(max-width:850px){#workspace{display:block}#lab{padding:10px}header{flex-wrap:wrap}}
 </style>
@@ -22,7 +22,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 <select id="labTake" aria-label="Local reference take"></select>
 <button id="autoRun" class="primary" disabled>Analyze selected take</button> <span id="cueStats"></span><p role="status" id="labLog">Open the folder containing the take folders. DD-007 is held out.</p>
 </section>
-<section id="previewBox" hidden><div class="tag">PROVISIONAL · SILENT 2D MOTION TEST</div><h2>Listening and thinking</h2><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><video id="labResult" style="max-width:640px;flex:2 1 380px" controls loop playsinline muted hidden></video><div style="flex:1 1 210px"><p id="receipt"></p><div id="reviewBar" hidden><p id="reviewText">Draft saved. Feedback is optional.</p><button class="primary" id="approve">Favorite reference</button><button id="reject">Skip</button><button id="retry">Try another frame</button></div><p class="subtle">A still portrait blinks, tilts and nods. Speech and jaw controls stay off during this test.</p></div></div></section>
+<section id="previewBox" hidden><div class="tag">PROVISIONAL · LOCAL 2D MOTION TEST</div><h2>Listening and thinking</h2><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><video id="labResult" style="max-width:640px;flex:2 1 380px" controls loop playsinline muted hidden></video><div style="flex:1 1 210px"><p id="receipt"></p><div id="reviewBar" hidden><p id="reviewText">Draft saved. Feedback is optional.</p><button class="primary" id="approve">Favorite reference</button><button id="reject">Skip</button><button id="retry">Try another frame</button></div><p class="subtle">A still portrait blinks, tilts and nods. Speech and jaw controls stay off during this test.</p></div></div></section>
 <div id="workspace">
 <section>
 <div class="tag">01 &nbsp; / &nbsp; ORIGINAL FOOTAGE</div><h2>Ranked alternatives</h2>
@@ -56,9 +56,9 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 </details>
 </section></div></div>
 <main><section id="identity">
-<div id="portraitBox"><canvas id="person" aria-label="Digital Mr. D silent portrait" width="640" height="360" hidden></canvas>
+<div id="portraitBox"><canvas id="person" aria-label="Digital Mr. D portrait" width="640" height="360" hidden></canvas>
 <div id="threeBox" hidden><canvas id="back3" width="640" height="360"></canvas><canvas id="mesh3" width="960" height="540" aria-label="Fitted 3D preview"></canvas></div><div id="emptyD"><span>DD</span><p>Private portrait</p></div></div>
-<div id="identityInfo"><small>TEACHER STUDIO &nbsp; / &nbsp; <span id="typeD">SILENT 2D</span></small><h2>Digital Mr. D</h2>
+<div id="identityInfo"><small>TEACHER STUDIO &nbsp; / &nbsp; <span id="typeD">LOCAL 2D</span></small><h2>Digital Mr. D</h2>
 <p id="modelStatus" role="status">Checking for your Teacher Studio folder…</p>
 <button id="connectD">Connect Teacher Studio folder</button>
 <button id="pauseD" hidden>Pause motion</button>
@@ -71,6 +71,9 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 <label>Brow <input id="brow3" type="range" min="-1" max="1" step=".05" value="0"></label>
 <button id="center3">Center</button><label><input type="checkbox" id="multi3"> Oblique textures</label></div>
 <small id="rigStatus" role="status"></small></div><p id="motionStats"></p><p style="margin:8px 0">Vox offline · <span id="behavior">idle</span></p>
+<details id="audioModeD" hidden><summary style="cursor:pointer">Local speech test</summary>
+<label>Choose separate audio or video <input type="file" accept="audio/*,video/webm,video/mp4" id="clipD"></label>
+<audio controls hidden id="speechD" style="max-width:100%"></audio><p>Play to drive the mouth by loudness. No phoneme matching. Audio stays on this device.</p></details>
 <details><summary style="cursor:pointer">Local interaction test</summary>
 <form id="promptD"><label>Text stays here. Simulated responses only.<br><input id="questionD" maxlength="600" autocomplete="off" placeholder="Try a question" required></label>
 <button type="submit">Test</button><button type="button" id="interruptD">Interrupt</button></form><small id="replyD" role="status"></small></details><small id="storageD">Your portrait and motion profile stay in the folder you connect. Allow changes to save new versions automatically.</small></div></section><section style="padding:12px 16px"><button id="choose" style="background:#185651;color:white">Choose recording folder</button> <span id="location">Select a dedicated folder on your external drive.</span>
@@ -141,6 +144,7 @@ async function devices() {
   }
 }
 async function preview() {
+  playback.pause();
   release(); el("replay").pause(); el("preview").hidden=false; el("replay").hidden=true;
   const attempt = generation;
   el('start').disabled = true;
@@ -271,7 +275,7 @@ el('fallback').onclick=()=>destination(true);
 async function openTake(meta){
   const now=new Date().toISOString();
   key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
-  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.8.0'};
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.8.1'};
   if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
   checkpoint=0;writer=null;
   if(root){
@@ -468,12 +472,13 @@ class PortraitRenderer {
         if(close&&Math.abs(ey)<.22)py+=d*close*clamp(1-Math.abs(ey)/.22)*.134*Math.tanh((ey-.028)*130);
       }
       const mx=(px-c.x)/d,my=(py-c.y)/d,lip=clamp(1-mx*mx*4.7);
-      const gap=.066*clamp(jaw)*lip;
+      const gap=(this.texture ? .028 : .066)*clamp(jaw)*lip;
+      if(this.texture&&jaw&&my>.14&&my<.94)py-=d*.052*jaw*clamp(1-mx*mx*1.25)*Math.sin(Math.PI*(my-.14)/.8);
       if(my>0&&my<1.15)py-=d*Math.min(gap,my)*clamp((1.15-my)*1.7);
       px=clamp(px,0,638.99);py=clamp(py,0,358.99);
       const ix=px|0,iy=py|0,fx=px-ix,fy=py-iy,i=4*(iy*640+ix),o=4*(y*640+x);
       const lid=blink>.55&&Math.abs(ex)<.205?clamp((blink-.55)*2.22)*clamp(1-Math.abs(ey-.028+.36*ex*ex)*58)*clamp(1-ex*ex*24):0;
-      const dark=lid?1-.42*lid:my>0&&my<gap?1-.64*clamp(Math.min(my,gap-my)*100):1;
+      const dark=lid?1-.42*lid:!this.texture&&my>0&&my<gap?1-.64*clamp(Math.min(my,gap-my)*100):1;
       for(let k=0;k<3;k++){
         const j=i+k;
         out[o+k]=dark*((1-fy)*(src[j]*(1-fx)+src[j+4]*fx)+fy*(src[j+2560]*(1-fx)+src[j+2564]*fx))
@@ -848,11 +853,11 @@ async function readVersion(store,ptr){
   const maps={};for(const [name,v] of Object.entries(data.viewpoints||{})){
     if(!['front','imageLeft','imageRight','tilt'].includes(name)||!/^[a-f0-9]{64}$/.test(v.hash))throw Error('Invalid viewpoint');
     const view=await createImageBitmap(await checkedFile(dir,name+'.jpg',8388608,v.hash));
-    const ok=view.width===v.width&&view.height===v.height;if(preview3Enabled&&ok&&name.startsWith('image')){const c=surfaceD(960,540);c.getContext('2d').drawImage(view,0,0,960,540);maps[name]=c}view.close();if(!ok)throw Error('Invalid view dimensions')
+    const ok=view.width===v.width&&view.height===v.height;if(ok&&name.startsWith('image')){const c=surfaceD(960,540);c.getContext('2d').drawImage(view,0,0,960,540);maps[name]=c}view.close();if(!ok)throw Error('Invalid view dimensions')
   }
   const tiles=[];
   for(const tile of data.tiles||[]){
-    if(!/^lip-[0-9]+\.png$/.test(tile.file)||!['rest','mid','open'].includes(tile.key)||!/^[a-f0-9]{64}$/.test(tile.hash))throw Error('Invalid patch');
+    if(!/^lip-[0-9]+\.png$/.test(tile.file)||!['rest','mid','open','blink'].includes(tile.key)||!/^[a-f0-9]{64}$/.test(tile.hash))throw Error('Invalid patch');
     const image=await createImageBitmap(await checkedFile(dir,tile.file,500000,tile.hash));
     if(image.width!==192||image.height!==112)throw Error('Patch size');
     tiles.push({...tile,image})
@@ -904,7 +909,7 @@ async function publishVersion(store,old,additions,check){
   const data={version,tiles,viewpoints,renderer:'silent-2d-v1',created:new Date().toISOString(),parent:old?.data.version||null,
     seed:old?.data.seed??crypto.getRandomValues(new Uint32Array(1))[0],points:old?.data.points||first.points,
     referenceTime:old?.data.referenceTime??first.time,imageHash,sources,profile:measuredProfile(sources),
-    method:'Single still, coordinated measured gesture excerpts with seeded idle movement and simulated blinks, resting jaw'};
+    method:'2D localized pose blending, coordinated motion, optional amplitude-driven speech'};
   const hash=await writeAsset(dir,'model.json',jsonFile(data));
   const ptr={format:1,version,hash};
   await readVersion(store,ptr);check();
@@ -1052,7 +1057,7 @@ let rig3,enabled3=false,lastPose3,started3;
 function display3(on){
   enabled3=on;el('person').hidden=on||!activeModel;el('threeBox').hidden=el('rigPanel').hidden=!on;
   el('try3').textContent=on?'Return to 2D':'Try 3D preview';
-  el('typeD').textContent=on?'EXPERIMENTAL 3D':'SILENT 2D';
+  el('typeD').textContent=on?'EXPERIMENTAL 3D':'LOCAL 2D';
   if(!on)el('rigStatus').textContent=''
 }
 function draw3(p){
@@ -1075,6 +1080,8 @@ el('rigPanel').oninput=()=>{if(paused&&enabled3&&lastPose3)draw3(lastPose3)};
 el('center3').onclick=()=>{for(const id of ['turn3','orbit3','neck3','torso3','brow3'])el(id).value=0;el('rigPanel').oninput()};
 
 function clearD(){
+  silenceD();el('audioModeD').hidden=true;
+  for(const t of activeModel?.tiles||[])t.image.close();
   rig3?.dispose();rig3=null;lastPose3=null;display3(false);el("try3").disabled=true;
   clearTimeout(liveId);activeModel=null;paused=false;
   el('person').hidden=el('pauseD').hidden=true;el('emptyD').hidden=false;el('motionStats').textContent='';
@@ -1248,6 +1255,29 @@ function regionsD(frame,v,g,previous){
   v.unstable=!!(previous&&v.t-previous.t<.12&&(Math.hypot(x-previous.x,y-previous.y)>.16*d||Math.abs(d-previous.d)>.14*d||Math.abs(v.tilt-previous.tilt)>.18));
   return {u,w}
 }
+// Track visible cheek and jaw texture between consecutive normalized crops.
+function trackD(g,prior,v){
+  const patch=g.getImageData(0,0,480,480).data;
+  const valid=prior&&v.t-prior.t<.085&&!v.unstable&&prior.test===v.test;
+  v.flow=[];
+  for(const side of [-1,1])for(const y of [183,216,252,340,376])for(const x of [55,86,117]){
+    const cx=240+side*x,cy=y;
+    if(!valid){v.flow.push(null);continue}
+    let lo=255,hi=0,min=Infinity,dx=0,dy=0;
+    for(let j=-8;j<=8;j+=2)for(let i=-8;i<=8;i+=2){
+      let cost=0;
+      for(let b=-6;b<=6;b+=3)for(let a=-6;a<=6;a+=3){
+        const p=((cy+b)*480+cx+a)*4+1,L=prior.patch[p];
+        if(i===0&&j===0){lo=Math.min(lo,L);hi=Math.max(hi,L)}
+        cost+=Math.abs(L-patch[p+4*(i+j*480)])
+      }
+      cost+=3*(Math.abs(j)+Math.abs(i));
+      if(cost<min){min=cost;dx=i;dy=j}
+    }
+    v.flow.push(hi-lo<20||min>310||Math.max(Math.abs(dx),Math.abs(dy))===8?null:[cx,cy,dx,dy,min])
+  }
+  return {patch,t:v.t,test:v.test}
+}
 async function fullD(base,m,check,initial){
 
   const start=performance.now(),dir=await base.getDirectoryHandle(m.id),verified=await getTake(dir);
@@ -1257,7 +1287,7 @@ async function fullD(base,m,check,initial){
   const g=surfaceD(640,360).getContext('2d',{willReadFrequently:true}),eye=surfaceD(80,48).getContext('2d',{willReadFrequently:true});
   const dense=surfaceD(1200,1200).getContext('2d',{willReadFrequently:true});
   const sound=await acousticsD(frames.sound),sourceHash=await checksum(file);
-  let ai=0;const patches={},region=surfaceD(480,480).getContext('2d',{willReadFrequently:true});
+  let ai=0,priorPatch;const patches={},region=surfaceD(480,480).getContext('2d',{willReadFrequently:true});
   const split=Math.floor(frames.length*.85);
   const samples=[],missing=[],views={},all=[],queue=[];let failed,processing=0,decode=0,best,retries=0;
   function record(frame,i){
@@ -1283,17 +1313,26 @@ async function fullD(base,m,check,initial){
     const edges=nativeEdgesD(frame,v,dense);
     Object.assign(v,{edges,i,ptsUs:frame.timestamp,quality:q.quality,confidence:q.confidence,detail,
       neck:[v.sl,v.sr].every(Number.isFinite)?[v.x-320,v.y-(v.sl+v.sr)/2]:null});
-    const {u,w}=regionsD(frame,v,region,samples.at(-1));v.test=i>=split;
+    v.test=i>=split;const {u,w}=regionsD(frame,v,region,i===split?null:samples.at(-1));
+    priorPatch=trackD(region,priorPatch,v);
     while(ai+1<sound.bands.length&&sound.bands[ai+1][0]<=t*1000+10)ai++;
     const band=sound.bands[ai];
     v.audio=band&&Math.abs(band[0]-t*1000)<25?ai:null;
     samples.push(v);all.push(v);
-    if(v.test||v.unstable)return;
-    if(q.eye>.43&&Math.abs(u)<.16&&w>1&&w<1.43&&Math.abs(v.tilt)<.14&&v.lip.width>.29&&v.lip.opening!==null){
+    if(v.test||v.unstable||v.confidence==='weak cues')return;
+    if(v.detail.every(e=>e&&e[2]<5.2)&&Math.abs(v.tilt)<.09&&Math.abs(u)<.12&&q.eye>.31&&v.open<10&&v.d>60){
+      const rank=q.quality-4*v.open;
+      if(rank>(patches.blink?.rank??-Infinity)){
+        const image=patches.blink?.image||surfaceD(192,112);
+        image.getContext('2d').drawImage(region.canvas,120,54,240,140,0,0,192,112);
+        patches.blink={image,rank,i,t,source:m.id}
+      }
+    }
+    if(q.eye>.43&&v.lip.pale<430&&Math.abs(u)<.12&&w>1&&w<1.43&&Math.abs(v.tilt)<.14&&v.lip.width>.29&&v.lip.opening!==null){
       const energy=v.audio!==null&&band[1]>sound.threshold;
-      const key=energy?(v.lip.opening>.089?'open':'mid'):'rest';
+      const key=energy?(v.lip.opening>.060?'open':'mid'):'rest';
       const rank=q.quality+q.eye*20-90*Math.abs(u)-60*Math.abs(w-1.21)+(energy?120*v.lip.opening:-120*v.lip.opening);
-      if(rank>(patches[key]?.rank??-Infinity)){
+      if((!energy||band[2]>52)&&rank>(patches[key]?.rank??-Infinity)){
         const image=patches[key]?.image||surfaceD(192,112);
         image.getContext('2d').drawImage(region.canvas,144+160*u,68+160*w,192,112,0,0,192,112);
         patches[key]={image,rank,i,t,opening:v.lip.opening,source:m.id}
@@ -1338,10 +1377,10 @@ async function fullD(base,m,check,initial){
     if(failed||queue.length||all.length!==frames.length)throw Error('Incomplete frame batch.');
   }finally{if(decoder.state!=='closed')decoder.close();for(const f of queue)f.close()}
   if(initial&&(!best||samples.length<7))throw Error('No reliable identity. Previous model retained.');
-  const audit={expected:frames.length,decoded:all.length,retries,missing,processingMs:Math.round(processing),
+  const audit={regions:'Hypotheses only. Inner/outer lip pairs at 21 columns, bright and dark pixel counts. Outline per side 8 ear, 9 jaw, 7 neck probes. Flow per side 15 cheek/jaw blocks [x,y,dx,dy,cost] on normalized 480px crop, 160px eye spacing. Null means unresolved.',expected:frames.length,decoded:all.length,retries,missing,processingMs:Math.round(processing),
     decodeWaitMs:Math.round(decode),elapsedMs:Math.round(performance.now()-start),ptsHash:await checksum(new Blob([frames.map(f=>f.timestamp/1000).join(',')])),
     weak:samples.filter(v=>v.confidence==='weak cues').length,method:'contrast-45 plus native eye patches and 69 gradient probes (9 upper lid, 9 lower lid, 9 brow per eye, 15 lip, xy and strength)',analysisSize:[640,360],marksOrder:['pupils 2','lip 1','left brow 5 lids 2','right brow 5 lids 2','contour 6','left shoulder 11','right shoulder 11']};
-  return {...best,patches,views:initial?views:null,source:{sourceHash,sound,split,id:m.id,plan:m.capture.purpose.slice(0,6),bytes:m.bytes,motion:5,audit,samples}}
+  return {...best,patches,views:initial?views:null,source:{sourceHash,sound,split,id:m.id,plan:m.capture.purpose.slice(0,6),bytes:m.bytes,motion:6,audit,samples}}
 }
 // Isolated text interface. Only a trusted Studio server integration may supply transport.
 function behaviorD(track){
@@ -1396,22 +1435,106 @@ function adapterD(emit,display,transport=null){
 }
 let controllerD;
 const interactionD=adapterD((s,g)=>{if(controllerD?.event(s,g))el('behavior').textContent=s},t=>el('replyD').textContent=t);
-el('questionD').oninput=()=>interactionD.listen();
-el('promptD').onsubmit=e=>{e.preventDefault();interactionD.ask(el('questionD').value)};
-el('interruptD').onclick=()=>interactionD.interrupt();
+el('questionD').oninput=()=>{playback.pause();interactionD.listen()};
+el('promptD').onsubmit=e=>{e.preventDefault();playback.pause();interactionD.ask(el('questionD').value)};
+el('interruptD').onclick=()=>{playback.pause();interactionD.interrupt()};
 
+// Precompute feathered differences in reference space. Blend only when a channel moves.
+function appearanceD(model,engine){
+  const [a,b,m]=model.data.points,d=Math.hypot(b.x-a.x,b.y-a.y),angle=Math.atan2(b.y-a.y,b.x-a.x);
+  const original=engine.src.data.slice(),layers=[];
+  function layer(image,cx,cy,radX,radY,draw,weight,gain){
+    const g=surfaceD(640,360).getContext('2d');g.translate(cx,cy);g.rotate(angle);draw(g,image);
+    const buf=g.getImageData(0,0,640,360).data,items=[],shift=[0,0,0];let n=0;
+    for(let y=Math.max(0,Math.floor(cy-radY));y<Math.min(360,cy+radY);y++){
+      for(let x=Math.max(0,Math.floor(cx-radX));x<Math.min(640,cx+radX);x++){
+        const r=((x-cx)/radX)**2+((y-cy)/radY)**2,p=4*(640*y+x);
+        if(r>=1||buf[p+3]<245)continue;
+        if(r>.58){for(let c=0;c<3;c++)shift[c]+=original[p+c]-buf[p+c];n++}
+        items.push([p,clamp((1-r)*1.9)*gain])
+      }
+    }
+    if(!n)return;
+    for(const item of items)for(let c=0;c<3;c++){
+      const j=item[0]+c;
+      item.push((buf[j]-original[j]+clamp(shift[c]/n,-46,46))*item[1])
+    }
+    layers.push({items,weight})
+  }
+  for(const [key,image] of Object.entries(model.maps)){
+    const [l,r]=model.data.viewpoints[key].points,scale=d/Math.hypot(r.x-l.x,r.y-l.y);
+    for(const side of [-1,1]){
+      const x=(a.x+b.x)/2+side*.56*d,y=(a.y+b.y)/2+.19*d;
+      layer(image,x,y,.49*d,.72*d,(g,img)=>{
+        g.translate((a.x+b.x)/2-x,(a.y+b.y)/2-y);g.rotate(-Math.atan2(r.y-l.y,r.x-l.x));
+        g.scale(scale,scale);g.drawImage(img,-(l.x+r.x)/2,-(l.y+r.y)/2,640,360)
+      },p=>clamp((key==='imageLeft'?-1:1)*p.yaw*1.5)*(1-p.blink),.22)
+    }
+  }
+  for(const key of ['mid','open','blink']){
+    const tile=model.tiles.filter(t=>t.key===key&&model.data.sources.some(src=>src.id===t.source&&t.i<src.split)).sort((l,r)=>r.rank-l.rank)[0];
+    if(!tile)continue;
+    if(key==='blink'){
+      for(const e of [a,b])layer(tile.image,e.x,e.y,.31*d,.18*d,(g,img)=>g.drawImage(img,(e===a?-.25:-1.25)*d,-.4375*d,1.5*d,.875*d),p=>p.blink,.72);
+    }else layer(tile.image,m.x,m.y,.51*d,.295*d,(g,img)=>g.drawImage(img,-.6*d,-.35*d,1.2*d,.7*d),p=>key==='mid'?1-Math.abs(2*p.jaw-1):clamp(2*p.jaw-1),.86)
+  }
+  return pose=>{
+    const src=engine.src.data;src.set(original);
+    for(const {items,weight} of layers){
+      const w=weight(pose);if(!(w>.001))continue;
+      for(const [i,,r,g,b] of items){src[i]+=w*r;src[i+1]+=w*g;src[i+2]+=w*b}
+    }
+  }
+}
+let speechURL,speechContext,speechMeter,speechBuffer;
+const playback=el('speechD');
+function silenceD(){
+  playback.pause();if(speechURL)URL.revokeObjectURL(speechURL);
+  speechURL=null;playback.removeAttribute('src');playback.hidden=true;el('clipD').value=''
+}
+el('clipD').onchange=()=>{
+  const f=el('clipD').files[0];if(!f)return;
+  silenceD();speechURL=URL.createObjectURL(f);playback.src=speechURL;playback.hidden=false
+};
+playback.onplay=async()=>{
+  if(!activeModel||busy||stream||paused){playback.pause();return}
+  try{
+    if(!speechContext){
+      speechContext=new AudioContext();speechMeter=speechContext.createAnalyser();
+      speechMeter.fftSize=1024;speechBuffer=new Float32Array(1024);
+      speechContext.createMediaElementSource(playback).connect(speechMeter).connect(speechContext.destination)
+    }
+    await speechContext.resume();
+    if(!playback.paused){controllerD.event('responding','nod');el('behavior').textContent='speaking · local audio'}
+  }catch{playback.pause();el('behavior').textContent='Audio analysis unavailable'}
+};
+playback.onpause=()=>{if(controllerD?.state==='responding'){controllerD.event('idle');el('behavior').textContent='idle'}};
+function levelD(){
+  if(!speechMeter||playback.paused||playback.ended||playback.seeking||playback.readyState<2)return 0;
+  speechMeter.getFloatTimeDomainData(speechBuffer);let e=0;
+  for(const v of speechBuffer)e+=v*v;
+  return clamp((10*Math.log10(e/speechBuffer.length+1e-12)+46)/28)
+}
 function showD(model){
   clearD();activeModel=model;el('try3').disabled=!preview3Enabled;el('multi3').disabled=!(model.maps.imageLeft&&model.maps.imageRight);el('multi3').checked=false;
   const {data,ref}=model,canvas=el('person'),engine=new PortraitRenderer(canvas,()=>{});
   const state=behaviorD(gestureTrack({...data,seed:crypto.getRandomValues(new Uint32Array(1))[0]}));
   controllerD=state;el('behavior').textContent='idle';
-  engine.load(ref,data.points);el('emptyD').hidden=true;canvas.hidden=el('pauseD').hidden=false;
+  engine.load(ref,data.points);
+  engine.texture=model.tiles.some(t=>t.key==="open");
+  const blend=appearanceD(model,engine);let jaw=0;
+  el('audioModeD').hidden=false;
+  el('emptyD').hidden=true;canvas.hidden=el('pauseD').hidden=false;
   let prior=0,time=0,count=0,baseline=0,blinks=0,closed=false,peak=0;
   function step(){
-    if(paused||document.hidden||!el('lab').hidden||busy||stream){prior=0;liveId=setTimeout(step,180);return}
+    if(paused||document.hidden||!el('lab').hidden||busy||stream){if(!playback.paused)playback.pause();prior=0;liveId=setTimeout(step,180);return}
     const now=performance.now(),dt=prior?now-prior:0;prior=now;time+=dt;
     liveId=setTimeout(step,33);
-    const pose=state.sample(time);if(!closed&&pose.blink>.5)blinks++;closed=pose.blink>.5;
+    const pose=state.sample(time);
+    const target=levelD();
+    jaw=playback.paused?0:jaw+(target-jaw)*(1-Math.exp(-dt/(target>jaw?28:63)));
+    pose.jaw=jaw;blend(pose);
+    if(!closed&&pose.blink>.5)blinks++;closed=pose.blink>.5;
     const start=performance.now();lastPose3=pose;if(enabled3)draw3(pose);else engine.render(pose);peak=Math.max(peak,performance.now()-start);count++;
     if(time-baseline>=1000){
       el('motionStats').textContent='Motion · '+(1000*count/(time-baseline)).toFixed(1)+' fps · '+Math.floor(time/1000)+' s · '+blinks+' blinks';
@@ -1431,7 +1554,7 @@ async function syncD(base,items,ticket){
     let model=store?await currentVersion(store):null;check();
     if(model&&model.data.version!==activeModel?.data.version)showD(model);
     const needsFull=m=>m.file==='original.webm';
-    const pending=items.filter(eligibleD).filter(m=>!model?.data.sources.some(s=>s.id===m.id&&s.bytes===m.bytes&&(s.motion===5||(!needsFull(m)&&s.motion===2))))
+    const pending=items.filter(eligibleD).filter(m=>!model?.data.sources.some(s=>s.id===m.id&&s.bytes===m.bytes&&(s.motion===6||(!needsFull(m)&&s.motion===2))))
       .sort((a,b)=>a.capture.purpose.localeCompare(b.capture.purpose)||a.id.localeCompare(b.id));
     if(!model&&!pending.some(m=>m.capture.purpose.startsWith('DD-001'))){
       modelLabel('Folder connected. Record DD-001 to create your first silent portrait.');return
@@ -1451,7 +1574,7 @@ async function syncD(base,items,ticket){
       }
     }
     check();
-    if(model)modelLabel('Loaded from '+base.name+' · '+model.data.sources.length+ (model.data.sources.length===1?' take · ':' takes · ')+model.data.version.slice(0,10)+(model.data.sources.some(s=>s.motion===5)?' · Full frame analysis':model.data.sources.some(s=>s.motion===2)?' · Sampled gestures':''));
+    if(model)modelLabel('Loaded from '+base.name+' · '+model.data.sources.length+ (model.data.sources.length===1?' take · ':' takes · ')+model.data.version.slice(0,10)+(model.data.sources.some(s=>s.motion===6)?' · Full frame analysis':model.data.sources.some(s=>s.motion===2)?' · Sampled gestures':''));
     if(errors.length)modelLabel((model?'Portrait available. ':'')+errors.join(' '));
     if(!canWrite||errors.length){el('connectD').hidden=false;if(!canWrite)modelLabel('Reconnect to allow automatic updates.')}
   };
