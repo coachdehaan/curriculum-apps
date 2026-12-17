@@ -77,9 +77,10 @@ export function createUnitReader({request,getScope,escape:esc}){
         c.lessons.map(l=>{const p=(activity.progress||[]).find(x=>x.lesson_id===l.lesson_id&&x.revision===l.revision);
           return '<details><summary>'+esc((l.number?'Unit '+l.number+' · ':'')+l.title)+(p?' · section '+(p.section_index+1)+' · '+p.completed_sections.length+' sections completed':' · not started')+'</summary>'+
           l.sections.map(s=>'<details><summary>'+esc(s.title)+'</summary>'+s.cues.map(q=>'<p>'+esc(q.label)+' '+button('Preview','preview-target',targetAttr(q.anchor))+'</p>').join('')+'</details>').join('')+'</details>'}).join('');
-      content='<h3>Curriculum navigation</h3><p>Search the registered curriculum. Preview a cue, review it temporarily, or move your saved position.</p>'+
+      content='<h3>Curriculum navigation</h3><p>Search lessons and the Curriculum Library across all subjects. Preview a cue, review it temporarily, or move your saved position.</p>'+
         '<form data-curriculum-search><label class="form-label">Topic or cue<input class="standard" name="query" maxlength="120" value="'+esc(activity.query||'')+'"></label><button class="secondary" type="submit">Search</button></form>'+
-        groups+(c.matches&&!items.length?'<p>No matching cues.</p>':'')+(c.limited?'<p>Refine the search for more matches.</p>':'');
+        groups+(c.matches&&!items.length?'<p>No matching lesson cues.</p>':'')+
+        (c.library?.length?'<h4>Curriculum Library</h4><p class="subtle">Dec 11 catalog · file counts only</p>'+c.library.map(x=>'<p><b>'+esc(x.subject)+' · '+esc(x.topic)+'</b><br>'+esc(String(x.files))+' files · '+esc(x.types.join(', '))+'</p>').join(''):'')+(c.limited?'<p>Refine the search for more matches.</p>':'');
     }else if(activity?.format==='preview'){
       const p=activity.preview;content='<h3>Curriculum preview</h3><p>'+esc(p.title)+' · '+esc(p.section_title)+'</p><h4>'+esc(p.cue.label)+'</h4><p>'+esc(p.cue.note)+'</p>'+
         button('Review temporarily','review-target',targetAttr(p.anchor))+button('Move saved position here','move-target',targetAttr(p.anchor));
@@ -293,6 +294,8 @@ export function createUnitReader({request,getScope,escape:esc}){
     const t=message.trim(),lower=t.toLowerCase();
     const notesRequest=t.match(/^(?:show|display|open|read)(?: me)? (?:the )?(?:curriculum |lesson )?notes (?:on|for|about) (.+?)[.!]?$/i);
     if(notesRequest)return await showNotes(notesRequest[1]);
+    const libraryRequest=t.match(/^(?:please )?(?:find|search|browse|check|show)(?: the| my)? (?:curriculum )?library(?: for| about| on)?[ :]+(.+?)[.!?]?$/i);
+    if(libraryRequest){const query=libraryRequest[1],found=await catalog(query);if(found){state.overlay={format:'catalog',catalog:found.catalog,query};publish()}return}
     const saveEarlier=t.match(/^(?:save|remember) (?:your|the|that) (?:earlier )?explanation(?: (?:of|about|on))? (.+?)[.!]?$/i);
     if(saveEarlier){
       const matches=await findExcerpts(saveEarlier[1]);
