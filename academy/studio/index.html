@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.9.1</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.9.2</title>
 <style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
 
 .storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
@@ -11,7 +11,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 #threeBox{position:relative;aspect-ratio:16/9;width:100%}#threeBox canvas{position:absolute;inset:0;width:100%;height:100%}#renderOptions{margin:8px 0}#rigPanel label{font-size:13px;margin:4px 8px 4px 0}#rigPanel input[type=range]{width:104px;vertical-align:middle}#person{width:100%;height:auto}#identity button{color:#133331;background:#ebf5ed;margin:0 4px 5px 0}#identity button#connectD{background:#ffda90;border-color:#ffda90}
 @media(max-width:760px){#identity{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}}
 </style>
-<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.9.1 · Local recording</span></header>
+<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.9.2 · Local recording</span></header>
 <style>
 #lab{max-width:1180px;margin:auto;padding:16px}#lab *{box-sizing:border-box}#lab button,#goLab{font-size:14px;border-radius:7px;margin:3px 1px;padding:9px 13px}#lab button:enabled:hover{outline:2px solid #ca8f43}#lab .primary,#goLab{background:#125550;color:white;border:1px solid #ffffff55}#lab h2{font:600 21px Georgia,serif;margin:0 0 9px}#lab p{font-size:14px;line-height:1.45;margin:7px 0}#lab section{padding:16px;min-width:0}#lab select{max-width:100%}#lab video,#stage{width:100%;aspect-ratio:16/9;max-height:none;display:block;margin:8px 0;background:#0c2526;border-radius:7px;object-fit:contain}#stage{cursor:crosshair;touch-action:manipulation}#labTop,.labRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#workspace{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}#labTop{margin-bottom:14px}#labTop h1{font-size:27px}#labLog{background:#deece5;padding:10px;border-left:3px solid #216f61;overflow-wrap:anywhere}#cards{display:flex;gap:6px;overflow-x:auto;min-height:70px}#lab #cards button{padding:4px;min-width:146px;line-height:1.45}#cards canvas{display:block;width:136px;border-radius:4px}#lab button[aria-pressed=true]{background:#154747;color:white}#lab button:disabled{opacity:.45}#lab .tag{font:bold 11px system-ui;letter-spacing:1px;color:#206457}#labMetrics,#labTiming{font:13px monospace}#lab details{margin-top:8px}#lab summary{cursor:pointer}#lab label{margin:4px 0}#lab .subtle{color:#4f6661;font-size:13px}#lab #states{display:flex;flex-wrap:wrap}#lab #states button{flex:1;padding:7px}#labTake{width:100%}#labNotice{max-width:590px}#labSave{margin-top:10px}#labReady{font-weight:600}#lab #labOpen{font-size:15px}#labMotion{width:100%}@media(max-width:850px){#workspace{display:block}#lab{padding:10px}header{flex-wrap:wrap}}
 </style>
@@ -77,7 +77,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 <option>Why do two oxygen atoms form a molecule?</option>
 <option>Pause, make a prediction, then show me your evidence.</option>
 </select></label>
-<button id="speakD">Speak new sentence</button><button id="mineD">Play Mr. D’s recorded voice</button><button id="stopD" disabled>Stop speech</button>
+<label id="legacyWrapD" hidden><input type="checkbox" id="legacyD"> Compare older word timing</label><button id="speakD">Speak new sentence</button><button id="mineD">Play Mr. D’s recorded voice</button><button id="stopD" disabled>Stop speech</button>
 <p id="voiceNote" aria-live="polite" style="font-size:13px;margin:5px 0">New sentences use a generic local voice and estimated word timing. Mr. D’s voice uses original audio and acoustic cues.</p>
 <details><summary style="cursor:pointer">Compare with local audio</summary>
 <label><input type="checkbox" id="plainD"> Amplitude only for recorded audio</label>
@@ -284,7 +284,7 @@ el('fallback').onclick=()=>destination(true);
 async function openTake(meta){
   const now=new Date().toISOString();
   key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
-  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.9.1'};
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.9.2'};
   if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
   checkpoint=0;writer=null;
   if(root){
@@ -1572,18 +1572,127 @@ function adapterD(emit,display,transport=null){
       if(id!==seq)return;
       if(!result||typeof result.text!=='string'||!result.text.trim()||result.text.length>4000||
         !['nod','question','attend','consider'].includes(result.intent)||Object.keys(result).some(k=>!['intent','text'].includes(k)))throw Error();
-      emit('responding',result.intent);display(result.text);settle(2400)
+      display(result.text);if(transport){sayD(result.text,result.intent)}else{emit('responding',result.intent);settle(2400)}
     }catch{if(id===seq){emit('offline');display('No valid response. Ready to retry.');settle(2400)}}
   }
   return {listen,ask,interrupt}
 }
 let controllerD;
-const interactionD=adapterD((s,g)=>{if(controllerD?.event(s,g))el('behavior').textContent=s},t=>el('replyD').textContent=t);
+const demoSpeechD=null;
+const studioAccessD=null;
+const interactionD=adapterD((s,g)=>{if(controllerD?.event(s,g))el('behavior').textContent=s},t=>el('replyD').textContent=t,studioAccessD?studioClient(()=>studioAccessD):null);
 el('questionD').oninput=()=>{stopSpeechD();interactionD.listen()};
-el('promptD').onsubmit=e=>{e.preventDefault();stopSpeechD();interactionD.ask(el('questionD').value)};
+el('promptD').onsubmit=e=>{e.preventDefault();stopSpeechD();if(studioAccessD)unlockD().catch(()=>{});interactionD.ask(el('questionD').value)};
 el('interruptD').onclick=()=>{stopSpeechD();interactionD.interrupt()};
 
 // Precompute feathered differences in reference space. Blend only when a channel moves.
+// Trace contiguous low-red cavity and enamel runs. Reject clipped or disconnected samples.
+function lipFitD(buf){
+  const runs=[];
+  for(let x=18;x<=174;x+=2){
+    let start=0,white=0,best=null;
+    for(let y=4;y<=96;y++){
+      const i=4*(y*192+x),r=buf[i],g=buf[i+1],blue=buf[i+2];
+      if(y<96&&buf[i+3]>245&&(r<51&&g<47||r-g<15&&r-blue<17&&g<163)){
+        if(!start)start=y;
+        if(g>62&&r-g<16)white++;
+      }else if(start){
+        const mid=(start+y)/2,n=y-start,score=n-.55*Math.abs(47-mid);
+        if(n>=3&&n<=60&&start>5&&y<92&&mid>=28&&mid<=70&&score>(best?.score??-9))
+          best={x,u:start,v:y,w:white,score};
+        start=white=0
+      }
+    }
+    runs.push(best)
+  }
+  const cores=runs.filter(c=>c&&Math.abs(c.x-96)<=19);
+  if(cores.length<13)return;
+  const upper=medianD(cores.map(c=>c.u)),lower=medianD(cores.map(c=>c.v));
+  if(lower-upper<8||upper<8||lower>82)return;
+  const good=c=>c&&Math.abs(c.u-upper)+Math.abs(c.v-lower)<Math.max(15,(lower-upper)*.55);
+  if(cores.filter(good).length<12)return;
+  let l=39,r=39;
+  while(l>1&&(good(runs[l-1])||good(runs[l-2])))l--;
+  while(r<runs.length-2&&(good(runs[r+1])||good(runs[r+2])))r++;
+  const rows=runs.slice(l,r+1).filter(good);
+  const left=rows[0].x-3,right=rows.at(-1).x+3,width=right-left;
+  if(width<42||width>130||Math.abs((left+right)/2-96)>19||rows.length<width*.37)return;
+  const enamel=rows.reduce((s,c)=>s+c.w,0)/rows.reduce((s,c)=>s+c.v-c.u,0);
+  const rails=Array.from({length:33},(_,j)=>{
+    const x=left+width*j/32,near=rows.filter(c=>Math.abs(c.x-x)<=5);
+    if(!near.length)near.push(rows.reduce((a,b)=>Math.abs(a.x-x)<Math.abs(b.x-x)?a:b));
+    const u=medianD(near.map(c=>c.u)),v=medianD(near.map(c=>c.v));
+    const mid=(u+v)/2,half=(v-u)/2*Math.min(1,j/2,(32-j)/2);
+    return [mid-half,mid+half]
+  });
+  return {left,width,upper,lower,gap:lower-upper,enamel,rails,buf}
+}
+// Register all samples to one moving aperture before mixing their pixels.
+function lipRendererD(model,original,m,d,angle){
+  const g=surfaceD(192,112).getContext('2d'),fits=[];
+  for(const t of model.tiles){
+    if(t.key==='blink'||!model.data.sources.some(s=>s.id===t.source&&t.i<s.split))continue;
+    g.clearRect(0,0,192,112);g.drawImage(t.image,0,0,192,112);
+    const fit=lipFitD(g.getImageData(0,0,192,112).data);
+    if(fit&&fit.enamel<.87)fits.push(fit)
+  }
+  const pick=(gap,width,enamel)=> {
+    const score=f=>Math.abs(f.gap-gap)+.34*Math.abs(f.width-width)+33*Math.abs(f.enamel-enamel);
+    return fits.slice().sort((a,b)=>score(a)-score(b))[0]
+  };
+  const mid=pick(18,96,.08),open=pick(34,96,.05),round=pick(50,82,.05),teeth=pick(14,90,.58);
+  if(!open||open.gap<20||!(d>0))return null;
+  const cos=Math.cos(angle),sin=Math.sin(angle),scale=160/d,pixels=[];
+  const radius=Math.ceil(.55*d);
+  for(let y=Math.max(0,Math.floor(m.y)-radius);y<=Math.min(359,m.y+radius);y++)
+    for(let x=Math.max(0,Math.floor(m.x)-radius);x<=Math.min(639,m.x+radius);x++){
+      const u=((x-m.x)*cos+(y-m.y)*sin)*scale,v=((y-m.y)*cos-(x-m.x)*sin)*scale;
+      if(Math.abs(u)<80&&v>-43&&v<65)pixels.push([4*(y*640+x),u,v])
+    }
+  function sample(buf,x,y,c=0){
+    x=clamp(x,0,190.99);y=clamp(y,0,110.99);
+    const i=c+4*((y|0)*192+(x|0)),a=x%1,b=y%1;
+    return (1-b)*((1-a)*buf[i]+a*buf[i+4])+b*((1-a)*buf[i+768]+a*buf[i+772])
+  }
+  return (out,p)=>{
+    const jaw=clamp(p.jaw||0);if(!jaw)return;
+    const o=clamp((p.round||0)*(1-(p.light||0))),s=clamp(Math.max(p.spread||0,p.light||0))*(1-o);
+    const wide=clamp((jaw-.4)/.46),normal=1-o-s;
+    const parts=[[mid,normal*(1-wide)],[open,normal*wide],[round,o],[teeth,s]].filter(([,w])=>w>.001);
+    const gate=clamp(jaw*7),half=gate*(46+9*s-9*o)+(1-gate)*54;
+    const gap=jaw*(35+14*o-13*s),rails=[];
+    for(let j=0;j<=32;j++){
+      const side=j/16-1;
+      let top=0,bottom=0;
+      for(const [f,w] of parts){
+        const [a,b]=f.rails[j];
+        top+=w*(a-f.upper)*clamp(gap/f.gap,.38,1.1);
+        bottom+=w*(b-a)*gap/f.gap
+      }
+      const y=-.31*gap+top*gate+side*side*(.07*gap-6*s*gate)+side*clamp(p.skew||0,-.05,.05)*100*gate;
+      rails.push([y,y+bottom])
+    }
+    for(const [i,u,v] of pixels){
+      if(v < -gap*.32-32 || v>gap+22 || Math.abs(u)>half+9)continue;
+      const t=clamp(16+16*u/half,0,31.9999),j=t|0,k=t-j;
+      const a=rails[j][0]*(1-k)+rails[j+1][0]*k,b=rails[j][1]*(1-k)+rails[j+1][1]*k;
+      const outside=Math.max(0,a-v,v-b),edge=Math.max(0,Math.abs(u)-half);
+      const alpha=gate*clamp(1-edge/9)*clamp(1-outside/14);
+      if(!alpha)continue;
+      const fraction=clamp((v-a)/Math.max(.01,b-a));
+      let red=0,green=0,blue=0;
+      for(const [f,w] of parts){
+        const l=f.rails[j],r=f.rails[j+1],upper=l[0]*(1-k)+r[0]*k,lower=l[1]*(1-k)+r[1]*k;
+        const x=f.left+f.width*t/32+Math.sign(u)*edge;
+        const y=v<a?upper+v-a:v>b?lower+v-b:upper+(lower-upper)*fraction;
+        red+=w*sample(f.buf,x,y);green+=w*sample(f.buf,x,y,1);blue+=w*sample(f.buf,x,y,2)
+      }
+      out[i]+=alpha*(red-original[i]);out[i+1]+=alpha*(green-original[i+1]);out[i+2]+=alpha*(blue-original[i+2])
+    }
+  }
+}
+
+
 function appearanceD(model,engine){
   const [a,b,m]=model.data.points,d=Math.hypot(b.x-a.x,b.y-a.y),angle=Math.atan2(b.y-a.y,b.x-a.x);
   const original=engine.src.data.slice(),layers=[];
@@ -1615,6 +1724,7 @@ function appearanceD(model,engine){
       },p=>clamp((key==='imageLeft'?-1:1)*p.yaw*1.5)*(1-p.blink),.22)
     }
   }
+  const drawLips=lipRendererD(model,original,m,d,angle);
   const available=new Set(model.tiles.map(t=>t.key));
   const names=['mid',available.has('vowel')?'vowel':'open','blink','spread','round','light'];
   for(const key of names){
@@ -1622,7 +1732,7 @@ function appearanceD(model,engine){
     if(!tile)continue;
     if(key==='blink'){
       for(const e of [a,b])layer(tile.image,e.x,e.y,.31*d,.18*d,(g,img)=>g.drawImage(img,(e===a?-.25:-1.25)*d,-.4375*d,1.5*d,.875*d),p=>p.blink,.72);
-    }else layer(tile.image,m.x,m.y,.57*d,.32*d,(g,img)=>g.drawImage(img,-(tile.cx??96)*d/160,-(tile.cy??56)*d/160,1.2*d,.7*d),p=>{
+    }else if(!drawLips)layer(tile.image,m.x,m.y,.57*d,.32*d,(g,img)=>g.drawImage(img,-(tile.cx??96)*d/160,-(tile.cy??56)*d/160,1.2*d,.7*d),p=>{
       if(!p.jaw)return 0;
       const gate=clamp(p.jaw*3.5),open=clamp((p.jaw-.18)/.66);
       const light=available.has('light')?p.light:0,round=available.has('round')?p.round*(1-light)*.88:0;
@@ -1637,6 +1747,7 @@ function appearanceD(model,engine){
       const w=weight(pose);if(!(w>.001))continue;
       for(const [i,,r,g,b] of items){src[i]+=w*r;src[i+1]+=w*g;src[i+2]+=w*b}
     }
+    drawLips?.(src,pose)
   }
 }
 let speechURL,speechContext,speechMeter,speechBuffer;
@@ -1650,7 +1761,7 @@ el('clipD').onchange=()=>{
   silenceD();speechURL=URL.createObjectURL(f);playback.src=speechURL;playback.hidden=false
 };
 playback.onplay=async()=>{
-  if(speakingD)stopSpeechD();
+  if(speakingD||clockD){stopSpeechD();return}
   if(!activeModel||busy||stream||paused){playback.pause();return}
   try{
     if(!speechContext){
@@ -1715,8 +1826,50 @@ function resetMouthD(){
   if(controllerD?.state==='responding'){controllerD.event('idle');el('behavior').textContent='idle'}
   el('stopD').disabled=true
 }
+let clockD=null,voiceClockD=null;
+function phonemeD(cues,ms){
+  let lo=0,hi=cues.length;
+  while(lo<hi){const j=(lo+hi)>>1;if(cues[j][0]<=ms)lo=j+1;else hi=j}
+  const ph=cues[lo-1]?.[1]||'',next=cues[lo];
+  if(!ph||/^[bmp]$/.test(ph)||(next&&next[0]-ms<25&&/^[bmp]$/.test(next[1])))return {jaw:0,seal:true};
+  if(/^[fv]$/.test(ph))return {jaw:.14,light:1,spread:.65};
+  if(/^[u\u028aow\u0254\u0252]/.test(ph))return {jaw:/^[uw]/.test(ph)?.38:.7,round:1};
+  if(/^[i\u026a\u025be\u00e6]/.test(ph))return {jaw:ph==='\u00e6'?.85:ph==='\u025b'?.61:.37,spread:.94};
+  if(/^[\u0283\u0292\u0279]/.test(ph))return {jaw:.29,round:.65};
+  if(/^[sz\u03b8\u00f0]/.test(ph))return {jaw:.2,spread:.84};
+  return {jaw:/^[\u0251a\u028c]/.test(ph)?.96:/^[\u0259\u025a\u025c]/.test(ph)?.5:.3}
+}
+function unlockD(){
+  voiceClockD??=new AudioContext();
+  return voiceClockD.resume()
+}
+async function clockSayD(text,intent){
+  const ticket=voiceTicket;
+  try{
+    await unlockD();if(ticket!==voiceTicket)return;
+    el('stopD').disabled=false;voiceLabel('Preparing local speech...');
+    const r=demoSpeechD?.[text]?null:await fetch('/api/studio/speech',{method:'POST',redirect:'error',credentials:'omit',headers:{'Content-Type':'application/json',Authorization:'Bearer '+studioAccessD},body:JSON.stringify({text})});
+    if(r&&!r.ok)throw Error();
+    const {audio,rate,cues}=demoSpeechD?.[text]??await r.json();
+    if(ticket!==voiceTicket||stream||busy||paused||!activeModel)return;
+    const pcm=new Int16Array(Uint8Array.from(atob(audio),c=>c.charCodeAt(0)).buffer);
+    const buf=voiceClockD.createBuffer(1,pcm.length,rate),channel=buf.getChannelData(0);
+    for(let i=0;i<pcm.length;i++)channel[i]=pcm[i]/32768;
+    const source=voiceClockD.createBufferSource();source.buffer=buf;source.connect(voiceClockD.destination);
+    const start=voiceClockD.currentTime+.08;
+    clockD={source,cues,start,frames:0};responseD(intent);
+    source.onended=()=>{if(ticket!==voiceTicket)return;
+      voiceLabel('Local speech finished. '+cues.length+' timed cues, '+clockD.frames+' frames.');
+      source.disconnect();clockD=null;resetMouthD()
+    };
+    source.start(start);voiceLabel('Local eSpeak NG audio with timed mouth shapes')
+  }catch{if(ticket===voiceTicket){stopSpeechD();voiceLabel('Local speech unavailable. Check the Studio session.')}}
+}
+
+
 function stopSpeechD(){
   ++voiceTicket;
+  if(clockD){clockD.source.onended=null;clockD.source.stop();clockD.source.disconnect();clockD=null}
   if(speakingD){speakingD=null;window.speechSynthesis?.cancel()}
   playback.pause();personalClip=null;resetMouthD()
 }
@@ -1725,6 +1878,7 @@ function responseD(gesture){
 }
 function sayD(text,intent){
   stopSpeechD();if(!activeModel||busy||stream||paused)return voiceLabel('Resume motion and close camera preview first.');
+  if((demoSpeechD?.[text]||studioAccessD)&&!el('legacyD').checked)return clockSayD(text,intent);
   const voices=localVoices(),voice=voices.find(x=>/David|Mark|James/.test(x.name))||voices[0];
   if(!voice)return voiceLabel('No local English system voice. Use your recorded voice or a local clip.');
   const utter=new SpeechSynthesisUtterance(text),ticket=voiceTicket;
@@ -1752,7 +1906,13 @@ function wordShapeD(s){
   const jaw=closed?0:ch==='a'?.97:round?.72:/[ei]/.test(ch)?.55:/[fv]/.test(ch)?.17:.33;
   s.max=Math.max(s.max,jaw);return {jaw,round:+round,spread:+spread,light:/[fv]/.test(ch)?.68:0}
 }
+el('legacyWrapD').hidden=!(studioAccessD||demoSpeechD);
 function mouthD(){
+  if(clockD){
+    clockD.frames++;
+    const time=voiceClockD.getOutputTimestamp?.().contextTime??voiceClockD.currentTime;
+    return phonemeD(clockD.cues,(time-clockD.start)*1000)
+  }
   if(speakingD)return wordShapeD(speakingD);
   if(!speechMeter||playback.paused||playback.ended||playback.seeking||playback.readyState<2)return {jaw:0};
   const plain=el('plainD').checked;
@@ -1813,12 +1973,12 @@ function showD(model){
   el('emptyD').hidden=true;canvas.hidden=el('pauseD').hidden=false;
   let prior=0,time=0,count=0,baseline=0,blinks=0,closed=false,peak=0;
   function step(){
-    if(paused||document.hidden||!el('lab').hidden||busy||stream){if(speakingD||personalClip||!playback.paused)stopSpeechD();prior=0;liveId=setTimeout(step,180);return}
+    if(paused||document.hidden||!el('lab').hidden||busy||stream){if(clockD||speakingD||personalClip||!playback.paused)stopSpeechD();prior=0;liveId=setTimeout(step,180);return}
     const now=performance.now(),dt=prior?now-prior:0;prior=now;time+=dt;
     liveId=setTimeout(step,33);
     const pose=state.sample(time);
     const target=mouthD(),k=1-Math.exp(-dt/51);
-    jaw+=(target.jaw-jaw)*(1-Math.exp(-dt/(target.jaw>jaw?29:38)));
+    if(target.seal)jaw=0;else jaw+=(target.jaw-jaw)*(1-Math.exp(-dt/(target.jaw>jaw?29:38)));
     if(jaw<.013)jaw=0;
     round+=((target.round||0)-round)*k;spread+=((target.spread||0)-spread)*k;
     light+=((target.light||0)-light)*k;skew+=((target.skew||0)-skew)*k;
