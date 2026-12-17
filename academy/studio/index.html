@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.8.1</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.8.2</title>
 <style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
 
 .storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
@@ -11,7 +11,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 #threeBox{position:relative;aspect-ratio:16/9;width:100%}#threeBox canvas{position:absolute;inset:0;width:100%;height:100%}#renderOptions{margin:8px 0}#rigPanel label{font-size:13px;margin:4px 8px 4px 0}#rigPanel input[type=range]{width:104px;vertical-align:middle}#person{width:100%;height:auto}#identity button{color:#133331;background:#ebf5ed;margin:0 4px 5px 0}#identity button#connectD{background:#ffda90;border-color:#ffda90}
 @media(max-width:760px){#identity{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}}
 </style>
-<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.8.1 · Local recording</span></header>
+<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.8.2 · Local recording</span></header>
 <style>
 #lab{max-width:1180px;margin:auto;padding:16px}#lab *{box-sizing:border-box}#lab button,#goLab{font-size:14px;border-radius:7px;margin:3px 1px;padding:9px 13px}#lab button:enabled:hover{outline:2px solid #ca8f43}#lab .primary,#goLab{background:#125550;color:white;border:1px solid #ffffff55}#lab h2{font:600 21px Georgia,serif;margin:0 0 9px}#lab p{font-size:14px;line-height:1.45;margin:7px 0}#lab section{padding:16px;min-width:0}#lab select{max-width:100%}#lab video,#stage{width:100%;aspect-ratio:16/9;max-height:none;display:block;margin:8px 0;background:#0c2526;border-radius:7px;object-fit:contain}#stage{cursor:crosshair;touch-action:manipulation}#labTop,.labRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#workspace{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}#labTop{margin-bottom:14px}#labTop h1{font-size:27px}#labLog{background:#deece5;padding:10px;border-left:3px solid #216f61;overflow-wrap:anywhere}#cards{display:flex;gap:6px;overflow-x:auto;min-height:70px}#lab #cards button{padding:4px;min-width:146px;line-height:1.45}#cards canvas{display:block;width:136px;border-radius:4px}#lab button[aria-pressed=true]{background:#154747;color:white}#lab button:disabled{opacity:.45}#lab .tag{font:bold 11px system-ui;letter-spacing:1px;color:#206457}#labMetrics,#labTiming{font:13px monospace}#lab details{margin-top:8px}#lab summary{cursor:pointer}#lab label{margin:4px 0}#lab .subtle{color:#4f6661;font-size:13px}#lab #states{display:flex;flex-wrap:wrap}#lab #states button{flex:1;padding:7px}#labTake{width:100%}#labNotice{max-width:590px}#labSave{margin-top:10px}#labReady{font-weight:600}#lab #labOpen{font-size:15px}#labMotion{width:100%}@media(max-width:850px){#workspace{display:block}#lab{padding:10px}header{flex-wrap:wrap}}
 </style>
@@ -275,7 +275,7 @@ el('fallback').onclick=()=>destination(true);
 async function openTake(meta){
   const now=new Date().toISOString();
   key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
-  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.8.1'};
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.8.2'};
   if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
   checkpoint=0;writer=null;
   if(root){
@@ -461,11 +461,24 @@ class PortraitRenderer {
       let px=x-d*((lean+turn-roll*(v-.6)+scale*u)*mask+body*(lean*.52+yaw*.038));
       const crown=clamp((-v-.88)*1.18);
       let py=y-d*((nod*.115*(1-.52*crown)+.016*yaw*u+roll*u*(1-.64*crown)+scale*v*(1-.82*crown))*mask+body*(shoulderL*(1-side)+shoulderR*side));
-      const eye=x<cx?a:b,ex=(px-eye.x)/d,ey=(py-eye.y)/d;
+      const eye=px<cx?a:b,ex=(px-eye.x)/d,ey=(py-eye.y)/d;
+      if(this.personal&&Math.abs(ex)<.49&&ey<-.12&&ey>-.97){
+        // Inverse map around the moving brow. Both ends stay fixed, even at full lift.
+        const edge=clamp((.49-Math.abs(ex))/.25),weight=edge*edge*(3-2*edge);
+        const rest=eye===a?this.personal[0]:this.personal[1];
+        const rise=weight*clamp((eye===a?browL:browR)*.16+brow*.035,Math.max(-.135,.225-rest),.185);
+        const peak=rest+rise;
+        const amount=clamp(-ey<peak?(-ey-.12)/(peak-.12):(.97+ey)/(.97-peak));
+        py+=d*rise*amount;
+      }
       if(Math.abs(ex)<.38&&Math.abs(ey)<.6){
         const h=clamp(1-ex*ex*7.2);
-        py+=d*(brow+(x<cx?browL:browR))*.085*h*clamp(1-Math.abs(ey+.38)*4.5);
-        py-=d*ey*wide*h*clamp(1-Math.abs(ey)/.20)*(1-blink);
+        if(!this.personal)py+=d*(brow+(eye===a?browL:browR))*.085*h*clamp(1-Math.abs(ey+.38)*4.5);
+        if(this.personal){
+          // Hold the pupil center and move the lid margins more than the iris.
+          const lidBand=clamp(1-Math.abs(Math.abs(ey)-.094)/.104);
+          py-=d*Math.sign(ey)*wide*.105*lidBand*h*(1-blink);
+        }else py-=d*ey*wide*h*clamp(1-Math.abs(ey)/.20)*(1-blink);
         const iris=clamp(1-(ex/.22)**2-(ey/.105)**2);
         px-=d*gaze*iris;py-=d*vertical*iris;
         const close=clamp(blink)*h;
@@ -735,14 +748,18 @@ function gestureTrack(data){
     const curve=rows.map((row,i)=>{
       const near=rows.slice(Math.max(0,i-2),i+3).filter(r=>Math.abs(r.t-row.t)<.52);
       const [x,y,d,tilt,turn,left,right,look,open,sl,sr]=keys.map((k,j)=>{
-        const v=near.map(r=>r[k]).filter(Number.isFinite);
+        const facial=k==='left'||k==='right'||k==='open';
+        const v=near.filter(r=>!facial||Math.abs(r.t-row.t)<(src.motion>=4 ? .09 : .29)).map(r=>r[k]).filter(Number.isFinite);
         return v.length<2?0:medianD(v)-center[j]
       });
       const bound=(v,limit)=>clamp(v,-limit,limit);
+      // Preserve the shared lift and limit only extreme unilateral tracker jumps.
+      const lift=(left+right)*.5,asym=bound((left-right)*.5,.078);
+      const expression=delta=>bound(delta/.16,1.15);
       return {t:row.t,lean:bound(x*.003,.165),nod:bound(y*.034,.87),
         scale:bound(d*.002,.034),roll:bound(tilt*.37,.115),yaw:bound(turn*4,.8),
-        browL:bound(left*5.4,.82),browR:bound(right*5.4,.82),
-        gaze:bound(look*.005,.029),wide:bound(open*.044,.24),
+        browL:expression(lift+asym),browR:expression(lift-asym),
+        gaze:bound(look*.006,.038),wide:bound(open/Math.max(8,center[8]),.36),
         shoulderL:bound(sl*.006,.145),shoulderR:bound(sr*.006,.145)}
     });
     for(let i=0;i+5<curve.length;){
@@ -750,7 +767,10 @@ function gestureTrack(data){
       while(end<curve.length&&curve[end].t-curve[i].t<4.3&&curve[end].t-curve[end-1].t<.68)end++;
       const part=curve.slice(i,end),duration=part.at(-1).t-part[0].t;
       if(duration>1.2){
-        const spread=k=>Math.max(...part.map(p=>p[k]))-Math.min(...part.map(p=>p[k]));
+        const spread=k=>{
+          const values=part.map(p=>p[k]).sort((a,b)=>a-b),trim=Math.floor(values.length*.06);
+          return values[values.length-1-trim]-values[trim]
+        };
         const scores=[Math.max(spread('browL'),spread('browR')),spread('roll'),spread('yaw'),Math.max(spread('shoulderL'),spread('shoulderR'))];
         const limits=[.58,.09,.55,.085];
         scores.forEach((s,j)=>{if(s>limits[j])groups[j].push({part,duration,score:s/limits[j]})})
@@ -766,14 +786,14 @@ function gestureTrack(data){
   const renderAt=ms=>{
     const base=idle(ms),t=ms/1000;
     if(!action&&t>=from){
-      const pool=pools[Math.floor(rnd()*pools.length)];
+      const pool=groups[0].length&&rnd()<.34?pools[0]:pools[Math.floor(rnd()*pools.length)];
       const available=pool.filter(x=>x.part[0]!==index);
-      action=available[Math.floor(rnd()*available.length)]||pool[0];index=action.part[0];rate=.74+.38*rnd()
+      action=available[Math.floor(rnd()*available.length)]||pool[0];index=action.part[0];rate=.94+.12*rnd()
     }
     if(!action)return base;
     const elapsed=(t-from)*rate,{part,duration}=action;
     if(elapsed>=duration){action=null;from=t+.38+1.24*rnd();return base}
-    const mix=ease(elapsed/.66)*ease((duration-elapsed)/.74),s=part[0].t+elapsed;
+    const mix=ease(elapsed/.32)*ease((duration-elapsed)/.38),s=part[0].t+elapsed;
     let i=1;while(i<part.length-1&&part[i].t<s)i++;
     const a=part[i-1],b=part[i],f=clamp((s-a.t)/(b.t-a.t));
     for(const k of Object.keys(a)){
@@ -788,7 +808,7 @@ function gestureTrack(data){
   return ms=>{
     const pose=renderAt(ms);
     for(const k of ['browL','browR','roll','yaw','nod','wide','lean','scale','shoulderL','shoulderR','gaze','vertical']){
-      const speed=k==='gaze'||k==='vertical'?42:96;
+      const speed=k==='browL'||k==='browR'||k==='wide'?39:k==='gaze'||k==='vertical'?42:96;
       const alpha=last?1-Math.exp(-Math.max(0,ms-last.ms)/speed):1;
       pose[k]=(last?.[k]||0)*(1-alpha)+(pose[k]||0)*alpha
     }
@@ -1395,17 +1415,22 @@ function behaviorD(track){
     const focus=mode!=='idle'&&mode!=='offline',listen=mode==='listening',think=mode==='thinking',reply=mode==='responding';
     if(focus){
       const nod=reply&&intent==='nod'?Math.exp(-(((age-.36)/.18)**2))*.73:0;
-      p.yaw=p.yaw*.23+(think?.43:0);p.roll=p.roll*.32+(think?-.045:listen?.032:0);
-      p.lean=p.lean*.25+(listen?.036:0);p.nod=p.nod*.24+nod+(listen?-.21:think?.22:0);
-      p.gaze=think?.025:0;p.vertical=think?-.012:0;
-      p.browL=p.browL*.18+(listen?.32:think?.51:reply?.25:0);
-      p.browR=p.browR*.18+(intent==='question'?.62:listen?.32:think?-.17:0);
-      p.shoulderL=.18*p.shoulderL+p.nod*.068;p.shoulderR=.18*p.shoulderR+p.nod*.068+p.roll*.62
+      p.yaw=p.yaw*.54+(think?.43:0);p.roll=p.roll*.62+(think?-.045:listen?.032:0);
+      p.lean=p.lean*.58+(listen?.036:0);p.nod=p.nod*.56+nod+(listen?-.21:think?.22:0);
+      p.gaze=(p.gaze||0)*.68+(think?.021:0);p.vertical=(p.vertical||0)*.68+(think?-.012:0);
+      const accent=(base,extra)=>base+extra*Math.max(0,1-Math.abs(base)*1.6)*(.26+.74*Math.exp(-(((age-.32)/.42)**2)));
+      p.browL=accent(p.browL,listen?.24:think?.39:reply?.21:0);
+      p.browR=accent(p.browR,intent==='question'?.48:listen?.24:think?-.15:0);
+      p.shoulderL=.62*p.shoulderL+p.nod*.068;p.shoulderR=.62*p.shoulderR+p.nod*.068+p.roll*.62
     }
     const k=prior?1-Math.exp(-(now-prior)/(mode==='interrupted'?64:118)):1;
+    const facial=prior?1-Math.exp(-(now-prior)/35):1;
+    const maxChange=prior?Math.min(.32,(now-prior)*.006):2;
     prior=now;
     for(const key of ['yaw','roll','lean','nod','gaze','vertical','browL','browR','shoulderL','shoulderR']){
-      p[key]=(output?.[key]||0)*(1-k)+(p[key]||0)*k
+      const follow=key.startsWith("brow")?facial:k;
+      const prev=output?.[key]||0,delta=((p[key]||0)-prev)*follow;
+      p[key]=prev+(key.startsWith("brow")?Math.min(maxChange,Math.max(-maxChange,delta)):delta)
     }
     p.jaw=0;output=p;return p
   }
@@ -1521,6 +1546,9 @@ function showD(model){
   const state=behaviorD(gestureTrack({...data,seed:crypto.getRandomValues(new Uint32Array(1))[0]}));
   controllerD=state;el('behavior').textContent='idle';
   engine.load(ref,data.points);
+  const [a,b]=data.points;
+  const neutral=observeD(engine.src.data,{points:data.points,center:[(a.x+b.x)/2,(a.y+b.y)/2],eye:1},0);
+  engine.personal=[neutral?.left,neutral?.right].map(x=>x>=.28&&x<=.49?x:.38);
   engine.texture=model.tiles.some(t=>t.key==="open");
   const blend=appearanceD(model,engine);let jaw=0;
   el('audioModeD').hidden=false;
