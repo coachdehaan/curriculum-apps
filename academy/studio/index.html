@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.7.1</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.8.0</title>
 <style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
 
 .storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
@@ -11,7 +11,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 #threeBox{position:relative;aspect-ratio:16/9;width:100%}#threeBox canvas{position:absolute;inset:0;width:100%;height:100%}#renderOptions{margin:8px 0}#rigPanel label{font-size:13px;margin:4px 8px 4px 0}#rigPanel input[type=range]{width:104px;vertical-align:middle}#person{width:100%;height:auto}#identity button{color:#133331;background:#ebf5ed;margin:0 4px 5px 0}#identity button#connectD{background:#ffda90;border-color:#ffda90}
 @media(max-width:760px){#identity{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}}
 </style>
-<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.7.1 · Local recording</span></header>
+<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.8.0 · Local recording</span></header>
 <style>
 #lab{max-width:1180px;margin:auto;padding:16px}#lab *{box-sizing:border-box}#lab button,#goLab{font-size:14px;border-radius:7px;margin:3px 1px;padding:9px 13px}#lab button:enabled:hover{outline:2px solid #ca8f43}#lab .primary,#goLab{background:#125550;color:white;border:1px solid #ffffff55}#lab h2{font:600 21px Georgia,serif;margin:0 0 9px}#lab p{font-size:14px;line-height:1.45;margin:7px 0}#lab section{padding:16px;min-width:0}#lab select{max-width:100%}#lab video,#stage{width:100%;aspect-ratio:16/9;max-height:none;display:block;margin:8px 0;background:#0c2526;border-radius:7px;object-fit:contain}#stage{cursor:crosshair;touch-action:manipulation}#labTop,.labRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#workspace{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}#labTop{margin-bottom:14px}#labTop h1{font-size:27px}#labLog{background:#deece5;padding:10px;border-left:3px solid #216f61;overflow-wrap:anywhere}#cards{display:flex;gap:6px;overflow-x:auto;min-height:70px}#lab #cards button{padding:4px;min-width:146px;line-height:1.45}#cards canvas{display:block;width:136px;border-radius:4px}#lab button[aria-pressed=true]{background:#154747;color:white}#lab button:disabled{opacity:.45}#lab .tag{font:bold 11px system-ui;letter-spacing:1px;color:#206457}#labMetrics,#labTiming{font:13px monospace}#lab details{margin-top:8px}#lab summary{cursor:pointer}#lab label{margin:4px 0}#lab .subtle{color:#4f6661;font-size:13px}#lab #states{display:flex;flex-wrap:wrap}#lab #states button{flex:1;padding:7px}#labTake{width:100%}#labNotice{max-width:590px}#labSave{margin-top:10px}#labReady{font-weight:600}#lab #labOpen{font-size:15px}#labMotion{width:100%}@media(max-width:850px){#workspace{display:block}#lab{padding:10px}header{flex-wrap:wrap}}
 </style>
@@ -62,7 +62,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 <p id="modelStatus" role="status">Checking for your Teacher Studio folder…</p>
 <button id="connectD">Connect Teacher Studio folder</button>
 <button id="pauseD" hidden>Pause motion</button>
-<div id="renderOptions"><button id="try3" disabled>Try 3D preview</button>
+<div id="renderOptions" hidden><button id="try3" disabled>Try 3D preview</button>
 <div id="rigPanel" hidden><small>Experimental fitted mesh · limited side coverage</small><br>
 <label>Camera <input id="orbit3" type="range" min="-15" max="15" value="0"></label>
 <label>Head <input id="turn3" type="range" min="-14" max="14" value="0"></label>
@@ -271,7 +271,7 @@ el('fallback').onclick=()=>destination(true);
 async function openTake(meta){
   const now=new Date().toISOString();
   key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
-  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.7.1'};
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.8.0'};
   if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
   checkpoint=0;writer=null;
   if(root){
@@ -603,7 +603,7 @@ function medianD(values,fallback=0){
 }
 function observeD(rgb,q,t){
   const [a,b]=q.points,dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),cx=q.center[0],cy=q.center[1];
-  if(d<48||d>104||cy<76||cy>194)return null;
+  if(d<48||d>104||cy<76||cy>205)return null;
   const idx=(x,y)=>4*(640*clamp(Math.round(y),0,359)+clamp(Math.round(x),0,639));
   const at=(p,u,v)=>idx(p.x+u*dx-v*dy,p.y+v*dx+u*dy);
   const marks=[[a.x,a.y],[b.x,b.y],[q.points[2].x,q.points[2].y]];
@@ -726,7 +726,7 @@ function gestureTrack(data){
   const groups=[[],[],[],[]];
   for(const src of data.sources){
     if(src.motion<2||src.samples.length<7)continue;
-    const rows=src.samples.filter(r=>r.confidence!=='weak cues');if(rows.length<7)continue;const center=keys.map(k=>medianD(rows.map(r=>r[k])));
+    const rows=src.samples.filter(r=>!r.test&&!r.unstable&&r.confidence!=='weak cues');if(rows.length<7)continue;const center=keys.map(k=>medianD(rows.map(r=>r[k])));
     const curve=rows.map((row,i)=>{
       const near=rows.slice(Math.max(0,i-2),i+3).filter(r=>Math.abs(r.t-row.t)<.52);
       const [x,y,d,tilt,turn,left,right,look,open,sl,sr]=keys.map((k,j)=>{
@@ -796,7 +796,7 @@ function measuredProfile(sources){
   for(const {samples} of sources){
     for(let i=1;i<samples.length;i++){
       const a=samples[i-1],b=samples[i];
-      if(b.t-a.t>1.5||Math.abs(a.d-b.d)>7)continue;
+      if(a.test||b.test||a.unstable||b.unstable||b.t-a.t>1.5||Math.abs(a.d-b.d)>7)continue;
       delta.push(Math.abs(a.x-b.x)/a.d);angle.push(Math.abs(a.tilt-b.tilt))
     }
   }
@@ -839,7 +839,7 @@ const jsonFile=data=>new Blob([JSON.stringify(data)],{type:'application/json'});
 async function readVersion(store,ptr){
   if(ptr?.format!==1||!/^v-[a-f0-9-]{36}$/.test(ptr.version)||!/^[a-f0-9]{64}$/.test(ptr.hash))throw Error('Invalid identity pointer.');
   const dir=await store.getDirectoryHandle(ptr.version);
-  const data=JSON.parse(await (await checkedFile(dir,'model.json',33554432,ptr.hash)).text());
+  const data=JSON.parse(await (await checkedFile(dir,'model.json',100663296,ptr.hash)).text());
   if(data.version!==ptr.version||data.renderer!=='silent-2d-v1'||!Array.isArray(data.sources)||!data.sources.length||
     !data.sources.every(s=>/^DD-00[1-5]$/.test(s.plan)&&Array.isArray(s.samples))||data.sources[0].plan!=='DD-001'||
     !/^[a-f0-9]{64}$/.test(data.imageHash)||data.points.length!==3||
@@ -848,13 +848,20 @@ async function readVersion(store,ptr){
   const maps={};for(const [name,v] of Object.entries(data.viewpoints||{})){
     if(!['front','imageLeft','imageRight','tilt'].includes(name)||!/^[a-f0-9]{64}$/.test(v.hash))throw Error('Invalid viewpoint');
     const view=await createImageBitmap(await checkedFile(dir,name+'.jpg',8388608,v.hash));
-    const ok=view.width===v.width&&view.height===v.height;if(ok&&name.startsWith('image')){const c=surfaceD(960,540);c.getContext('2d').drawImage(view,0,0,960,540);maps[name]=c}view.close();if(!ok)throw Error('Invalid view dimensions')
+    const ok=view.width===v.width&&view.height===v.height;if(preview3Enabled&&ok&&name.startsWith('image')){const c=surfaceD(960,540);c.getContext('2d').drawImage(view,0,0,960,540);maps[name]=c}view.close();if(!ok)throw Error('Invalid view dimensions')
+  }
+  const tiles=[];
+  for(const tile of data.tiles||[]){
+    if(!/^lip-[0-9]+\.png$/.test(tile.file)||!['rest','mid','open'].includes(tile.key)||!/^[a-f0-9]{64}$/.test(tile.hash))throw Error('Invalid patch');
+    const image=await createImageBitmap(await checkedFile(dir,tile.file,500000,tile.hash));
+    if(image.width!==192||image.height!==112)throw Error('Patch size');
+    tiles.push({...tile,image})
   }
   const img=await createImageBitmap(await checkedFile(dir,'reference.png',2097152,data.imageHash));
   try{
     if(img.width!==640||img.height!==360)throw Error('Wrong portrait dimensions.');
     const ref=document.createElement('canvas');ref.width=640;ref.height=360;ref.getContext('2d').drawImage(img,0,0);
-    return {data,ref,ptr,maps}
+    return {data,ref,ptr,maps,tiles}
   }finally{img.close()}
 }
 async function currentVersion(store){
@@ -884,7 +891,17 @@ async function publishVersion(store,old,additions,check){
       await writeAsset(dir,name+'.jpg',file);viewpoints[name]=v
     }
   }
-  const data={version,viewpoints,renderer:'silent-2d-v1',created:new Date().toISOString(),parent:old?.data.version||null,
+  const tiles=[];
+  async function saveTile(tile,blob){
+    const file='lip-'+tiles.length+'.png';tiles.push({...tile,file,hash:await writeAsset(dir,file,blob)})
+  }
+  for(const t of old?.data.tiles||[])if(!additions.some(a=>a.source.id===t.source)){
+    await saveTile(t,await checkedFile(await store.getDirectoryHandle(old.data.version),t.file,500000,t.hash))
+  }
+  for(const a of additions)for(const [key,{image,...meta}] of Object.entries(a.patches||{})){
+    await saveTile({...meta,key},await new Promise(ok=>image.toBlob(ok)))
+  }
+  const data={version,tiles,viewpoints,renderer:'silent-2d-v1',created:new Date().toISOString(),parent:old?.data.version||null,
     seed:old?.data.seed??crypto.getRandomValues(new Uint32Array(1))[0],points:old?.data.points||first.points,
     referenceTime:old?.data.referenceTime??first.time,imageHash,sources,profile:measuredProfile(sources),
     method:'Single still, coordinated measured gesture excerpts with seeded idle movement and simulated blinks, resting jaw'};
@@ -1029,6 +1046,8 @@ function renderer3(model){
       gl.drawElements(gl.TRIANGLES,mesh.faces.length,gl.UNSIGNED_SHORT,0)
     }}
 }
+const preview3Enabled=false;
+el("renderOptions").hidden=!preview3Enabled;
 let rig3,enabled3=false,lastPose3,started3;
 function display3(on){
   enabled3=on;el('person').hidden=on||!activeModel;el('threeBox').hidden=el('rigPanel').hidden=!on;
@@ -1044,6 +1063,7 @@ function draw3(p){
   }
 }
 el('try3').onclick=()=>{
+  if(!preview3Enabled)return;
   if(enabled3)return display3(false);
   if(!activeModel)return;
   try{
@@ -1063,7 +1083,7 @@ function clearD(){
 // Studio's MediaRecorder WebM. Refuse unknown or laced video instead of guessing timestamps.
 function packetsD(bytes){
   let p=0,scale=1000000,base=0,track,codec,number,type;
-  const frames=[],dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
+  let audioTrack;const sound=[],frames=[],dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
   function vint(id=false){
     const first=bytes[p++];let n=1,bit=128;
     if(!first)throw Error('Invalid WebM integer.');
@@ -1083,16 +1103,16 @@ function packetsD(bytes){
         if(type===1){
           if(track||codec!=='V_VP8')throw Error('Full analysis requires a single VP8 track.');
           track=number
-        }
+        }else if(type===2&&codec==='A_OPUS')audioTrack=number
       }else if(id===134)codec=new TextDecoder().decode(bytes.subarray(p,end));
       else if([0x2ad7b1,231,215,131].includes(id)){
         let value=0;while(p<end)value=256*value+bytes[p++];
         if(id===231)base=value;else if(id===215)number=value;else if(id===131)type=value;else scale=value
       }else if(id===163){
-        if(vint()===track){
+        const idTrack=vint(),out=idTrack===track?frames:idTrack===audioTrack?sound:null;if(out){
           const timestamp=Math.round((base+dv.getInt16(p))*scale/1000),flags=bytes[p+2];p+=3;
-          if(flags&6||p>=end||timestamp<=frames.at(-1)?.timestamp)throw Error('Unsupported video block or presentation order.');
-          frames.push({timestamp,type:flags&128?'key':'delta',data:bytes.subarray(p,end)})
+          if(flags&6||p>=end||timestamp<=out.at(-1)?.timestamp)throw Error('Unsupported video block or presentation order.');
+          out.push({timestamp,type:out===sound||flags&128?'key':'delta',data:bytes.subarray(p,end)})
         }
       }else if(id===160)throw Error('Unsupported grouped block.');
       p=end
@@ -1100,7 +1120,7 @@ function packetsD(bytes){
   }
   walk(bytes.length);
   if(!frames.length||frames[0].type!=='key')throw Error('Missing VP8 keyframe.');
-  return frames
+  frames.sound=sound;return frames
 }
 function surfaceD(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;return c
@@ -1149,13 +1169,96 @@ function nativeEdgesD(frame,s,g){
   return edges
 }
 
-async function fullD(base,m,check){
+async function acousticsD(packets){
+  if(!packets.length)return {bands:[],status:'No Opus'};
+  const bands=[];let failure;
+  const decoder=new AudioDecoder({error:e=>failure=e,output:a=>{
+    try{
+      const y=new Float32Array(a.numberOfFrames);
+      a.copyTo(y,{planeIndex:0,format:'f32-planar'});
+      const n=Math.round(a.sampleRate/50);
+      for(let j=0;j<y.length;j+=n){
+        const z=y.subarray(j,j+n);let energy=0,periodicity=0;
+        for(const x of z)energy+=x*x;
+        for(let lag=120;lag<=660&&lag<z.length*.7;lag+=6){
+          let xy=0,xx=0,yy=0;
+          for(let k=lag;k<z.length;k+=6){const x=z[k],b=z[k-lag];xy+=x*b;xx+=x*x;yy+=b*b}
+          periodicity=Math.max(periodicity,xy/Math.sqrt(xx*yy+1e-16))
+        }
+        bands.push([Math.round(a.timestamp/1000+1000*(j+z.length/2)/a.sampleRate),Math.round(10*Math.log10(energy/z.length+1e-12)),Math.round(periodicity*100)])
+      }
+    }catch(e){failure=e}finally{a.close()}
+  }});
+  try{
+    decoder.configure({codec:'opus',sampleRate:48000,numberOfChannels:2});
+    for(let i=0;i<packets.length;i++){
+      decoder.decode(new EncodedAudioChunk(packets[i]));
+      if(i%100===99)await decoder.flush()
+    }
+    await decoder.flush();if(failure||!bands.length)throw failure||Error('No decoded audio')
+  }finally{if(decoder.state!=='closed')decoder.close()}
+  const levels=bands.slice(0,Math.floor(.85*bands.length)).map(b=>b[1]).sort((a,b)=>a-b);
+  const threshold=clamp(levels[Math.floor(.12*levels.length)]+10,-54,-32);
+  return {bands,threshold,status:'Opus packet PTS, ms center / dBFS / periodicity percent'}
+}
+// Contrast probes in an eye-aligned coordinate frame. Unresolved boundaries stay null.
+function regionsD(frame,v,g,previous){
+  const d=v.d,x=v.x,y=v.y,c=Math.cos(v.tilt),s=Math.sin(v.tilt);
+  const [mx,my]=v.marks[2],u=((mx-x)*c+(my-y)*s)/d,w=((my-y)*c-(mx-x)*s)/d;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,480,480);g.translate(240,124);g.scale(160/d,160/d);g.rotate(-v.tilt);g.drawImage(frame,-x,-y,640,360);
+  const rgb=g.getImageData(0,0,480,480).data;
+  const ix=(i,j)=>4*(480*Math.round(124+j*160)+Math.round(240+i*160));
+  const pt=(i,j)=>[Math.round(x+d*(c*i-s*j)),Math.round(y+d*(s*i+c*j))];
+  const lip=[],gap=[],outer=[],sides=[],flow=[];let pale=0,dark=0;
+  for(let k=-10;k<=10;k++){
+    const i=u+k*.024;let low=256,high=0,first,last;
+    for(let a=-26;a<=31;a++){
+      const p=ix(i,w+a/160),l=rgb[p+1];
+      if(rgb[p]-l>24&&rgb[p]-rgb[p+2]>12){first??=a;last=a}
+      if(Math.abs(a)<17){low=Math.min(low,l);high=Math.max(high,l)}
+    }
+    let top,bottom;
+    for(let a=-17;a<=26;a++){
+      const p=ix(i,w+a/160),l=rgb[p+1];
+      const teeth=l>140&&rgb[p]-l<22;
+      if(teeth)pale++;
+      if(l<low+Math.min(23,(high-low)*.35))dark++;
+      if(high-low>28&&(teeth||l<low+(high-low)*.28)){top??=a;bottom=a}
+    }
+    const valid=top!==undefined&&top>-17&&bottom<26&&bottom-top<39;
+    if(valid){gap.push((bottom-top)/160);sides.push(k)}
+    lip.push(valid?[pt(i,w+top/160),pt(i,w+bottom/160)]:null);
+    outer.push(last>first&&first>-26&&last<31?[pt(i,w+first/160),pt(i,w+last/160)]:null)
+  }
+  const width=sides.length>=7?(sides.at(-1)-sides[0])*.024:null;
+  const opening=width?medianD(gap):null;
+  v.lip={lip,outer,width,opening,rounding:width?opening/width:null,asymmetry:width?(sides.at(-1)+sides[0])*.012:null,pale,dark,tongue:null};
+  for(const sign of [-1,1])for(const [from,to,y0,n] of [[.87,1.48,.18,8],[.48,1.34,.77,9],[.24,.91,1.62,7]]){
+    for(let j=0;j<n;j++){
+      const b=y0+j*.061;let score=24,peak=null;
+      for(let a=from;a<to;a+=.0125){
+        const p=ix(sign*a,b),q=ix(sign*(a-.052),b);
+        const edge=Math.abs(rgb[p]-rgb[q])+Math.abs(rgb[p+1]-rgb[q+1])*.4;
+        if(edge>score){score=edge;peak=pt(sign*a,b)}
+      }
+      flow.push(peak&&peak[1]<359&&peak[1]>0?peak:null)
+    }
+  }
+  v.outline=flow;
+  v.unstable=!!(previous&&v.t-previous.t<.12&&(Math.hypot(x-previous.x,y-previous.y)>.16*d||Math.abs(d-previous.d)>.14*d||Math.abs(v.tilt-previous.tilt)>.18));
+  return {u,w}
+}
+async function fullD(base,m,check,initial){
+
   const start=performance.now(),dir=await base.getDirectoryHandle(m.id),verified=await getTake(dir);
   if(!eligibleD(verified)||verified.bytes!==m.bytes||verified.capture.purpose!==m.capture.purpose)throw Error('Source changed.');
   if(!window.VideoDecoder||m.bytes>220*1048576)throw Error('Full batch requires WebCodecs and a VP8 take up to 220 MiB. Previous model retained.');
   const file=await (await dir.getFileHandle(m.file)).getFile(),frames=packetsD(new Uint8Array(await file.arrayBuffer()));
   const g=surfaceD(640,360).getContext('2d',{willReadFrequently:true}),eye=surfaceD(80,48).getContext('2d',{willReadFrequently:true});
   const dense=surfaceD(1200,1200).getContext('2d',{willReadFrequently:true});
+  const sound=await acousticsD(frames.sound),sourceHash=await checksum(file);
+  let ai=0;const patches={},region=surfaceD(480,480).getContext('2d',{willReadFrequently:true});
+  const split=Math.floor(frames.length*.85);
   const samples=[],missing=[],views={},all=[],queue=[];let failed,processing=0,decode=0,best,retries=0;
   function record(frame,i){
     const t=frame.timestamp/1000000;
@@ -1180,7 +1283,23 @@ async function fullD(base,m,check){
     const edges=nativeEdgesD(frame,v,dense);
     Object.assign(v,{edges,i,ptsUs:frame.timestamp,quality:q.quality,confidence:q.confidence,detail,
       neck:[v.sl,v.sr].every(Number.isFinite)?[v.x-320,v.y-(v.sl+v.sr)/2]:null});
+    const {u,w}=regionsD(frame,v,region,samples.at(-1));v.test=i>=split;
+    while(ai+1<sound.bands.length&&sound.bands[ai+1][0]<=t*1000+10)ai++;
+    const band=sound.bands[ai];
+    v.audio=band&&Math.abs(band[0]-t*1000)<25?ai:null;
     samples.push(v);all.push(v);
+    if(v.test||v.unstable)return;
+    if(q.eye>.43&&Math.abs(u)<.16&&w>1&&w<1.43&&Math.abs(v.tilt)<.14&&v.lip.width>.29&&v.lip.opening!==null){
+      const energy=v.audio!==null&&band[1]>sound.threshold;
+      const key=energy?(v.lip.opening>.089?'open':'mid'):'rest';
+      const rank=q.quality+q.eye*20-90*Math.abs(u)-60*Math.abs(w-1.21)+(energy?120*v.lip.opening:-120*v.lip.opening);
+      if(rank>(patches[key]?.rank??-Infinity)){
+        const image=patches[key]?.image||surfaceD(192,112);
+        image.getContext('2d').drawImage(region.canvas,144+160*u,68+160*w,192,112,0,0,192,112);
+        patches[key]={image,rank,i,t,opening:v.lip.opening,source:m.id}
+      }
+    }
+    if(!initial)return;
     if(q.confidence==='weak cues'||q.quality<62||q.eye<.53||v.d<55||v.d>88)return;
     const score=q.quality+q.eye*6;
     if(q.confidence==='strong cues'&&(!best||score>best.score)){
@@ -1218,11 +1337,11 @@ async function fullD(base,m,check){
     await decoder.flush();
     if(failed||queue.length||all.length!==frames.length)throw Error('Incomplete frame batch.');
   }finally{if(decoder.state!=='closed')decoder.close();for(const f of queue)f.close()}
-  if(!best||samples.length<7)throw Error('No reliable identity. Previous model retained.');
+  if(initial&&(!best||samples.length<7))throw Error('No reliable identity. Previous model retained.');
   const audit={expected:frames.length,decoded:all.length,retries,missing,processingMs:Math.round(processing),
     decodeWaitMs:Math.round(decode),elapsedMs:Math.round(performance.now()-start),ptsHash:await checksum(new Blob([frames.map(f=>f.timestamp/1000).join(',')])),
     weak:samples.filter(v=>v.confidence==='weak cues').length,method:'contrast-45 plus native eye patches and 69 gradient probes (9 upper lid, 9 lower lid, 9 brow per eye, 15 lip, xy and strength)',analysisSize:[640,360],marksOrder:['pupils 2','lip 1','left brow 5 lids 2','right brow 5 lids 2','contour 6','left shoulder 11','right shoulder 11']};
-  return {...best,views,source:{id:m.id,plan:m.capture.purpose.slice(0,6),bytes:m.bytes,motion:4,audit,samples}}
+  return {...best,patches,views:initial?views:null,source:{sourceHash,sound,split,id:m.id,plan:m.capture.purpose.slice(0,6),bytes:m.bytes,motion:5,audit,samples}}
 }
 // Isolated text interface. Only a trusted Studio server integration may supply transport.
 function behaviorD(track){
@@ -1282,7 +1401,7 @@ el('promptD').onsubmit=e=>{e.preventDefault();interactionD.ask(el('questionD').v
 el('interruptD').onclick=()=>interactionD.interrupt();
 
 function showD(model){
-  clearD();activeModel=model;el('try3').disabled=false;el('multi3').disabled=!(model.maps.imageLeft&&model.maps.imageRight);el('multi3').checked=false;
+  clearD();activeModel=model;el('try3').disabled=!preview3Enabled;el('multi3').disabled=!(model.maps.imageLeft&&model.maps.imageRight);el('multi3').checked=false;
   const {data,ref}=model,canvas=el('person'),engine=new PortraitRenderer(canvas,()=>{});
   const state=behaviorD(gestureTrack({...data,seed:crypto.getRandomValues(new Uint32Array(1))[0]}));
   controllerD=state;el('behavior').textContent='idle';
@@ -1311,8 +1430,8 @@ async function syncD(base,items,ticket){
     try{store=await base.getDirectoryHandle(modelFolder)}catch(e){if(e.name!=='NotFoundError')throw e}
     let model=store?await currentVersion(store):null;check();
     if(model&&model.data.version!==activeModel?.data.version)showD(model);
-    const needsFull=m=>m.file==='original.webm'&&m.capture.purpose.startsWith('DD-001');
-    const pending=items.filter(eligibleD).filter(m=>!model?.data.sources.some(s=>s.id===m.id&&s.bytes===m.bytes&&(s.motion===4||(!needsFull(m)&&s.motion===2))))
+    const needsFull=m=>m.file==='original.webm';
+    const pending=items.filter(eligibleD).filter(m=>!model?.data.sources.some(s=>s.id===m.id&&s.bytes===m.bytes&&(s.motion===5||(!needsFull(m)&&s.motion===2))))
       .sort((a,b)=>a.capture.purpose.localeCompare(b.capture.purpose)||a.id.localeCompare(b.id));
     if(!model&&!pending.some(m=>m.capture.purpose.startsWith('DD-001'))){
       modelLabel('Folder connected. Record DD-001 to create your first silent portrait.');return
@@ -1322,17 +1441,17 @@ async function syncD(base,items,ticket){
       const additions=[];
       for(const m of pending){
         if(!model&&!additions.length&&!m.capture.purpose.startsWith('DD-001'))continue;
-        try{const a=await (needsFull(m)?fullD:analyzeD)(base,m,check);if(model||additions.length)delete a.ref;additions.push(a)}
+        try{const a=await (needsFull(m)?fullD:analyzeD)(base,m,check,!model&&!additions.length);if(model||additions.length)delete a.ref;additions.push(a)}
         catch(e){check();errors.push(info(e))}
       }
-      if(additions.length){
+      if(additions.length&&!errors.length){
         check();modelLabel('Verifying the new version on your drive…');
         store ||= await base.getDirectoryHandle(modelFolder,{create:true});
         model=await publishVersion(store,model,additions,check);check();showD(model)
       }
     }
     check();
-    if(model)modelLabel('Loaded from '+base.name+' · '+model.data.sources.length+ (model.data.sources.length===1?' take · ':' takes · ')+model.data.version.slice(0,10)+(model.data.sources.some(s=>s.motion===4)?' · Full frame analysis':model.data.sources.some(s=>s.motion===2)?' · Sampled gestures':''));
+    if(model)modelLabel('Loaded from '+base.name+' · '+model.data.sources.length+ (model.data.sources.length===1?' take · ':' takes · ')+model.data.version.slice(0,10)+(model.data.sources.some(s=>s.motion===5)?' · Full frame analysis':model.data.sources.some(s=>s.motion===2)?' · Sampled gestures':''));
     if(errors.length)modelLabel((model?'Portrait available. ':'')+errors.join(' '));
     if(!canWrite||errors.length){el('connectD').hidden=false;if(!canWrite)modelLabel('Reconnect to allow automatic updates.')}
   };
