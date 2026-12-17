@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.9.0</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.9.1</title>
 <style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
 
 .storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
@@ -11,7 +11,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 #threeBox{position:relative;aspect-ratio:16/9;width:100%}#threeBox canvas{position:absolute;inset:0;width:100%;height:100%}#renderOptions{margin:8px 0}#rigPanel label{font-size:13px;margin:4px 8px 4px 0}#rigPanel input[type=range]{width:104px;vertical-align:middle}#person{width:100%;height:auto}#identity button{color:#133331;background:#ebf5ed;margin:0 4px 5px 0}#identity button#connectD{background:#ffda90;border-color:#ffda90}
 @media(max-width:760px){#identity{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}}
 </style>
-<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.9.0 · Local recording</span></header>
+<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.9.1 · Local recording</span></header>
 <style>
 #lab{max-width:1180px;margin:auto;padding:16px}#lab *{box-sizing:border-box}#lab button,#goLab{font-size:14px;border-radius:7px;margin:3px 1px;padding:9px 13px}#lab button:enabled:hover{outline:2px solid #ca8f43}#lab .primary,#goLab{background:#125550;color:white;border:1px solid #ffffff55}#lab h2{font:600 21px Georgia,serif;margin:0 0 9px}#lab p{font-size:14px;line-height:1.45;margin:7px 0}#lab section{padding:16px;min-width:0}#lab select{max-width:100%}#lab video,#stage{width:100%;aspect-ratio:16/9;max-height:none;display:block;margin:8px 0;background:#0c2526;border-radius:7px;object-fit:contain}#stage{cursor:crosshair;touch-action:manipulation}#labTop,.labRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#workspace{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}#labTop{margin-bottom:14px}#labTop h1{font-size:27px}#labLog{background:#deece5;padding:10px;border-left:3px solid #216f61;overflow-wrap:anywhere}#cards{display:flex;gap:6px;overflow-x:auto;min-height:70px}#lab #cards button{padding:4px;min-width:146px;line-height:1.45}#cards canvas{display:block;width:136px;border-radius:4px}#lab button[aria-pressed=true]{background:#154747;color:white}#lab button:disabled{opacity:.45}#lab .tag{font:bold 11px system-ui;letter-spacing:1px;color:#206457}#labMetrics,#labTiming{font:13px monospace}#lab details{margin-top:8px}#lab summary{cursor:pointer}#lab label{margin:4px 0}#lab .subtle{color:#4f6661;font-size:13px}#lab #states{display:flex;flex-wrap:wrap}#lab #states button{flex:1;padding:7px}#labTake{width:100%}#labNotice{max-width:590px}#labSave{margin-top:10px}#labReady{font-weight:600}#lab #labOpen{font-size:15px}#labMotion{width:100%}@media(max-width:850px){#workspace{display:block}#lab{padding:10px}header{flex-wrap:wrap}}
 </style>
@@ -71,9 +71,18 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 <label>Brow <input id="brow3" type="range" min="-1" max="1" step=".05" value="0"></label>
 <button id="center3">Center</button><label><input type="checkbox" id="multi3"> Oblique textures</label></div>
 <small id="rigStatus" role="status"></small></div><p id="motionStats"></p><p style="margin:8px 0">Vox offline · <span id="behavior">idle</span></p>
-<details id="audioModeD" hidden><summary style="cursor:pointer">Local speech test</summary>
+<div id="audioModeD" hidden>
+<label>Speaking preview<select id="lineD" style="width:100%;margin:5px 0 10px">
+<option>Big blue bubbles pop when the pressure drops.</option>
+<option>Why do two oxygen atoms form a molecule?</option>
+<option>Pause, make a prediction, then show me your evidence.</option>
+</select></label>
+<button id="speakD">Speak new sentence</button><button id="mineD">Play Mr. D’s recorded voice</button><button id="stopD" disabled>Stop speech</button>
+<p id="voiceNote" aria-live="polite" style="font-size:13px;margin:5px 0">New sentences use a generic local voice and estimated word timing. Mr. D’s voice uses original audio and acoustic cues.</p>
+<details><summary style="cursor:pointer">Compare with local audio</summary>
+<label><input type="checkbox" id="plainD"> Amplitude only for recorded audio</label>
 <label>Choose separate audio or video <input type="file" accept="audio/*,video/webm,video/mp4" id="clipD"></label>
-<audio controls hidden id="speechD" style="max-width:100%"></audio><p>Play to drive the mouth by loudness. No phoneme matching. Audio stays on this device.</p></details>
+<audio controls hidden id="speechD" style="max-width:100%"></audio><p>Energy, spectrum and voicing estimate mouth motion. No verified phoneme matching. Audio stays on this device.</p></details></div>
 <details><summary style="cursor:pointer">Local interaction test</summary>
 <form id="promptD"><label>Text stays here. Simulated responses only.<br><input id="questionD" maxlength="600" autocomplete="off" placeholder="Try a question" required></label>
 <button type="submit">Test</button><button type="button" id="interruptD">Interrupt</button></form><small id="replyD" role="status"></small></details><small id="storageD">Your portrait and motion profile stay in the folder you connect. Allow changes to save new versions automatically.</small></div></section><section style="padding:12px 16px"><button id="choose" style="background:#185651;color:white">Choose recording folder</button> <span id="location">Select a dedicated folder on your external drive.</span>
@@ -144,7 +153,7 @@ async function devices() {
   }
 }
 async function preview() {
-  playback.pause();
+  stopSpeechD();
   release(); el("replay").pause(); el("preview").hidden=false; el("replay").hidden=true;
   const attempt = generation;
   el('start').disabled = true;
@@ -275,7 +284,7 @@ el('fallback').onclick=()=>destination(true);
 async function openTake(meta){
   const now=new Date().toISOString();
   key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
-  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.9.0'};
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.9.1'};
   if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
   checkpoint=0;writer=null;
   if(root){
@@ -445,7 +454,7 @@ class PortraitRenderer {
     };step()
   }
   trigger(name){this.pulse={name,start:performance.now(),duration:name==='blink'?140:370};if(!this.frame)this.start()}
-  render({ms,lean=0,scale=0,wide=0,shoulderL=0,shoulderR=0,browL=0,browR=0,gaze=0,vertical=0,roll=0,blink=0,yaw=0,nod=0,brow=0,jaw=0}){
+  render({ms,lean=0,scale=0,wide=0,shoulderL=0,shoulderR=0,browL=0,browR=0,gaze=0,vertical=0,roll=0,blink=0,yaw=0,nod=0,brow=0,jaw=0,spread=0,round=0,skew=0}){
     const [a,b,c]=this.points,d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)*.5,cy=(a.y+b.y)*.5;
     const src=this.src.data,out=this.dst.data;out.set(src);
     const x0=Math.max(0,Math.floor(cx-3.28*d)),x1=Math.min(639,Math.ceil(cx+3.28*d));
@@ -485,7 +494,12 @@ class PortraitRenderer {
         if(close&&Math.abs(ey)<.22)py+=d*close*clamp(1-Math.abs(ey)/.22)*.134*Math.tanh((ey-.028)*130);
       }
       const mx=(px-c.x)/d,my=(py-c.y)/d,lip=clamp(1-mx*mx*4.7);
-      const gap=(this.texture ? .028 : .066)*clamp(jaw)*lip;
+      if(this.texture&&jaw&&Math.abs(my)<.48){
+        const side=clamp(1-Math.abs(Math.abs(mx)-.5)*3.5)*clamp(1-Math.abs(my+.09)*2.4);
+        py+=side*d*jaw*(.046*spread+.021+skew*Math.sign(mx));
+        px-=side*d*jaw*Math.sign(mx)*(.04*spread-.036*round)
+      }
+      const gap=(this.texture ? 0 : .066)*clamp(jaw)*lip;
       if(this.texture&&jaw&&my>.14&&my<.94)py-=d*.052*jaw*clamp(1-mx*mx*1.25)*Math.sin(Math.PI*(my-.14)/.8);
       if(my>0&&my<1.15)py-=d*Math.min(gap,my)*clamp((1.15-my)*1.7);
       px=clamp(px,0,638.99);py=clamp(py,0,358.99);
@@ -1565,9 +1579,9 @@ function adapterD(emit,display,transport=null){
 }
 let controllerD;
 const interactionD=adapterD((s,g)=>{if(controllerD?.event(s,g))el('behavior').textContent=s},t=>el('replyD').textContent=t);
-el('questionD').oninput=()=>{playback.pause();interactionD.listen()};
-el('promptD').onsubmit=e=>{e.preventDefault();playback.pause();interactionD.ask(el('questionD').value)};
-el('interruptD').onclick=()=>{playback.pause();interactionD.interrupt()};
+el('questionD').oninput=()=>{stopSpeechD();interactionD.listen()};
+el('promptD').onsubmit=e=>{e.preventDefault();stopSpeechD();interactionD.ask(el('questionD').value)};
+el('interruptD').onclick=()=>{stopSpeechD();interactionD.interrupt()};
 
 // Precompute feathered differences in reference space. Blend only when a channel moves.
 function appearanceD(model,engine){
@@ -1601,12 +1615,21 @@ function appearanceD(model,engine){
       },p=>clamp((key==='imageLeft'?-1:1)*p.yaw*1.5)*(1-p.blink),.22)
     }
   }
-  for(const key of ['mid','open','blink']){
+  const available=new Set(model.tiles.map(t=>t.key));
+  const names=['mid',available.has('vowel')?'vowel':'open','blink','spread','round','light'];
+  for(const key of names){
     const tile=model.tiles.filter(t=>t.key===key&&model.data.sources.some(src=>src.id===t.source&&t.i<src.split)).sort((l,r)=>r.rank-l.rank)[0];
     if(!tile)continue;
     if(key==='blink'){
       for(const e of [a,b])layer(tile.image,e.x,e.y,.31*d,.18*d,(g,img)=>g.drawImage(img,(e===a?-.25:-1.25)*d,-.4375*d,1.5*d,.875*d),p=>p.blink,.72);
-    }else layer(tile.image,m.x,m.y,.51*d,.295*d,(g,img)=>g.drawImage(img,-.6*d,-.35*d,1.2*d,.7*d),p=>key==='mid'?1-Math.abs(2*p.jaw-1):clamp(2*p.jaw-1),.86)
+    }else layer(tile.image,m.x,m.y,.57*d,.32*d,(g,img)=>g.drawImage(img,-(tile.cx??96)*d/160,-(tile.cy??56)*d/160,1.2*d,.7*d),p=>{
+      if(!p.jaw)return 0;
+      const gate=clamp(p.jaw*3.5),open=clamp((p.jaw-.18)/.66);
+      const light=available.has('light')?p.light:0,round=available.has('round')?p.round*(1-light)*.88:0;
+      const spread=available.has('spread')?p.spread*(1-light-round)*.89:0;
+      const main=1-round-spread-light;
+      return gate*(key==='round'?round:key==='spread'?spread:key==='light'?light:main*(key==='mid'?1-open:open))
+    },.97)
   }
   return pose=>{
     const src=engine.src.data;src.set(original);
@@ -1619,7 +1642,7 @@ function appearanceD(model,engine){
 let speechURL,speechContext,speechMeter,speechBuffer;
 const playback=el('speechD');
 function silenceD(){
-  playback.pause();if(speechURL)URL.revokeObjectURL(speechURL);
+  stopSpeechD();if(speechURL)URL.revokeObjectURL(speechURL);
   speechURL=null;playback.removeAttribute('src');playback.hidden=true;el('clipD').value=''
 }
 el('clipD').onchange=()=>{
@@ -1627,6 +1650,7 @@ el('clipD').onchange=()=>{
   silenceD();speechURL=URL.createObjectURL(f);playback.src=speechURL;playback.hidden=false
 };
 playback.onplay=async()=>{
+  if(speakingD)stopSpeechD();
   if(!activeModel||busy||stream||paused){playback.pause();return}
   try{
     if(!speechContext){
@@ -1635,16 +1659,143 @@ playback.onplay=async()=>{
       speechContext.createMediaElementSource(playback).connect(speechMeter).connect(speechContext.destination)
     }
     await speechContext.resume();
-    if(!playback.paused){controllerD.event('responding','nod');el('behavior').textContent='speaking · local audio'}
+    if(!playback.paused){responseD('nod');if(!personalClip)voiceLabel(el('plainD').checked?'Amplitude only':'Energy, spectrum and voicing · local audio')}
   }catch{playback.pause();el('behavior').textContent='Audio analysis unavailable'}
 };
-playback.onpause=()=>{if(controllerD?.state==='responding'){controllerD.event('idle');el('behavior').textContent='idle'}};
-function levelD(){
-  if(!speechMeter||playback.paused||playback.ended||playback.seeking||playback.readyState<2)return 0;
-  speechMeter.getFloatTimeDomainData(speechBuffer);let e=0;
-  for(const v of speechBuffer)e+=v*v;
-  return clamp((10*Math.log10(e/speechBuffer.length+1e-12)+46)/28)
+playback.onpause=()=>{if(!speakingD&&playback.paused)resetMouthD()};
+// Numeric training rows stay in the existing local package. No transcript is assumed.
+function examplesD(sources){
+  const bank=[];
+  for(const src of sources){
+    if(!src.speech)continue;
+    const byIndex=new Map(src.samples.map(v=>[v.i,v]));
+    for(const [i,,,opening,width,l,r,,bad] of src.speech.measurements){
+      const v=byIndex.get(i),a=src.sound.bands[v?.audio];
+      if(!v||!a||bad||v.test||i>=src.split||Math.abs(v.turn)>.19||Math.abs(v.tilt)>.2||a[1]<src.sound.threshold||width>146||opening>38)continue;
+      bank.push({a,o:opening/160,w:width/160,skew:clamp((l-r)/160,-.065,.065)})
+    }
+  }
+  return bank
 }
+function estimateD(bank,a,gate,plain=false){
+  const energy=clamp((a[1]-gate)/24);
+  if(!energy)return {jaw:0,round:0,spread:0,skew:0};
+  if(plain||bank.length<10)return {jaw:energy,round:0,spread:0,skew:0};
+  const best=[];
+  for(const v of bank){
+    const b=v.a;
+    const dist=((b[1]-a[1])/12)**2+((b[2]-a[2])/45)**2+((b[3]-a[3])/24)**2+
+      (Math.log((b[4]+2)/(a[4]+2))*.66)**2+((b[5]-a[5])/2600)**2;
+    if(best.length===12&&best[11].dist<=dist)continue;
+    let i=0;while(i<best.length&&best[i].dist<=dist)i++;
+    best.splice(i,0,{v,dist});if(best.length>12)best.pop()
+  }
+  let w=0,o=0,skew=0,sum=0;
+  for(const {v,dist} of best){const k=1/(.25+dist);w+=k*v.w;o+=k*v.o;skew+=k*v.skew;sum+=k}
+  w/=sum;o/=sum;
+  const soft=clamp(energy*4),low=clamp((a[3]-65)/30),bright=clamp((a[5]-1200)/4100);
+  return {jaw:soft*clamp(.67*o/.17+.33*energy),spread:clamp((w-.52)*4+.4*bright),round:clamp((.56-w)*5+.3*low),skew:skew/sum,width:w,opening:o}
+}
+function bufferD(y,hz){
+  let e=0,p=0;
+  for(const x of y)e+=x*x;
+  const stride=Math.max(1,Math.round(hz/8000));
+  for(let lag=Math.round(hz/400);lag<=Math.min(y.length*.7,hz/74);lag+=stride){
+    let xy=0,xx=0,yy=0;
+    for(let i=lag;i<y.length;i+=stride){const u=y[i],v=y[i-lag];xy+=u*v;xx+=u*u;yy+=v*v}
+    p=Math.max(p,xy/Math.sqrt(xx*yy+1e-16))
+  }
+  return [0,10*Math.log10(e/y.length+1e-12),100*p,...spectrumD(y,hz)]
+}
+let speakingD=null,voiceTicket=0,personalClip=null,bankD=[],mouthReset=()=>{};
+const voiceLabel=t=>el('voiceNote').textContent=t;
+const localVoices=()=>window.speechSynthesis?.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang))||[];
+function resetMouthD(){
+  mouthReset();
+  if(controllerD?.state==='responding'){controllerD.event('idle');el('behavior').textContent='idle'}
+  el('stopD').disabled=true
+}
+function stopSpeechD(){
+  ++voiceTicket;
+  if(speakingD){speakingD=null;window.speechSynthesis?.cancel()}
+  playback.pause();personalClip=null;resetMouthD()
+}
+function responseD(gesture){
+  controllerD.event('responding',gesture);el('behavior').textContent='speaking locally';el('stopD').disabled=false
+}
+function sayD(text,intent){
+  stopSpeechD();if(!activeModel||busy||stream||paused)return voiceLabel('Resume motion and close camera preview first.');
+  const voices=localVoices(),voice=voices.find(x=>/David|Mark|James/.test(x.name))||voices[0];
+  if(!voice)return voiceLabel('No local English system voice. Use your recorded voice or a local clip.');
+  const utter=new SpeechSynthesisUtterance(text),ticket=voiceTicket;
+  const words=Array.from(text.matchAll(/[A-Za-z]+[,.?!]?/g),m=>({word:m[0].toLowerCase(),i:m.index}));
+  let at=0;for(const w of words){w.start=at;w.duration=130+w.word.replace(/[^a-z]/g,'').length*42;at+=w.duration+(/[,?!\.]/.test(w.word)?250:25)}
+  const state={utter,words,offset:0,start:null,count:0,frames:0,max:0};
+  speakingD=state;utter.voice=voice;utter.lang=voice.lang;utter.rate=.94;
+  el('stopD').disabled=false;voiceLabel('Starting '+voice.name+'…');
+  utter.onstart=()=>{if(ticket!==voiceTicket)return;state.start=performance.now();responseD(intent);voiceLabel(voice.name+' · local synthetic voice · estimated word timing')};
+  utter.onboundary=e=>{
+    if(ticket!==voiceTicket||e.name!=='word')return;
+    const w=words.find(w=>w.i===e.charIndex);if(!w)return;
+    state.offset=w.start;state.start=performance.now();state.count++
+  };
+  utter.onend=()=>{if(ticket!==voiceTicket)return;speakingD=null;resetMouthD();voiceLabel(voice.name+' · finished · '+state.count+' word cues · '+state.frames+' frames · peak opening '+Math.round(state.max*100)+'%')};
+  utter.onerror=()=>{if(ticket===voiceTicket){stopSpeechD();voiceLabel('Local voice unavailable. Try a recorded clip.')}};
+  window.speechSynthesis.speak(utter)
+}
+function wordShapeD(s){
+  const t=s.start===null?-1:performance.now()-s.start+s.offset;
+  const w=s.words.find(w=>t>=w.start&&t<w.start+w.duration);
+  s.frames++;if(!w)return {jaw:0};
+  const str=w.word.replace(/[^a-z]/g,''),f=(t-w.start)/w.duration*str.length;
+  const ch=str[Math.floor(f)]||'',closed=/[bmp]/.test(ch),round=/[ouwq]/.test(ch),spread=/[eiyfszv]/.test(ch);
+  const jaw=closed?0:ch==='a'?.97:round?.72:/[ei]/.test(ch)?.55:/[fv]/.test(ch)?.17:.33;
+  s.max=Math.max(s.max,jaw);return {jaw,round:+round,spread:+spread,light:/[fv]/.test(ch)?.68:0}
+}
+function mouthD(){
+  if(speakingD)return wordShapeD(speakingD);
+  if(!speechMeter||playback.paused||playback.ended||playback.seeking||playback.readyState<2)return {jaw:0};
+  const plain=el('plainD').checked;
+  if(personalClip){
+    const t=playback.currentTime,clip=personalClip;
+    if(t>=clip.end){stopSpeechD();voiceLabel('Recorded voice preview finished.');return {jaw:0}}
+    const bands=clip.src.sound.bands;
+    let i=clip.index;while(i+1<bands.length&&bands[i+1][0]<=t*1000+10)i++;
+    while(i>0&&bands[i][0]>t*1000+10)i--;clip.index=i;
+    const a=bands[i];if(Math.abs(t*1000-a[0])>26)return {jaw:0};
+    return estimateD(bankD,a,clip.src.sound.threshold,plain)
+  }
+  speechMeter.getFloatTimeDomainData(speechBuffer);
+  return estimateD(bankD,bufferD(speechBuffer,speechContext.sampleRate),-46,plain)
+}
+el('speakD').onclick=()=>sayD(el('lineD').value,el('lineD').value.includes('?')?'question':'nod');
+el('stopD').onclick=()=>{stopSpeechD();interactionD.interrupt();voiceLabel('Stopped.')};
+el('mineD').onclick=async()=>{
+  silenceD();const id=voiceTicket;
+  if(!activeModel||busy||stream||paused)return voiceLabel('Resume motion and close camera preview first.');
+  let choice;
+  for(const src of activeModel.data.sources){
+    if(!src.speech)continue;
+    const bands=src.sound.bands,until=src.samples.find(v=>v.test)?.t||0;
+    for(let t=.4;t+6<until;t+=1){
+      const score=bands.filter(([ms,db,p])=>ms>=t*1000&&ms<(t+6)*1000&&db>src.sound.threshold+4&&p>57).length;
+      if(!choice||score>choice.score)choice={src,score,t}
+    }
+  }
+  if(!choice)return voiceLabel('No suitable voice segment found.');
+  try{
+    const {src,t}=choice,dir=await root.getDirectoryHandle(src.id),m=await getTake(dir);
+    if(!eligibleD(m))throw Error();
+    const f=await (await dir.getFileHandle(m.file)).getFile();
+    if(await checksum(f)!==src.sourceHash)throw Error();
+    if(id!==voiceTicket||stream||busy||paused)return;
+    personalClip={src,index:0,end:t+6};
+    speechURL=URL.createObjectURL(f);playback.src=speechURL;playback.currentTime=t;
+    voiceLabel('Mr. D · original audio only · '+(el('plainD').checked?'amplitude':'energy, spectrum and voicing')+' · 6 s');
+    await playback.play()
+  }catch{if(id===voiceTicket){stopSpeechD();voiceLabel('Could not open the local voice segment.')}}
+};
+window.speechSynthesis?.getVoices();
 function showD(model){
   clearD();activeModel=model;el('try3').disabled=!preview3Enabled;el('multi3').disabled=!(model.maps.imageLeft&&model.maps.imageRight);el('multi3').checked=false;
   const {data,ref}=model,canvas=el('person'),engine=new PortraitRenderer(canvas,()=>{});
@@ -1654,19 +1805,24 @@ function showD(model){
   const [a,b]=data.points;
   const neutral=observeD(engine.src.data,{points:data.points,center:[(a.x+b.x)/2,(a.y+b.y)/2],eye:1},0);
   engine.personal=[neutral?.left,neutral?.right].map(x=>x>=.28&&x<=.49?x:.38);
-  engine.texture=model.tiles.some(t=>t.key==="open");
-  const blend=appearanceD(model,engine);let jaw=0;
+  engine.texture=model.tiles.some(t=>t.key==="open"||t.key==="vowel");
+  const blend=appearanceD(model,engine);let jaw=0,round=0,spread=0,skew=0,light=0;
+  bankD=examplesD(data.sources);
+  mouthReset=()=>{jaw=round=spread=skew=light=0};
   el('audioModeD').hidden=false;
   el('emptyD').hidden=true;canvas.hidden=el('pauseD').hidden=false;
   let prior=0,time=0,count=0,baseline=0,blinks=0,closed=false,peak=0;
   function step(){
-    if(paused||document.hidden||!el('lab').hidden||busy||stream){if(!playback.paused)playback.pause();prior=0;liveId=setTimeout(step,180);return}
+    if(paused||document.hidden||!el('lab').hidden||busy||stream){if(speakingD||personalClip||!playback.paused)stopSpeechD();prior=0;liveId=setTimeout(step,180);return}
     const now=performance.now(),dt=prior?now-prior:0;prior=now;time+=dt;
     liveId=setTimeout(step,33);
     const pose=state.sample(time);
-    const target=levelD();
-    jaw=playback.paused?0:jaw+(target-jaw)*(1-Math.exp(-dt/(target>jaw?28:63)));
-    pose.jaw=jaw;blend(pose);
+    const target=mouthD(),k=1-Math.exp(-dt/51);
+    jaw+=(target.jaw-jaw)*(1-Math.exp(-dt/(target.jaw>jaw?29:38)));
+    if(jaw<.013)jaw=0;
+    round+=((target.round||0)-round)*k;spread+=((target.spread||0)-spread)*k;
+    light+=((target.light||0)-light)*k;skew+=((target.skew||0)-skew)*k;
+    Object.assign(pose,{jaw,round,spread,light,skew});blend(pose);
     if(!closed&&pose.blink>.5)blinks++;closed=pose.blink>.5;
     const start=performance.now();lastPose3=pose;if(enabled3)draw3(pose);else engine.render(pose);peak=Math.max(peak,performance.now()-start);count++;
     if(time-baseline>=1000){
@@ -1676,7 +1832,7 @@ function showD(model){
   }
   liveId=setTimeout(step,0)
 }
-el('pauseD').onclick=()=>{paused=!paused;el('pauseD').textContent=paused?'Resume motion':'Pause motion';if(paused)el('motionStats').textContent='Paused'};
+el('pauseD').onclick=()=>{stopSpeechD();paused=!paused;el('pauseD').textContent=paused?'Resume motion':'Pause motion';if(paused)el('motionStats').textContent='Paused'};
 async function syncD(base,items,ticket){
   const check=()=>{if(ticket!==revision||root!==base)throw Error('Connection changed.')};
   const work=async()=>{
