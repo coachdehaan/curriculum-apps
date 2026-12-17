@@ -441,5 +441,19 @@ body[data-focus-mode="home"] #integrations{display:none!important}
 #back-to-home{margin-bottom:1rem}
 .lesson-board [data-curriculum-search] .standard{width:100%}
 
+/* One classroom. Keep background state mounted for voice and lesson continuity. */
+.teacher-first .academy-header :is(nav,.nav-caption,.nav-help,.secondary-tools),
+.teacher-first :is(.learner-field,#connection,#integrations,footer,.avatar-status,.offline-label,.teacher-bottom),
+.teacher-first #notice:not(:has(.bad,#check-pending)),
+.teacher-first #connection:not(.bad) ~ #reconnect,
+.teacher-first #vox-live-panel [hidden],
+.teacher-first [data-opening-slot],
+body[data-auth-state="unlocked"] #owner-session-status,
+.teacher-first .voice-receipts:not(:has([data-voice-retry]:not([hidden]))),
+.teacher-first #owner-session-status:empty {display:none!important}
+.teacher-first .teacher-layout > * {min-width:0}
+.teacher-first .lesson-board {overflow-wrap:anywhere}
+.teacher-first #unit-message-form input {width:100%;min-width:0}
+
 .pages-status{padding:1rem;margin:0 0 1.25rem;border:1px solid #6ba89a;background:#e9f5f1;color:#153c37;line-height:1.5;border-radius:.7rem;font-size:1rem}.owner-login{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.owner-login input{width:8.5rem;padding:.55rem .65rem;border:1px solid #d9e2dc;border-radius:6px;letter-spacing:.18em}.owner-login [hidden]{display:none!important}#owner-session-status{font-size:.82rem;color:#31514b}
 @media(max-width:800px){.top-actions{height:auto;min-height:79px;flex-wrap:wrap}.owner-login{justify-content:flex-end}.owner-login #owner-session-status{flex-basis:100%;text-align:right}}

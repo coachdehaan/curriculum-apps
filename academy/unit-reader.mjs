@@ -7,6 +7,10 @@ export function createUnitReader({request,getScope,escape:esc}){
   const key=()=>{const s=getScope();return s.active?s.learner+'|'+s.session_id:''};
   function sync(){const k=key();if(k!==state.scope)state=fresh(k)}
   function board(){sync();const overlay=state.overlay?.format==='catalog'?{format:'catalog'}:state.overlay;
+    if(!state.scope)return null;
+    if(!state.view)return {title:'Live Class',segment_index:0,segment:{label:'Open whiteboard',
+      note:'No lesson selected. The learner chooses the topic. Saved course positions are background only. Distinguish observed results from inference. Ask what would test an idea. Use the learner’s own example and adapt to their reasoning.'},
+      navigation:state.path||null,activity:state.overlay||null};
     return state.view?{...state.view.teacher_board,...(overlay?{activity:overlay}:{})}:null}
   function publish(){
     const b=board();if(b)window.academyLiveVoice?.updateLessonContext?.(b);
@@ -38,7 +42,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       (state.editing===n.note_id?'<form data-unit-edit="'+esc(n.note_id)+'" data-revision="'+n.revision+'"><label class="form-label">Personal note<textarea class="standard" name="text" maxlength="1000" required>'+esc(n.text)+'</textarea></label><button class="secondary" type="submit">Save changes</button></form>':'')+'</article>';
   }
   function notebookOutline(outline,notes){
-    return '<h3>Personal notebook</h3><p class="subtle">Curriculum outline with your private annotations.</p>'+
+    return '<h3>Personal notebook</h3><p class="subtle">Curriculum outline with your annotations.</p>'+
       (outline?outline.sections.map(s=>'<section><h4>'+esc(s.title)+'</h4><ol class="unit-outline">'+s.cues.map(c=>{
         const linked=notes.filter(n=>n.anchor.lesson_id===c.anchor.lesson_id&&n.anchor.revision===c.anchor.revision&&n.anchor.section_index===c.anchor.section_index&&n.anchor.cue_index===c.anchor.cue_index);
         return '<li><strong>'+esc(c.label)+'</strong>'+linked.map(notebookArticle).join('')+'</li>';
@@ -60,16 +64,58 @@ export function createUnitReader({request,getScope,escape:esc}){
       (help?(help.hint?'<p><strong>Hint</strong> '+esc(help.hint)+'</p>':'<ol>'+help.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'):'')+
       (e?'<p role="status">'+(e.result.correct?'Correct.':e.result.balanced?'Balanced. Reduce to the smallest whole numbers.':'Check the atom counts or conversion and try again.')+'</p>':'')+'</article>';
   }
+  // Read only. Opening a unit writes progress even for a first-time visitor.
+  async function recallPath(){
+    sync();const current=state,scope=getScope();
+    if(!current.scope||current.checked||current.view)return;
+    current.checked=true;
+    try{
+      const r=await request('/api/unit/lesson',{method:'POST',body:{action:'catalog',query:'',learner:scope.learner,session_id:scope.session_id},timeoutMs:18000});
+      sync();if(state!==current||current.view||!r.position)return;
+      current.path={saved:r.position,progress:r.progress,sequence:r.catalog.lessons.map(l=>({
+        id:l.lesson_id,title:l.title,sections:l.sections.map(x=>x.title)}))};
+      window.academyLiveVoice?.updateLessonContext?.(board());
+    }catch{if(current===state)current.checked=false}
+  }
+  async function searchLibrary(input){
+    sync();const current=state,scope=getScope(),query=String(input).replace(/[^a-z0-9_ /-]/gi,' ').trim().slice(0,80);
+    if(!current.scope||!query)return {ok:false,error:'Name a topic to search.'};
+    const body={operation:'catalog.search',session_id:scope.session_id,request_id:crypto.randomUUID(),payload:{query,subject:'',topic:'',resource_type:'',limit:25}};
+    current.search=body.request_id;
+    try{
+      let r;
+      for(let n=0;n<2;n++){
+        r=await request('/api/medulla/catalog',{method:'POST',body,timeoutMs:18000});
+        sync();if(current!==state||current.search!==body.request_id)return {ok:false,error:'Search superseded.'};
+        if(!['pending','claimed'].includes(r.status))break;
+      }
+      if(!r.result?.ok)throw Error();
+      const labels=[...new Set(r.result.items.map(x=>[x.subject,x.topic,x.resource_type].filter(Boolean).join(' · ')))];
+      const result={format:'library',query,total:r.result.total??r.result.items.length,labels,content_available:false};
+      current.overlay=result;current.status='';publish();return {ok:true,...result};
+    }catch{
+      sync();if(current===state&&current.search===body.request_id){current.status='Curriculum Library unavailable.';publish()}
+      return {ok:false,error:'Curriculum Library unavailable.'};
+    }
+  }
+  function libraryResults(a){
+    return '<h3>'+esc(a.query)+'</h3><p>'+a.total+' catalog matches. File contents unavailable.</p><ul>'+a.labels.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+  }
   function panel(){
     sync();if(!state.scope)return '';
     const v=state.view;
-    if(!v)return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Stoichiometry</h2><p role="status">'+esc(state.status||'Opening lesson notes…')+'</p>'+button('Open lesson','open')+'</div></section></div>';
+    if(!v){
+      const o=state.overlay,content=o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
+      return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Whiteboard</h2>'+content+
+        '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" required></label><button class="secondary" type="submit">Send</button></form>'+
+        (state.pendingText?button('Check earlier response','check-text'):'')+'<p role="status">'+esc(state.status)+'</p></div></section></div>';
+    }
     const a=v.anchor,s=v.segment,activity=state.overlay||v.activity;
     const note='<p class="eyebrow">SECTION '+(a.section_index+1)+' OF '+v.section_count+' · CUE '+(a.cue_index+1)+' OF '+v.cue_count+'</p>'+
       '<h3>'+esc(v.section_title)+'</h3><ol class="unit-outline">'+v.outline.map((x,i)=>'<li'+(i===a.cue_index?' aria-current="step"':'')+'>'+esc(x)+'</li>').join('')+'</ol>'+
       '<h3>'+esc(s.label)+'</h3><p>'+esc(s.note)+'</p><p><strong>Discuss</strong> '+esc(s.check)+'</p>'+(!activity?visualFigure(v.visual)+mediaControls(v.objective):'')+'<p class="subtle">'+esc(v.provenance.source_label)+(v.provenance.source_section?' · section '+v.provenance.source_section:'')+'</p>';
     let content=note;
-    if(activity?.format==='media'){
+    if(activity?.format==='library'){content=libraryResults(activity)}else if(activity?.format==='media'){
       content='<h3>Curriculum media</h3>'+mediaFigure(activity.media);
     }else if(activity?.format==='catalog'){
       const c=activity.catalog,items=c.matches||[];
@@ -106,7 +152,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       (v.paused?'<p role="status">Lesson paused. Your place is saved. You can still speak.</p>':'')+content+
       (activity?button('Return to lesson notes','resume'):'')+
       '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" placeholder="Ask a question, request practice, or save a note" required></label><button type="submit" class="secondary">Send</button></form>'+
-      (state.pendingText?button('Check earlier response','check-text'):'')+(state.pendingEvidence?button('Retry Medulla evidence save','sync-evidence'):'')+
+      (state.pendingText?button('Check earlier response','check-text'):'')+(state.pendingEvidence?button('Retry save','sync-evidence'):'')+
       '<p role="status" class="subtle">'+esc(state.status)+'</p></div></section></div>';
   }
   async function post(action,extra={},respond=true){
@@ -116,8 +162,8 @@ export function createUnitReader({request,getScope,escape:esc}){
       const r=await request('/api/unit/lesson',{method:'POST',body:{action,learner:s.learner,session_id:s.session_id,...extra},timeoutMs:18000});
       if(current!==state)return null;
       if(r.view){current.view=r.view;current.overlay=null;current.editing=null;publish()}
-      if(action==='answer'||action==='answer_coefficients'){current.pendingEvidence=r.medulla?.saved?null:r.operation_id;current.status=r.medulla?.saved?'Answer checked and saved to Medulla.':'Answer checked locally. Medulla save is unconfirmed.';if(respond)window.academyLiveVoice?.respondToBoard?.()}
-      if(action==='sync_evidence'){current.pendingEvidence=r.medulla?.saved?null:extra.operation_id;current.status=r.medulla?.saved?'Medulla confirmed the evidence.':'Medulla save remains unconfirmed.'}
+      if(action==='answer'||action==='answer_coefficients'){current.pendingEvidence=r.medulla?.saved?null:r.operation_id;current.status=r.medulla?.saved?'Answer checked.':'Answer checked locally. Medulla save is unconfirmed.';if(respond)window.academyLiveVoice?.respondToBoard?.()}
+      if(action==='sync_evidence'){current.pendingEvidence=r.medulla?.saved?null:extra.operation_id;current.status=r.medulla?.saved?'Saved.':'Medulla save remains unconfirmed.'}
       return r;
     }catch(e){if(current===state)current.status=e.message;return null}
     finally{current.busy=false;const el=document.getElementById('unit-board');if(el)el.outerHTML=panel()}
@@ -287,11 +333,18 @@ export function createUnitReader({request,getScope,escape:esc}){
     finally{current.busy=false;const el=document.getElementById('unit-board');if(el)el.outerHTML=panel()}
   }
   async function typed(message){
-    sync();const v=state.view;if(!v||!message.trim())return;
+    sync();const v=state.view;if(!state.scope||state.busy||!message.trim())return;
+    const query=message.trim().match(/^(?:please )?(?:search|browse|find|check|show)(?: the| my)? (?:curriculum )?library(?: for| about| on)?[ :]+(.+)/i);
+    if(query)return searchLibrary(query[1]);
+    if(!v&&/^(resume|continue)( my| the)?( last| previous)?( lesson| class)?[.!]?$/i.test(message.trim())){
+      if(state.path)return ensureOpen();
+      state.status='No saved position confirmed. What would you like to study?';return;
+    }
     if(window.academyLiveVoice?.isClassConnected?.()){
       state.status=window.academyLiveVoice.sendText(message)?'Message sent to Mr. Vox.':'Voice is busy. Your message was not sent.';return;
     }
     const t=message.trim(),lower=t.toLowerCase();
+    if(!v)return sendQuestion(t);
     const notesRequest=t.match(/^(?:show|display|open|read)(?: me)? (?:the )?(?:curriculum |lesson )?notes (?:on|for|about) (.+?)[.!]?$/i);
     if(notesRequest)return await showNotes(notesRequest[1]);
     const libraryRequest=t.match(/^(?:please )?(?:find|search|browse|check|show)(?: the| my)? (?:curriculum )?library(?: for| about| on)?[ :]+(.+?)[.!?]?$/i);
@@ -351,15 +404,20 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(/struggl|checked evidence|what.*missed/.test(lower))return await notebookAction({action:'review',query:''},{origin:'learner_typed'});
     if(/^(save|remember)( this)?( note)?\s*[:\-]/i.test(t))return await notebookAction({action:'save',text:t.replace(/^(save|remember)( this)?( note)?\s*[:\-]\s*/i,'')},{origin:'learner_typed'});
     if(/another example|give.*example/.test(lower))return await practiceIntent(t);
+    return sendQuestion(t);
+  }
+  async function sendQuestion(t){
+    const current=state;
     if(state.pendingText){state.status='Check the earlier text response before sending another.';return}
     const s=getScope(),body={learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),message:t};
     state.pendingText=body;state.busy=true;
     try{
       const r=await request('/api/ai-text/send',{method:'POST',body,timeoutMs:22000});
+      sync();if(state!==current)return;
       if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){state.overlay={format:'answer',text:r.result.text};state.pendingText=null;state.status='';publish()}
       else state.status='Text response is unconfirmed. Check the original response.';
-    }catch{state.status='Text response is unconfirmed. Check the original response.'}
-    finally{state.busy=false}
+    }catch{if(current===state)current.status='Text response is unconfirmed. Check the original response.'}
+    finally{current.busy=false}
   }
   async function checkText(){
     if(!state.pendingText||state.busy)return;const b=state.pendingText;state.busy=true;
@@ -398,7 +456,7 @@ export function createUnitReader({request,getScope,escape:esc}){
   });
   document.addEventListener('submit',async e=>{
     const f=e.target;if(f.id!=='unit-message-form'&&!f.dataset.unitAnswer&&!f.dataset.unitVector&&!f.dataset.unitEdit&&!f.hasAttribute('data-unit-compose')&&!f.hasAttribute('data-curriculum-search'))return;
-    e.preventDefault();sync();if(!state.view)return;const data=new FormData(f);
+    e.preventDefault();sync();if(!state.scope||(!state.view&&f.id!=='unit-message-form'))return;const data=new FormData(f);
     if(f.hasAttribute('data-curriculum-search')){await browse(String(data.get('query')||''));return}
     if(f.id==='unit-message-form'){await typed(String(data.get('message')||''));publish();return}
     if(f.hasAttribute('data-unit-compose')){const text=String(data.get('text')||'');state.overlay.text=text;await notebookAction({action:'save',text},{origin:'learner_typed'});return}
@@ -408,6 +466,6 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';publish();return}
     await checkAnswer(problem_id,value,unit);
   });
-  return{panel,ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
+  return{panel,recallPath,searchLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
     context:()=>{sync();return state.view||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
 }
