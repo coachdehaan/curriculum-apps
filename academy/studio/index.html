@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.8.2</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="no-referrer"><title>Teacher Studio · Web 1.9.0</title>
 <style>:root{font-family:system-ui,sans-serif;color:#183638;background:#f4f5ef}body{margin:0}header{background:#153b3c;color:white;padding:1rem 5%;display:flex;justify-content:space-between}header a{color:white}main{max-width:54rem;margin:auto;padding:1rem}section{padding:1.25rem;background:white;border:1px solid #cad7d3;border-radius:.6rem;margin-bottom:1rem}h1,h2,h3{font-family:Georgia,serif}label{display:inline-block;margin:.4rem .6rem .6rem 0}input,textarea,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}textarea{width:100%}video{display:block;background:#152b2a;width:min(100%,36rem);max-height:22rem;margin:.6rem 0}video[hidden],article[hidden]{display:none}button{cursor:pointer}button:disabled{cursor:default}input[type=number]{width:4.5rem}output{display:block;margin-top:.7rem}
 
 .storage-note{padding:1rem;background:#e9f5f1;line-height:1.6} input[type=file]{max-width:100%}
@@ -11,7 +11,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 #threeBox{position:relative;aspect-ratio:16/9;width:100%}#threeBox canvas{position:absolute;inset:0;width:100%;height:100%}#renderOptions{margin:8px 0}#rigPanel label{font-size:13px;margin:4px 8px 4px 0}#rigPanel input[type=range]{width:104px;vertical-align:middle}#person{width:100%;height:auto}#identity button{color:#133331;background:#ebf5ed;margin:0 4px 5px 0}#identity button#connectD{background:#ffda90;border-color:#ffda90}
 @media(max-width:760px){#identity{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px}}
 </style>
-<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.8.2 · Local recording</span></header>
+<header><h1>Teacher Studio</h1><button id="goLab">Advanced Lab</button><span>Web 1.9.0 · Local recording</span></header>
 <style>
 #lab{max-width:1180px;margin:auto;padding:16px}#lab *{box-sizing:border-box}#lab button,#goLab{font-size:14px;border-radius:7px;margin:3px 1px;padding:9px 13px}#lab button:enabled:hover{outline:2px solid #ca8f43}#lab .primary,#goLab{background:#125550;color:white;border:1px solid #ffffff55}#lab h2{font:600 21px Georgia,serif;margin:0 0 9px}#lab p{font-size:14px;line-height:1.45;margin:7px 0}#lab section{padding:16px;min-width:0}#lab select{max-width:100%}#lab video,#stage{width:100%;aspect-ratio:16/9;max-height:none;display:block;margin:8px 0;background:#0c2526;border-radius:7px;object-fit:contain}#stage{cursor:crosshair;touch-action:manipulation}#labTop,.labRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#workspace{display:grid;grid-template-columns:1fr 1.35fr;gap:14px}#labTop{margin-bottom:14px}#labTop h1{font-size:27px}#labLog{background:#deece5;padding:10px;border-left:3px solid #216f61;overflow-wrap:anywhere}#cards{display:flex;gap:6px;overflow-x:auto;min-height:70px}#lab #cards button{padding:4px;min-width:146px;line-height:1.45}#cards canvas{display:block;width:136px;border-radius:4px}#lab button[aria-pressed=true]{background:#154747;color:white}#lab button:disabled{opacity:.45}#lab .tag{font:bold 11px system-ui;letter-spacing:1px;color:#206457}#labMetrics,#labTiming{font:13px monospace}#lab details{margin-top:8px}#lab summary{cursor:pointer}#lab label{margin:4px 0}#lab .subtle{color:#4f6661;font-size:13px}#lab #states{display:flex;flex-wrap:wrap}#lab #states button{flex:1;padding:7px}#labTake{width:100%}#labNotice{max-width:590px}#labSave{margin-top:10px}#labReady{font-weight:600}#lab #labOpen{font-size:15px}#labMotion{width:100%}@media(max-width:850px){#workspace{display:block}#lab{padding:10px}header{flex-wrap:wrap}}
 </style>
@@ -275,7 +275,7 @@ el('fallback').onclick=()=>destination(true);
 async function openTake(meta){
   const now=new Date().toISOString();
   key=now.slice(0,19).replace(/[-:]/g,'')+'Z-'+crypto.randomUUID();
-  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.8.2'};
+  manifest={id:key,timestamp:now,capture:meta,file:meta.mime.startsWith('video/mp4')?'original.mp4':'original.webm',bytes:0,review:'Unreviewed',state:'pending',version:'Web 1.9.0'};
   if(JSON.stringify(manifest).length>200000)throw Error('Shorten the outline.');
   checkpoint=0;writer=null;
   if(root){
@@ -877,7 +877,7 @@ async function readVersion(store,ptr){
   }
   const tiles=[];
   for(const tile of data.tiles||[]){
-    if(!/^lip-[0-9]+\.png$/.test(tile.file)||!['rest','mid','open','blink'].includes(tile.key)||!/^[a-f0-9]{64}$/.test(tile.hash))throw Error('Invalid patch');
+    if(!/^lip-[0-9]+\.png$/.test(tile.file)||!['rest','mid','open','blink','narrow','spread','round','vowel','light'].includes(tile.key)||!/^[a-f0-9]{64}$/.test(tile.hash))throw Error('Invalid patch');
     const image=await createImageBitmap(await checkedFile(dir,tile.file,500000,tile.hash));
     if(image.width!==192||image.height!==112)throw Error('Patch size');
     tiles.push({...tile,image})
@@ -920,7 +920,7 @@ async function publishVersion(store,old,additions,check){
   async function saveTile(tile,blob){
     const file='lip-'+tiles.length+'.png';tiles.push({...tile,file,hash:await writeAsset(dir,file,blob)})
   }
-  for(const t of old?.data.tiles||[])if(!additions.some(a=>a.source.id===t.source)){
+  for(const t of old?.data.tiles||[])if(!additions.some(a=>a.source.id===t.source&&(!a.upgrade||a.patches[t.key]))){
     await saveTile(t,await checkedFile(await store.getDirectoryHandle(old.data.version),t.file,500000,t.hash))
   }
   for(const a of additions)for(const [key,{image,...meta}] of Object.entries(a.patches||{})){
@@ -1196,6 +1196,111 @@ function nativeEdgesD(frame,s,g){
   return edges
 }
 
+// All coordinates are relative to the saved eye line. No transcript or phoneme inference.
+function spectrumD(z,hz){
+  let e=0,high=0,low=0,sm=0,cross=0;
+  const f=1-Math.exp(-2*Math.PI*850/hz);
+  for(let i=0;i<z.length;i++){
+    const x=z[i],prev=z[i-1]||0;sm+=f*(x-sm);low+=sm*sm;e+=x*x;
+    high+=(x-prev)**2;if(x*prev<0)cross++
+  }
+  return [Math.round(100*low/(e+1e-10)),Math.round(1000*high/(e+1e-10)*(hz/48000)**2),Math.round(cross*hz/z.length)]
+}
+function shapeD(pix){
+  const at=(x,y)=>4*(192*y+x);
+  const lum=(x,y)=>pix[at(x,y)+1],red=(x,y)=>pix[at(x,y)]-lum(x,y);
+  const cols=[];
+  for(let x=14;x<178;x+=2){
+    let peak=0,position=0;
+    for(let y=21;y<=88;y++){
+      const darkness=(lum(x,y-11)+lum(x,y+11))*.5-lum(x,y);
+      const score=darkness+.62*(red(x,y-9)+red(x,y+10))-.46*Math.abs(y-56);
+      if(score>peak){peak=score;position=y}
+    }
+    if(peak>34)cols.push([x,position,peak])
+  }
+  const central=cols.filter(([x])=>Math.abs(x-96)<28);
+  if(central.length<13)return null;
+  const line=medianD(central.map(c=>c[1]));
+  const good=cols.filter(([,y,s])=>Math.abs(y-line)<14&&s>Math.max(35,medianD(central.map(c=>c[2]))*.52));
+  const lo=good.filter(([x])=>x<89),hi=good.filter(([x])=>x>103);
+  if(lo.length<6||hi.length<6)return null;
+  const corner=(set,sign)=>{
+    set.sort((a,b)=>sign*(b[0]-a[0]));
+    return set.find(([x])=>set.filter(([u])=>Math.abs(u-x)<=8).length>=4)
+  };
+  const a=corner(lo,-1),b=corner(hi,1);if(!a||!b)return null;
+  const width=b[0]-a[0],cx=(a[0]+b[0])/2;
+  if(width<40||width>156||Math.abs(cx-96)>30)return null;
+  const contour=[],gaps=[],centers=[];let bright=0,inside=0;
+  for(let x=cx-24;x<=cx+24;x+=2){
+    let floor=255,peak=0;
+    for(let y=line-12;y<=line+12;y++){floor=Math.min(floor,lum(x,y));peak=Math.max(peak,lum(x,y))}
+    const dark=Math.min(floor+20,peak-18);
+    let first,last,top,bottom;
+    for(let y=Math.max(2,line-24);y<=Math.min(109,line+24);y++){
+      const l=lum(x,y),r=red(x,y),tooth=l>143&&r<21;
+      if(r>28){top??=y;bottom=y}
+      if((l<=dark||tooth)&&Math.abs(line-y)<22){first??=y;last=y;inside++;if(tooth)bright++}
+    }
+    if(last>first&&last-first<42){gaps.push(last-first);centers.push((last+first)/2);contour.push([x,first,last,top??null,bottom??null])}
+    else contour.push(null)
+  }
+  const cy=Math.round(medianD(centers,line));
+  return {cx,cy,width:width/160,opening:medianD(gaps,0)/160,bright:bright/(inside||1),corners:[a.slice(0,2),b.slice(0,2)],contour,
+    quality:good.length/82,uncertain:gaps.length<10||Math.abs(cy-56)>21||Math.abs(cx-96)>22}
+}
+async function studyD(base,source,check){
+  const dir=await base.getDirectoryHandle(source.id),m=await getTake(dir);
+  if(!eligibleD(m)||m.file!=='original.webm')throw Error('Source excluded');
+  const file=await (await dir.getFileHandle(m.file)).getFile();
+  if(await checksum(file)!==source.sourceHash)throw Error('Source changed since analysis');
+  const frames=packetsD(new Uint8Array(await file.arrayBuffer()));
+  const sound=await acousticsD(frames.sound);
+  const samples=new Map(source.samples.map(row=>[row.ptsUs,row])),patches={},measurements=[];
+  const g=surfaceD(192,112).getContext('2d',{willReadFrequently:true});
+  let failed,decoded=0;
+  function inspect(frame){
+    const v=samples.get(frame.timestamp);decoded++;
+    if(!v||v.audio===null||v.unstable||v.confidence==='weak cues'||Math.abs(v.tilt)>.32||Math.abs(v.turn)>.38)return;
+    const [x,y]=v.marks[2];
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,192,112);
+    g.translate(96,56);g.scale(160/v.d,160/v.d);g.rotate(-v.tilt);g.drawImage(frame,-x,-y,640,360);
+    const lip=shapeD(g.getImageData(0,0,192,112).data);
+    if(!lip)return;
+    const band=sound.bands[v.audio];if(!band||Math.abs(band[0]-v.t*1000)>25)return;
+    const {cx,cy,opening:o,width:w,bright,uncertain,quality}=lip;
+    measurements.push([v.i,cx,cy,Math.round(o*160),Math.round(w*160),lip.corners[0][1],lip.corners[1][1],Math.round(bright*100),+uncertain]);
+    if(v.test||v.i>=source.split||uncertain||Math.abs(v.turn)>.18||Math.abs(v.tilt)>.15||v.eye<.46||w<.32||w>.88||band[1]<sound.threshold||quality<.29)return;
+    const score=v.quality+quality*25-120*Math.abs(v.turn)-50*Math.abs(v.tilt)-Math.abs(cx-96)*.65-Math.abs(cy-56)*.5;
+    const choices={spread:w>.55&&o>.04&&o<.15?score+30*w:-Infinity,
+      round:o>.06&&w<.54?score+36*o/w:-Infinity,
+      vowel:o>.105?score+110*o:-Infinity,
+      light:bright>.09&&o>.035?score+24*bright:-Infinity,
+      narrow:o<.045?score-80*o:-Infinity};
+    for(const [key,rank] of Object.entries(choices)){
+      if(rank<=(patches[key]?.rank??-Infinity))continue;
+      const image=patches[key]?.image||surfaceD(192,112);
+      image.getContext('2d').drawImage(g.canvas,0,0);
+      patches[key]={image,rank,i:v.i,t:v.t,source:source.id,turn:v.turn,...lip,spectrum:band.slice(1)}
+    }
+  }
+  const dec=new VideoDecoder({output:f=>{try{if(!failed)inspect(f)}catch(e){failed=e}finally{f.close()}},error:e=>failed=e});
+  try{
+    dec.configure({codec:'vp8',hardwareAcceleration:'prefer-software'});
+    for(let i=0;i<frames.length;i++){
+      if(i%24===0){
+        check();while(busy||stream||dec.decodeQueueSize>15){await new Promise(r=>setTimeout(r,40));check();if(failed)throw failed}
+        modelLabel('Learning local speech shapes · '+source.plan+' · '+i+' / '+frames.length);
+        await new Promise(r=>setTimeout(r,4))
+      }
+      if(failed)throw failed;
+      dec.decode(new EncodedVideoChunk(frames[i]))
+    }
+    await dec.flush();if(failed||decoded!==source.audit.expected)throw failed||Error('Incomplete speech pass')
+  }finally{if(dec.state!=='closed')dec.close()}
+  return {patches,source:{...source,sound,speech:{version:1,measurements,format:'frame, center xy, opening, width, left/right corner y, bright %, uncertain. 160 px per eye spacing.'}}}
+}
 async function acousticsD(packets){
   if(!packets.length)return {bands:[],status:'No Opus'};
   const bands=[];let failure;
@@ -1212,7 +1317,7 @@ async function acousticsD(packets){
           for(let k=lag;k<z.length;k+=6){const x=z[k],b=z[k-lag];xy+=x*b;xx+=x*x;yy+=b*b}
           periodicity=Math.max(periodicity,xy/Math.sqrt(xx*yy+1e-16))
         }
-        bands.push([Math.round(a.timestamp/1000+1000*(j+z.length/2)/a.sampleRate),Math.round(10*Math.log10(energy/z.length+1e-12)),Math.round(periodicity*100)])
+        bands.push([Math.round(a.timestamp/1000+1000*(j+z.length/2)/a.sampleRate),Math.round(10*Math.log10(energy/z.length+1e-12)),Math.round(periodicity*100),...spectrumD(z,a.sampleRate)])
       }
     }catch(e){failure=e}finally{a.close()}
   }});
@@ -1226,7 +1331,7 @@ async function acousticsD(packets){
   }finally{if(decoder.state!=='closed')decoder.close()}
   const levels=bands.slice(0,Math.floor(.85*bands.length)).map(b=>b[1]).sort((a,b)=>a-b);
   const threshold=clamp(levels[Math.floor(.12*levels.length)]+10,-54,-32);
-  return {bands,threshold,status:'Opus packet PTS, ms center / dBFS / periodicity percent'}
+  return {bands,threshold,status:'Opus packet PTS, ms center / dBFS / periodicity percent / low band % / difference power / crossings per s'}
 }
 // Contrast probes in an eye-aligned coordinate frame. Unresolved boundaries stay null.
 function regionsD(frame,v,g,previous){
@@ -1602,7 +1707,20 @@ async function syncD(base,items,ticket){
       }
     }
     check();
-    if(model)modelLabel('Loaded from '+base.name+' · '+model.data.sources.length+ (model.data.sources.length===1?' take · ':' takes · ')+model.data.version.slice(0,10)+(model.data.sources.some(s=>s.motion===6)?' · Full frame analysis':model.data.sources.some(s=>s.motion===2)?' · Sampled gestures':''));
+    if(model&&canWrite&&!errors.length){
+      const upgrade=model.data.sources.filter(s=>s.motion===6&&!s.speech&&items.some(m=>m.id===s.id&&eligibleD(m)));
+      if(upgrade.length){
+        const results=[];
+        for(const src of upgrade){
+          try{results.push({...await studyD(base,src,check),upgrade:true})}catch(e){check();errors.push(info(e));break}
+        }
+        if(!errors.length){
+          modelLabel('Verifying speech library on your drive…');
+          model=await publishVersion(store,model,results,check);check();showD(model)
+        }
+      }
+    }
+    if(model)modelLabel('Loaded from '+base.name+' · '+model.data.sources.length+ (model.data.sources.length===1?' take · ':' takes · ')+model.data.version.slice(0,10)+(model.data.sources.some(s=>s.speech)?' · Speech shapes ready':model.data.sources.some(s=>s.motion===6)?' · Full frame analysis':model.data.sources.some(s=>s.motion===2)?' · Sampled gestures':''));
     if(errors.length)modelLabel((model?'Portrait available. ':'')+errors.join(' '));
     if(!canWrite||errors.length){el('connectD').hidden=false;if(!canWrite)modelLabel('Reconnect to allow automatic updates.')}
   };
