@@ -1,6 +1,7 @@
 import {captureCameraFrame} from './camera-frame.mjs?build=phase2-20261215-r1';
 // The Academy owns identity, provider access and durable receipts. This surface has no key.
 export function mountAITextPanel({host=window.academyVoiceHost,doc=document,win=window,storage}={}){
+const teachingRoleField=()=>win.academyLiveVoice?.teachingRole?.()==='digital_mr_d'?{teacher_role:'digital_mr_d'}:{};
   const panel=doc.createElement('section');panel.className='card-body';panel.setAttribute('aria-label','Write to Mr. Vox');
   panel.innerHTML='<h3>Write to Mr. Vox</h3><p class="subtle">AI tutoring | unverified explanations | chemistry grades stay separate.</p><label class="form-label" for="vox-ai-question">Your chemistry question</label><textarea class="standard" id="vox-ai-question" maxlength="1000" rows="2" placeholder="Ask about this lesson or your saved learning history."></textarea><div class="form-actions"><button class="primary" data-ai-send>Ask Mr. Vox</button><button class="secondary" data-ai-check hidden>Check original result</button><button class="secondary" data-ai-retry hidden>Retry original request</button><button class="text-button" data-ai-new hidden>Leave unconfirmed request</button></div><p class="subtle" role="status" aria-live="polite" data-ai-status></p><fieldset><legend>Lesson camera</legend><button type="button" data-camera-on>Enable local preview</button><button type="button" data-camera-off disabled>Disable camera</button><video data-camera-preview muted playsinline hidden width="240" aria-label="Local camera preview"></video><button type="button" data-camera-send disabled>Capture and send one frame to OpenAI</button><p data-camera-status role="status">Camera off.</p></fieldset><details data-ai-history><summary>AI conversation history</summary><div data-ai-rows></div></details>';
   doc.getElementById('teacher-stage-shell').append(panel);
@@ -39,7 +40,7 @@ export function mountAITextPanel({host=window.academyVoiceHost,doc=document,win=
     const s=host.snapshot();
     try{
       const frame=captureCameraFrame(preview,{doc,mime:'image/png'});if(!frame)return;
-      keep({action:'vision',body:{learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),message:question.value.trim()||'Describe the visible chemistry setup. State what the image alone can establish.'}});
+      keep({action:'vision',body:{learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),...teachingRoleField(),message:question.value.trim()||'Describe the visible chemistry setup. State what the image alone can establish.'}});
       if(!storageOK){keep(null);cameraStatus.textContent='Frame discarded. Recovery storage unavailable.';return}
       cameraStatus.textContent='One frame submitted. Waiting for the original result.';
       submit(frame);
@@ -109,7 +110,7 @@ export function mountAITextPanel({host=window.academyVoiceHost,doc=document,win=
   async function check(){
     if(!pending||working)return;working=true;update();try{accept(await host.textResult(pending.body))}catch{message='The original AI result could not be checked. Reconnect and check again.'}finally{working=false;sync()}
   }
-  $('[data-ai-send]').onclick=()=>{if(!eligible()||!host.textEnabled()||working||pending||!question.value.trim())return;const s=host.snapshot();keep({action:'send',body:{learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),message:question.value}});submit()};
+  $('[data-ai-send]').onclick=()=>{if(!eligible()||!host.textEnabled()||working||pending||!question.value.trim())return;const s=host.snapshot();keep({action:'send',body:{learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),...teachingRoleField(),message:question.value}});submit()};
   $('[data-ai-check]').onclick=check;
   $('[data-ai-retry]').onclick=()=>{if(canRetry)submit()};
   $('[data-ai-new]').onclick=()=>{if(!canLeave||working)return;keep(null);canLeave=false;canRetry=false;message='Earlier request remains unconfirmed in its timeline. A new question will use a new request ID.';sync()};

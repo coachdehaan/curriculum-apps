@@ -73,6 +73,7 @@ function controls(){
   $('#opening').hidden=true;
   for(const id of ['enter-live-conversation','enter-live-class']){const e=document.getElementById(id);if(e)e.disabled=busy||!connected||!!pending;}
   const ownerEntry=$('#open-owner-conversation');if(ownerEntry){ownerEntry.hidden=entryMode!=='class'||!ownerSession.connected;ownerEntry.disabled=busy||!connected||!!pending;}
+  const privateEntry=$('#open-private-teaching');if(privateEntry){privateEntry.hidden=entryMode!=='class'||!ownerSession.connected||!state||state.session.purpose!=='LEARNING';privateEntry.disabled=busy||!connected||!!pending;}
   document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',e.dataset.tab===tab));
   if(window.academyVoiceHost&&typeof window.dispatchEvent==='function'&&typeof queueMicrotask==='function')queueMicrotask(()=>window.dispatchEvent(new Event('academy-state')));
 }
@@ -485,7 +486,7 @@ async function finalizeOwnerConversation({conversation_id,rotate=false,drain=fal
     if(rotate){
       const savedText=memory.saved===true?`Previous session saved at Medulla revision ${memory.memory_revision??current.memory_revision}. A fresh context check will run before Vox speaks.`:'No conversation transcript needed saving. A fresh context check will run before Vox speaks.';
       const queueNote=retiredVoice?.discarded_events?` ${retiredVoice.discarded_events} old voice-status event(s) remained unconfirmed after the session closed; the saved memory is preserved.`:'';
-      ownerConversation=newOwnerConversation({memory_revision:current.memory_revision,memory_generation:current.memory_generation,automatic_profile:current.automatic_profile,memory_status:savedText,continuity_status:'Medulla context will be checked fresh before Vox speaks.',summary_status:savedText+queueNote});render();notice(memory.saved===true?'Whole-session memory saved. A fresh voice session is ready.':'Voice stopped. A fresh voice session is ready.');
+      ownerConversation=newOwnerConversation({memory_revision:current.memory_revision,memory_generation:current.memory_generation,automatic_profile:current.automatic_profile,memory_status:savedText,continuity_status:'Medulla context will be checked fresh before Vox speaks.',summary_status:savedText+queueNote});if(current.private_classroom)ownerConversation.private_classroom=current.private_classroom;render();notice(memory.saved===true?'Whole-session memory saved. A fresh voice session is ready.':'Voice stopped. A fresh voice session is ready.');
     }else{ownerConversation=null;await openAuthorizedClassroom();const memoryText=memory.saved===true?`Whole-session memory saved at revision ${memory.memory_revision??current.memory_revision}.`:noTranscript?'There was no transcript to save.':`Automatic memory was not confirmed (${memory.error_code||memory.status||'unavailable'}).`;notice('Conversation ended. '+memoryText,memory.saved!==true&&!noTranscript)}
     return memory;
   })().catch(error=>{current.memory_save_failed=true;const code=Number.isSafeInteger(error?.status)?`HTTP ${error.status}`:'finalization_failed';ownerMemoryStatus(`Conversation finalization was not confirmed (${code}); the current transcript remains in this page. Retry before starting a fresh voice session.`);controls();return{saved:false,status:'unconfirmed',error_code:code}}).finally(()=>{
@@ -551,6 +552,13 @@ async function readVoice(){if(!state||!voices.length||busy)return;await stopVoic
   u.onstart=()=>{if(voice===token)mutate('speech',{phase:'started',cue_index:index,playhead_ms:0})};
   const finish=phase=>{if(voice!==token)return;voice=null;if(sid===snapshot)mutate('speech',{phase,cue_index:index,playhead_ms:Math.round(performance.now()-token.started)})};u.onend=()=>finish('ended');u.onerror=()=>finish('error');window.speechSynthesis.speak(u);}
 document.addEventListener('click',async event=>{const b=event.target.closest('button');if(!b||b.disabled)return;try{
+  if(b.id==='open-private-teaching'){
+    if(busy||pending||!connected||!ownerSession.connected||entryMode!=='class'||!state||state.session.purpose!=='LEARNING')return;
+    const stopped=await window.academyLiveVoice?.stopAndDrain?.('private_teaching');
+    if(stopped?.drained===false||window.academyLiveVoice?.hasUnconfirmedSaves?.()){notice('Resolve the previous voice save before leaving.',true);return}
+    const scope={learner,session_id:sid};entryMode='conversation';ownerConversation=newOwnerConversation();ownerConversation.private_classroom=scope;
+    render();notice('Private teaching conversation. The current lesson is read-only context.');void checkOwnerMemoryOnEntry(ownerConversation);void loadOwnerPersona();window.academyLiveVoice?.sync?.();return;
+  }
   if(b.id==='open-owner-conversation'){
     if(busy||pending||!connected||!ownerSession.connected||entryMode!=='class')return;
     const stopped=await window.academyLiveVoice?.stopAndDrain?.('owner_conversation');
@@ -679,7 +687,7 @@ window.academyVoiceHost={
   refreshControls:controls,
   presentation:()=>{if(entryMode==='home')return{view:'home',opened:false,voice_phase:remoteVoicePhase};if(ownerConversation)return{view:'conversation',opened:true,cue_index:0,cue_label:'Private owner conversation',voice_phase:remoteVoicePhase};const board=tab==='lesson'?unitReader.context():null;return{view:state?.session.purpose==='RETENTION'?'retention':state?tab:'lesson',opened:!!state,cue_index:board?.segment_index??state?.progress?.cue_index??0,cue_label:board?.segment?.label||state?.lesson?.instruction_flow?.[state?.progress?.cue_index||0]?.label||'',voice_phase:remoteVoicePhase}},
   onVoiceState:phase=>{remoteVoicePhase=phase;if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('academy-teacher-state'))},
-snapshot:()=>entryMode==='home'?null:ownerConversation?{learner:'mr_vox_owner',session_id:ownerConversation.session_id,purpose:'OWNER_CONVERSATION',cue_index:0,context_revision:ownerConversation.memory_revision,view:'conversation',connected,busy:busy||ownerConversation.finalizing,pending:ownerConversation.memory_save_failed||ownerConversation.finalizing}:state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,teacher_scope:unitReader.preparationScope(),context_revision:JSON.stringify([(state.notes||[]).map(n=>[n.id,n.revision]),(learnerRecall.evidence||[]).map(e=>e.id||e.source_id)]),view:tab,connected,busy,pending:!!pending}:null,
+snapshot:()=>entryMode==='home'?null:ownerConversation?{learner:'mr_vox_owner',session_id:ownerConversation.session_id,purpose:'OWNER_CONVERSATION',cue_index:0,context_revision:ownerConversation.memory_revision,private_classroom:ownerConversation.private_classroom,view:'conversation',connected,busy:busy||ownerConversation.finalizing,pending:ownerConversation.memory_save_failed||ownerConversation.finalizing}:state?{learner,session_id:sid,purpose:state.session.purpose,cue_index:state.progress?.cue_index,teacher_scope:unitReader.preparationScope(),context_revision:JSON.stringify([(state.notes||[]).map(n=>[n.id,n.revision]),(learnerRecall.evidence||[]).map(e=>e.id||e.source_id)]),view:tab,connected,busy,pending:!!pending}:null,
   providerCatalog:()=>api('/api/voice/providers'),
   voiceReadiness:()=>api('/api/voice/status'),
   enabled:()=>bootstrap?.voice_experiment?.enabled===true,

@@ -1,7 +1,7 @@
 import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs';
 // The public shell contains no private sources or approved text. All data is owner-authenticated.
 export function createPhase3UI({request,getScope,escape:esc}){
-  const lesson='CHEM-01-STOICH';
+  let lesson='CHEM-01-STOICH';
   let walk={scope:'',data:null,status:'',opening:false,opened:false,draft:'',operation:null,working:false},teaching={scope:'',items:[],entries:[],selected:null,status:'',expanded:false,query:'Stoichiometry',draftText:'',approved:false};
   const scopeKey=()=>{const s=getScope();return s.active?s.learner+'|'+s.session_id:''};
   const ownerKey=()=>getScope().ownerSession||'';
@@ -34,15 +34,22 @@ export function createPhase3UI({request,getScope,escape:esc}){
   function ownerPanel(){
     sync();if(!teaching.scope)return '';
     const t=teaching,selected=t.selected===null?null:t.items[t.selected];
-    return '<form id="phase3-teaching-search"><label class="form-label">Search private owner archive<input class="standard" name="query" maxlength="80" value="'+esc(t.query)+'" required></label><button type="submit" class="secondary">Find teaching candidates</button></form>'+
-      '<p class="subtle">Select a source revision, write a teaching-only summary, and explicitly approve it for this draft. Private conversations are never shared automatically.</p>'+
-      t.items.map((x,i)=>'<article class="owner-archive-record"><b>'+esc(x.topic)+'</b><p>'+esc(x.text)+'</p><small>'+esc(x.source.collection)+' · '+esc(x.source.id)+' · rev '+x.source.revision+' · '+esc(x.provenance)+'</small>'+button('Select this revision','select','data-index="'+i+'"')+'</article>').join('')+
-      (selected?'<form id="phase3-approve"><p>Selected '+esc(selected.source.id)+' · rev '+selected.source.revision+'</p><label class="form-label">Teaching-only summary<textarea class="standard" name="text" maxlength="240" required>'+esc(t.draftText)+'</textarea></label><label class="follow"><input type="checkbox" name="approved" required '+(t.approved?'checked':'')+'> I approve this summary for the draft lesson.</label><button type="submit" class="secondary">Approve selected revision</button></form>':'')+
-      button('Refresh approvals','list')+t.entries.map((x,i)=>'<article class="owner-archive-record"><p>'+esc(x.text)+'</p><small>'+esc(x.entry_id)+' · rev '+x.revision+' · '+(x.active&&x.source_current?'active':'inactive or stale')+'</small><label class="follow"><input type="checkbox" id="phase3-revoke-'+i+'"> Confirm revocation</label>'+button('Revoke approval','revoke','data-index="'+i+'"')+'</article>').join('')+
+    const shared=lesson==='academy-shared-teaching-v1';
+    return '<label class="form-label">Teaching sources<select class="standard" data-teaching-scope><option value="CHEM-01-STOICH" '+(!shared?'selected':'')+'>Stoichiometry draft</option><option value="academy-shared-teaching-v1" '+(shared?'selected':'')+'>Shared teaching library</option></select></label>'+
+      '<form id="phase3-teaching-search"><label class="form-label">'+(lesson==='academy-shared-teaching-v1'?'Search curated teaching examples':'Search private owner archive')+'<input class="standard" name="query" maxlength="80" value="'+esc(t.query)+'" required></label><button type="submit" class="secondary">Find teaching candidates</button></form>'+
+      '<p class="subtle">'+(shared?'Both teachers can use these general methods automatically. Search to view the library.':'Review private source revisions before approving a teaching note for this lesson. Private conversations are never shared automatically.')+'</p>'+
+      t.items.map((x,i)=>'<article class="owner-archive-record"><b>'+esc(x.topic)+'</b><p>'+esc(x.text)+'</p>'+(x.example?'<p>Example: '+esc(x.example)+'</p><p>Counterexample: '+esc(x.counterexample)+'</p>':'')+'<small>'+esc(x.source.collection)+' · '+esc(x.source.id)+' · rev '+x.source.revision+' · '+esc(x.provenance)+'</small>'+(!shared?button('Select this revision','select','data-index="'+i+'"'):'')+'</article>').join('')+
+      (!shared&&selected?'<form id="phase3-approve"><p>Selected '+esc(selected.source.id)+' · rev '+selected.source.revision+'</p><label class="form-label">Teaching-only summary<textarea class="standard" name="text" maxlength="240" required>'+esc(t.draftText||selected.text)+'</textarea></label><label class="follow"><input type="checkbox" name="approved" required '+(t.approved?'checked':'')+'> I approve this summary for the selected lesson.</label><button type="submit" class="secondary">Approve selected revision</button></form>':'')+
+      (!shared?button('Refresh approvals','list')+t.entries.map((x,i)=>'<article class="owner-archive-record"><p>'+esc(x.text)+'</p><small>'+esc(x.entry_id)+' · rev '+x.revision+' · '+(x.active&&x.source_current?'active':'inactive or stale')+'</small><label class="follow"><input type="checkbox" id="phase3-revoke-'+i+'"> Confirm revocation</label>'+button('Revoke approval','revoke','data-index="'+i+'"')+'</article>').join(''):'')+
       '<p role="status">'+esc(t.status)+'</p>';
   }
   function redrawWalk(){const el=document.getElementById('phase3-walk');if(el)el.innerHTML=walkthroughPanel()}
   function redrawOwner(){const el=document.getElementById('phase3-teaching');if(el)el.innerHTML=ownerPanel()}
+  document.addEventListener('change',e=>{
+    if(!e.target.matches?.('[data-teaching-scope]'))return;
+    lesson=e.target.value==='academy-shared-teaching-v1'?e.target.value:'CHEM-01-STOICH';
+    teaching.items=[];teaching.entries=[];teaching.selected=null;teaching.draftText='';teaching.approved=false;teaching.status='Approval scope changed.';redrawOwner();
+  });
   async function teach(operation,payload){
     sync();const current=teaching,id=crypto.randomUUID().replaceAll('-','');
     const body={operation,payload,request_id:id,session_id:current.scope};
@@ -108,7 +115,7 @@ export function createPhase3UI({request,getScope,escape:esc}){
     const t=teaching;
     try{
       if(form.id==='phase3-teaching-search'){
-        t.status='Searching owner archive…';const r=await teach('teaching.search',{query:String(f.get('query')).trim()});
+        t.status='Searching teaching sources…';const r=await teach('teaching.search',{query:String(f.get('query')).trim(),...(lesson==='academy-shared-teaching-v1'?{lesson_id:lesson}:{})});
         if(r){t.items=r.items||[];t.selected=null;t.draftText='';t.approved=false;t.status=t.items.length+' candidate revisions found.'}
       }else{
         const item=t.items[t.selected];if(!item||!f.get('approved'))throw Error('Select and approve a source revision first.');
