@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-17T04:12:24.926Z",
+  "built": "2026-12-17T15:19:37.711Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -14,8 +14,8 @@
     },
     {
       "path": "app.js",
-      "bytes": 126540,
-      "sha256": "9577a01c8b8fe81c9d3e923344fada46c4df1edc9d16e4aa77312bee737248ec"
+      "bytes": 127436,
+      "sha256": "9e4da368c487f4effc4075632eb53685b755888ca53741e36001b34c5f8e35c1"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -39,8 +39,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 16147,
-      "sha256": "5f5023f88f356378d7136b737de44c4774a72879bf152a2d5d90ba10739e8a71"
+      "bytes": 16291,
+      "sha256": "c6dc4a79b9065e04e4d1b0e185abec6df2939fb445880be16884ee198fbfcd46"
     },
     {
       "path": "learner-recall.mjs",
@@ -79,8 +79,8 @@
     },
     {
       "path": "owner-session.mjs",
-      "bytes": 3344,
-      "sha256": "0204105ac7751d3f7022cbf343c75dbab06c0b168b0c411711bb3dd2c4ce4571"
+      "bytes": 5796,
+      "sha256": "56c3eb16e06c772bd03661bb2579c5b956f6f684cc7df65c7dd156ee65101545"
     },
     {
       "path": "phase3-ui.mjs",
@@ -104,13 +104,13 @@
     },
     {
       "path": "realtime-voice.mjs",
-      "bytes": 31942,
-      "sha256": "addca5c4a81e27daf04884fb901202d93ccd5ac3eb5e38534487560e6e993733"
+      "bytes": 31941,
+      "sha256": "72c696a04a055bea2e378877954307dd0274c82175ae401c27e51ae84d3ebaee"
     },
     {
       "path": "styles.css",
-      "bytes": 49174,
-      "sha256": "ac97b567e5d8504a8a667f7411e3bc46dded58e25d83dd48fa59be7f9214044a"
+      "bytes": 49736,
+      "sha256": "1872e4ce748bf7b9be76fb6865ddcf789af90ea702c0277a07840535c45050e1"
     },
     {
       "path": "teacher-floor.mjs",
@@ -129,8 +129,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 35922,
-      "sha256": "578de34c17d11e6760aadd2c1a5492d330c7db339c92b534fbe2f33ce83bd0f0"
+      "bytes": 35920,
+      "sha256": "84f5d5c9a35b9d39d59df130edfad0533dec8d30cb10ac938cba810d23b34124"
     },
     {
       "path": "unit-visuals.mjs",
@@ -174,8 +174,8 @@
     },
     {
       "path": "voice-ui.mjs",
-      "bytes": 35885,
-      "sha256": "7910b96dbd2ebde2f7f7a579d06a7fd211b98bee17418eff940978c868e82da8"
+      "bytes": 35971,
+      "sha256": "f6577f2dc5bbe01455d09ac9f80b2a2123555d1bc60081e68bb42a435cfee76f"
     },
     {
       "path": "vox-avatar.mjs",
@@ -188,10 +188,10 @@
       "sha256": "b8f9d35dee894c7f7c578e72b83bf7ba6287056409787ac33c40d0d1f2e1bdcc"
     }
   ],
-  "source_commit": "c4bde13fdabb0508ac12f65693d9d5698c2c5201",
-  "backend_version": 76,
-  "backend_deployment": "appgdep_6b2361190b0481919b7ab31b0d826ac7",
-  "core_revision": 2,
-  "medulla_agent": "2.0.0"
+  "source_commit": "b4cf79be49032897b7137802f750527b02152fae",
+  "backend_version": 77,
+  "backend_deployment": "appgdep_6b23fdbaa3b4819199e96038e0143bac",
+  "core_revision": 3,
+  "medulla_agent": "2.1.0",
+  "history_revision": 1
 }
-

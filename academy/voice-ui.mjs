@@ -1,10 +1,10 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=core-classroom-20261216-r1';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=history-entry-20261217-r1';
 import {assertConversationAdapter} from './conversation-adapter.mjs?build=diagnostics-20261215-r1';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=diagnostics-20261215-r1';
-import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=core-classroom-20261216-r1';
+import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=history-entry-20261217-r1';
 import {OWNER_MEMORY_TOOL_DEFINITIONS,OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=core-classroom-20261216-r1';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=history-entry-20261217-r1';
 import {normalizeVoiceDiagnostic} from './voice-diagnostics.mjs?build=diagnostics-20261215-r1';
 import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=vox-v1-20261211-r8';
 
@@ -155,11 +155,11 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
     if(rejectedDiagnostics&&!conversation)saved.textContent+=' '+rejectedDiagnostics+' optional diagnostic receipt(s) were rejected.';
     renderProviderSettings();benchmark.refresh();renderFloor();
   }
-  const preparationScope=s=>s?JSON.stringify([scope(s),s.teacher_scope||'',s.purpose]):'';
+  const preparationScope=s=>s?JSON.stringify([scope(s),s.teacher_scope||'',s.purpose,s.context_revision||0]):'';
   function ensureMedullaPrefetch(s=host.snapshot()){
     const ownerMode=isOwnerConversation(s);
     const prefetch=host.prefetchContext;
-    const key=s&&((ownerMode&&s.view==='conversation')||s.view==='lesson'&&s.purpose==='LEARNING')&&s.connected!==false&&host.enabled?.()===true&&host.medullaEnabled?.()===true&&typeof prefetch==='function'?preparationScope(s):'';
+    const key=s&&((ownerMode&&s.view==='conversation')||s.view==='lesson'&&s.purpose==='LEARNING')&&s.connected!==false&&host.medullaEnabled?.()===true&&typeof prefetch==='function'?preparationScope(s):'';
     if(!key){medullaPrefetchScope='';medullaPrefetchId=null;medullaPrefetchPromise=null;teacherPreparation=null;return Promise.resolve(null)}
     if(key===medullaPrefetchScope)return medullaPrefetchPromise||Promise.resolve(medullaPrefetchId);
     medullaPrefetchScope=key;medullaPrefetchId=null;teacherPreparation={scope:key,text:'Preparing conversation context…'};contextDecisionScope='';
@@ -173,7 +173,8 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
         void host.prepareContext(body,ownerMode).then(response=>{
           if(medullaPrefetchScope!==key)return;
           const r=response?.result;
-          teacherPreparation={scope:key,text:r?.ready===true?'Context ready before voice · '+r.elapsed_ms+' ms.':'Context was not confirmed. Retry or start with available context.'};
+          const sources=r?.core?' Core '+r.core.source+' r'+r.core.revision+'.':'';
+          teacherPreparation={scope:key,text:r?.ready===true?'Context ready before voice · '+r.elapsed_ms+' ms.'+sources:'Context was not confirmed. Retry or start with available context.'};
           if(r?.ready!==true&&!active())contextDecisionScope=key;
           status();
         }).catch(()=>{

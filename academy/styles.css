@@ -321,6 +321,17 @@
   .teacher-first *, .teacher-first *::before, .teacher-first *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
 [hidden] { display: none !important; }
+/* Keep the branded sign-in visible while the owner session is unverified. */
+body[data-auth-state="locked"] .sidebar nav,
+body[data-auth-state="locked"] .nav-caption,
+body[data-auth-state="locked"] .nav-help,
+body[data-auth-state="locked"] .secondary-tools,
+body[data-auth-state="locked"] .breadcrumb,
+body[data-auth-state="locked"] .learner-field,
+body[data-auth-state="locked"] #reconnect,
+body[data-auth-state="locked"] .shell main,
+body[data-auth-state="locked"] .shell footer,
+body[data-auth-state="locked"] [data-voice-start] { display:none !important; }
 
 .vox-avatar {display:block;position:relative;width:5.5rem;height:4.5rem;margin:0 auto .8rem;background:#cee7df;border:3px solid #79a497;border-radius:38% 38% 44% 44%;box-shadow:inset 0 -.4rem #a3c5ba}
 .vox-avatar i {position:absolute;top:35%;left:24%;width:.56rem;height:.56rem;border-radius:50%;background:#17372e;box-shadow:2rem 0 #17372e}

@@ -1,5 +1,5 @@
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=core-classroom-20261216-r1';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=core-classroom-20261216-r1';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=history-entry-20261217-r1';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=history-entry-20261217-r1';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null});
