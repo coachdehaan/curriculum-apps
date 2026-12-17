@@ -1,5 +1,5 @@
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=practice-media-20261216-r1';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=practice-media-20261216-r1';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=core-classroom-20261216-r1';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=core-classroom-20261216-r1';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null});
@@ -31,6 +31,19 @@ export function createUnitReader({request,getScope,escape:esc}){
     return '<details class="curriculum-visuals"><summary>Curriculum visuals</summary><div class="form-actions">'+
       button('Lesson diagram','media-library','')+button('Online images','media-image','')+button('Online videos','media-video','')+'</div>'+
       '<p class="subtle">Online media comes from selected Wikimedia Commons files with available license information.</p></details>';
+  }
+  function notebookArticle(n){
+    return '<article class="unit-problem"><p>'+esc(n.text)+'</p><small>Revision '+n.revision+' · '+esc(n.provenance)+'</small>'+
+      button('Edit note','edit-note','data-note="'+esc(n.note_id)+'"')+
+      (state.editing===n.note_id?'<form data-unit-edit="'+esc(n.note_id)+'" data-revision="'+n.revision+'"><label class="form-label">Personal note<textarea class="standard" name="text" maxlength="1000" required>'+esc(n.text)+'</textarea></label><button class="secondary" type="submit">Save changes</button></form>':'')+'</article>';
+  }
+  function notebookOutline(outline,notes){
+    return '<h3>Personal notebook</h3><p class="subtle">Curriculum outline with your private annotations.</p>'+
+      (outline?outline.sections.map(s=>'<section><h4>'+esc(s.title)+'</h4><ol class="unit-outline">'+s.cues.map(c=>{
+        const linked=notes.filter(n=>n.anchor.lesson_id===c.anchor.lesson_id&&n.anchor.revision===c.anchor.revision&&n.anchor.section_index===c.anchor.section_index&&n.anchor.cue_index===c.anchor.cue_index);
+        return '<li><strong>'+esc(c.label)+'</strong>'+linked.map(notebookArticle).join('')+'</li>';
+      }).join('')+'</ol></section>').join(''):notes.map(notebookArticle).join(''))+
+      (!notes.length?'<p>No personal annotations were found for this lesson.</p>':'');
   }
   function problemEntry(p,i,v,activity){
     const e=(v.recent_evidence||[]).find(x=>x.problem_id===p.id),help=state.help[p.id];
@@ -70,16 +83,15 @@ export function createUnitReader({request,getScope,escape:esc}){
     }else if(activity?.format==='preview'){
       const p=activity.preview;content='<h3>Curriculum preview</h3><p>'+esc(p.title)+' · '+esc(p.section_title)+'</p><h4>'+esc(p.cue.label)+'</h4><p>'+esc(p.cue.note)+'</p>'+
         button('Review temporarily','review-target',targetAttr(p.anchor))+button('Move saved position here','move-target',targetAttr(p.anchor));
+    }else if(activity?.format==='notes_excerpt'){
+      const n=activity.notes;
+      content='<section data-notes-rendered="true"><h3>'+esc(n.section_title)+'</h3>'+n.cues.map(c=>'<article class="unit-problem"><h4>'+esc(c.label)+'</h4><p>'+esc(c.note)+'</p><p><strong>Discuss</strong> '+esc(c.check)+'</p></article>').join('')+'</section>';
     }else if(activity?.format==='diagram'&&CLASSROOM_DIAGRAMS[activity.diagram_id]){
       const d=CLASSROOM_DIAGRAMS[activity.diagram_id];content=note+'<hr><h3>'+esc(d.title)+'</h3><p>'+esc(d.description)+'</p><div class="board-visual">'+d.svg+'</div>';
     }else if(activity?.format==='compose'){
       content=note+'<hr><h3>Personal note</h3><form data-unit-compose><label class="form-label">Your note<textarea class="standard" name="text" maxlength="1000" required>'+esc(activity.text||'')+'</textarea></label><button class="secondary" type="submit">Save to Medulla</button></form>';
     }else if(activity?.format==='notebook'){
-      content=note+'<hr><h3>Personal notebook</h3><p class="subtle">Your annotations stay separate from the lesson notes.</p>'+
-        (activity.notes||[]).map(n=>'<article class="unit-problem"><p>'+esc(n.text)+'</p><small>'+esc(n.anchor.objective_id)+' · revision '+n.revision+' · '+esc(n.provenance)+'</small>'+
-          button('Edit note','edit-note','data-note="'+esc(n.note_id)+'"')+
-          (state.editing===n.note_id?'<form data-unit-edit="'+esc(n.note_id)+'" data-revision="'+n.revision+'"><label class="form-label">Personal note<textarea class="standard" name="text" maxlength="1000" required>'+esc(n.text)+'</textarea></label><button class="secondary" type="submit">Save changes</button></form>':'')+'</article>').join('')+
-        (!(activity.notes||[]).length?'<p>No matching notes were found.</p>':'')+(activity.limited?'<p class="subtle">Showing a bounded set of recent matches.</p>':'');
+      content=notebookOutline(activity.outline,activity.notes||[])+(activity.next_cursor?button('Load more annotations','more-notes'):'');
     }else if(activity?.format==='review'){
       content=note+'<hr><h3>Checked learning evidence</h3>'+(activity.evidence||[]).map(e=>'<p>'+esc(e.anchor.objective_id)+' · '+esc(e.outcome.replaceAll('_',' '))+'</p>').join('')+
         (!(activity.evidence||[]).length?'<p>No confirmed evidence was found for this selection.</p>':'');
@@ -153,7 +165,27 @@ export function createUnitReader({request,getScope,escape:esc}){
   }
   async function showMedia({objective_id,source,kind}){
     const r=await post('media_search',{objective_id,source,kind});
-    if(!r?.media)return null;state.mediaIndex=0;state.overlay={format:'media',media:r.media};publish();return r.media;
+    if(!r?.media)return null;
+    const m=r.media,available=m.source==='library'?!!UNIT_VISUALS[m.visual_id]:m.status==='available'&&!!m.items?.length;
+    if(!available)return {...m,rendered:false};
+    state.mediaIndex=0;state.overlay={format:'media',media:m};publish();
+    return {...m,rendered:available&&!!document.querySelector('#unit-board .board-visual')};
+  }
+  async function showNotes(query){
+    const r=await post('notes_preview',{query:String(query||'').slice(0,120)}),n=r?.notes;
+    if(!n||n.status!=='found')return{ok:false,status:n?.status||'unavailable',candidates:n?.candidates||[]};
+    state.overlay={format:'notes_excerpt',notes:n};publish();
+    const rendered=!!document.querySelector('#unit-board [data-notes-rendered]');
+    return{ok:rendered,rendered,objective_id:n.objective_id,section_title:n.section_title,anchor:n.cues[0]?.anchor};
+  }
+  async function findExcerpts(query){
+    const r=await post('transcript_search',{query:String(query||'').slice(0,160)});
+    return r?.excerpts||[];
+  }
+  async function saveExcerpt(source_event_id,text,requestId=crypto.randomUUID()){
+    const r=await post('transcript_resolve',{event_id:source_event_id}),source=r?.excerpt;
+    if(!source)return{ok:false,error:'The explanation could not be linked to this session.'};
+    return await notebookAction({action:'save',text,source},{origin:'vox_assisted',requestId});
   }
   async function practiceIntent(message){
     const s=getScope(),operation_id=crypto.randomUUID();
@@ -209,11 +241,11 @@ export function createUnitReader({request,getScope,escape:esc}){
   async function notebookAction(args,{origin='vox_assisted',requestId=crypto.randomUUID()}={}){
     sync();const current=state,v=current.view,s=getScope();
     if(!v||current.busy||!['show','review','save','edit'].includes(args?.action))return{ok:false,error:'Notebook unavailable.'};
-    const {action}=args,anchor={...v.anchor,objective_id:v.objective},lesson={lesson_id:anchor.lesson_id,revision:anchor.revision};
+    const {action}=args,anchor=args.source?.anchor||{...v.anchor,objective_id:v.objective},lesson={lesson_id:anchor.lesson_id,revision:anchor.revision};
     let operation,payload;
     if(action==='show'){operation='notebook.search';payload={...lesson,query:String(args.query||'').slice(0,120)}}
     if(action==='review'){operation='unit.evidence.get';payload={...lesson,objective_id:args.query==='current'?v.objective:''}}
-    if(action==='save'){operation='notebook.save';payload={note_id:requestId,anchor,text:String(args.text||'').trim(),provenance:origin}}
+    if(action==='save'){operation='notebook.save';payload={note_id:requestId,anchor,text:String(args.text||'').trim(),provenance:origin,...(args.source?{source_event_id:args.source.event_id}:{})}}
     if(action==='edit'){operation='notebook.edit';payload={note_id:args.note_id,expected_revision:args.expected_revision,text:String(args.text||'').trim(),provenance:origin}}
     const fingerprint=JSON.stringify([operation,action==='save'?{...payload,note_id:null}:payload]),write=['save','edit'].includes(action);
     if(write&&current.operations.has(fingerprint))requestId=current.operations.get(fingerprint);
@@ -229,11 +261,28 @@ export function createUnitReader({request,getScope,escape:esc}){
       }
       if(write&&r.result.saved!==true){current.status='Notebook save was not confirmed.';return{ok:false,error:current.status}}
       if(write)current.operations.delete(fingerprint);
+      let outline=null;
+      if(action!=='review'){
+        try{const o=await request('/api/unit/lesson',{method:'POST',body:{action:'notebook_outline',learner:s.learner,session_id:s.session_id,...lesson},timeoutMs:18000});outline=o.outline}catch{}
+      }
       current.overlay=action==='review'?{format:'review',evidence:r.result.evidence||[]}:
-        {format:'notebook',notes:write?[r.result.note]:(r.result.notes||[]),limited:!!r.result.limited};
+        {format:'notebook',outline,lesson,query:String(args.query||''),notes:write?[r.result.note]:(r.result.notes||[]),next_cursor:write?'':r.result.next_cursor||''};
       current.editing=null;current.status=write?'Personal note saved to Medulla.':'';
       publish();return{ok:true,...r.result};
     }catch(e){if(current===state)current.status=write?'Notebook save unconfirmed. Retry the same change.':e.message;return{ok:false,error:current.status}}
+    finally{current.busy=false;const el=document.getElementById('unit-board');if(el)el.outerHTML=panel()}
+  }
+  async function moreNotes(){
+    sync();const current=state,a=current.overlay,s=getScope();
+    if(current.busy||a?.format!=='notebook'||!a.next_cursor||!a.lesson)return;
+    current.busy=true;
+    try{
+      const r=await request('/api/medulla/notebook',{method:'POST',body:{operation:'notebook.search',request_id:'nb_'+crypto.randomUUID().replaceAll('-',''),learner:s.learner,session_id:s.session_id,payload:{...a.lesson,query:a.query||'',cursor:a.next_cursor}},timeoutMs:18000});
+      if(current!==state)return;
+      if(r.status!=='completed'||r.result?.ok!==true){current.status='More annotations could not be loaded.';return}
+      const byId=new Map([...a.notes,...(r.result.notes||[])].map(n=>[n.note_id,n]));
+      a.notes=[...byId.values()];a.next_cursor=r.result.next_cursor||'';current.status='';publish();
+    }catch{if(current===state)current.status='More annotations could not be loaded.'}
     finally{current.busy=false;const el=document.getElementById('unit-board');if(el)el.outerHTML=panel()}
   }
   async function typed(message){
@@ -242,6 +291,14 @@ export function createUnitReader({request,getScope,escape:esc}){
       state.status=window.academyLiveVoice.sendText(message)?'Message sent to Mr. Vox.':'Voice is busy. Your message was not sent.';return;
     }
     const t=message.trim(),lower=t.toLowerCase();
+    const notesRequest=t.match(/^(?:show|display|open|read)(?: me)? (?:the )?(?:curriculum |lesson )?notes (?:on|for|about) (.+?)[.!]?$/i);
+    if(notesRequest)return await showNotes(notesRequest[1]);
+    const saveEarlier=t.match(/^(?:save|remember) (?:your|the|that) (?:earlier )?explanation(?: (?:of|about|on))? (.+?)[.!]?$/i);
+    if(saveEarlier){
+      const matches=await findExcerpts(saveEarlier[1]);
+      if(matches.length!==1){state.status='Please specify which earlier explanation to save.';publish();return}
+      return await saveExcerpt(matches[0].event_id,matches[0].text.slice(0,1000));
+    }
     if(/\b(diagram|picture|image|photo|video|visual)\b/.test(lower)&&/\b(show|find|open|display|see|give|online)\b/.test(lower)){
       const kind=/\bvideo\b/.test(lower)?'video':'image',source=/\b(online|web|video|picture|photo)\b/.test(lower)?'online':'library';
       const match=t.match(/\b(?:of|for|about|on)\s+(.+?)[.!]?$/i),query=match?.[1]?.replace(/^(the|a|an)\s+/i,'');
@@ -330,6 +387,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     }
     if(action==='compose'){state.overlay={format:'compose',text:''};publish();return}
     if(action==='show-notes'){await notebookAction({action:'show',query:''},{origin:'learner_typed'});return}
+    if(action==='more-notes'){await moreNotes();return}
     if(action==='review-evidence'){await notebookAction({action:'review',query:''},{origin:'learner_typed'});return}
     if(action==='sync-evidence'){await post('sync_evidence',{operation_id:state.pendingEvidence});return}
     if(action==='check-text'){await checkText();return}
@@ -347,6 +405,6 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';publish();return}
     await checkAnswer(problem_id,value,unit);
   });
-  return{panel,ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,getContext,notebookAction,showDiagram,checkAnswer,board,
+  return{panel,ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
     context:()=>{sync();return state.view||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
 }

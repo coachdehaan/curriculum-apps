@@ -1,9 +1,9 @@
-import {createUnitReader} from './unit-reader.mjs?build=practice-media-20261216-r1';
+import {createUnitReader} from './unit-reader.mjs?build=core-classroom-20261216-r1';
 import {ownerSession} from './owner-session.mjs';
-import {createPhase3UI} from './phase3-ui.mjs?build=practice-media-20261216-r1';
-import {readLearnerRecall} from './learner-recall.mjs?build=practice-media-20261216-r1';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=practice-media-20261216-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=practice-media-20261216-r1';
+import {createPhase3UI} from './phase3-ui.mjs?build=core-classroom-20261216-r1';
+import {readLearnerRecall} from './learner-recall.mjs?build=core-classroom-20261216-r1';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=core-classroom-20261216-r1';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=core-classroom-20261216-r1';
 import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
 import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
 'use strict';
@@ -701,13 +701,16 @@ window.academyVoiceHost={
     if(busy||pending)throw Error('The Academy is resolving an earlier save; the classroom action was not confirmed.');
     if(call.learner!==learner||call.session_id!==sid||!call.run_id||!call.call_id||!call.operation_id)throw Error('The classroom action is not bound to the active lesson.');
       if(call.name==='notebook_action')return await unitReader.notebookAction(call.arguments,{origin:'vox_assisted',requestId:call.operation_id});
+      if(call.name==='show_curriculum_notes')return await unitReader.showNotes(call.arguments?.objective_id);
+      if(call.name==='find_teaching_excerpt'){const excerpts=await unitReader.findExcerpts(call.arguments?.query);return{ok:true,excerpts}}
+      if(call.name==='save_teaching_excerpt')return await unitReader.saveExcerpt(call.arguments?.source_event_id,call.arguments?.text,call.operation_id);
       if(call.name==='curriculum_catalog'){const r=await unitReader.catalog(call.arguments?.query||'');return r?{ok:true,...unitReader.voiceCatalog(r)}:{ok:false,error:'Curriculum unavailable.'}}
       if(call.name==='curriculum_preview'){const r=await unitReader.preview(call.arguments?.target);return r?{ok:true,...r}:{ok:false,error:'Target unavailable.'}}
       if(call.name==='navigate_to'){const r=await unitReader.navigateTo(call.arguments?.mode,call.arguments?.target);return r?{ok:true,board:unitReader.board()}:{ok:false,error:'Navigation was not confirmed.'}}
       if(call.name==='generate_practice'){const v=await unitReader.generatePractice({...call.arguments,request_id:call.operation_id});return v?{ok:true,activity:v.activity,anchor:v.anchor,navigation:v.navigation}:{ok:false,error:'Practice could not be opened.'}}
       if(call.name==='practice_help'){const r=await unitReader.problemHelp(call.arguments?.kind,call.arguments?.problem_index);return r?{ok:true,help:r}:{ok:false,error:'Help unavailable.'}}
       if(call.name==='check_coefficients'){const r=await unitReader.checkCoefficients(call.arguments?.problem_index,call.arguments?.values,{operationId:call.operation_id,respond:false});return r?{ok:true,...r}:{ok:false,error:'Coefficients could not be checked.'}}
-      if(call.name==='show_curriculum_media'){const r=await unitReader.showMedia(call.arguments);return r?{ok:true,source:r.source,status:r.status,visual_id:r.visual_id,titles:(r.items||[]).map(x=>x.title)}:{ok:false,error:'Media unavailable.'}}
+      if(call.name==='show_curriculum_media'){const r=await unitReader.showMedia(call.arguments);return r?{ok:r.rendered,rendered:r.rendered,source:r.source,status:r.status,visual_id:r.visual_id,titles:(r.items||[]).map(x=>x.title)}:{ok:false,error:'Media unavailable.'}}
       if(call.name==='check_practice'){
         const r=await unitReader.checkAnswer(call.arguments?.problem_id,call.arguments?.value,call.arguments?.unit,{operationId:call.operation_id,respond:false});
         return r?{ok:true,...r}:{ok:false,error:'Practice answer could not be confirmed.'};
@@ -778,5 +781,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 render();updateVoices();if(ownerSession.connected){void reconnect()}
 
-await import('./teacher-stage.mjs?build=practice-media-20261216-r1');
-await import('./voice-ui.mjs?build=practice-media-20261216-r1');
+await import('./teacher-stage.mjs?build=core-classroom-20261216-r1');
+await import('./voice-ui.mjs?build=core-classroom-20261216-r1');

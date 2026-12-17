@@ -1,10 +1,10 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=practice-media-20261216-r1';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=core-classroom-20261216-r1';
 import {assertConversationAdapter} from './conversation-adapter.mjs?build=diagnostics-20261215-r1';
 import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
 import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=diagnostics-20261215-r1';
-import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=practice-media-20261216-r1';
+import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=core-classroom-20261216-r1';
 import {OWNER_MEMORY_TOOL_DEFINITIONS,OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=practice-media-20261216-r1';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=core-classroom-20261216-r1';
 import {normalizeVoiceDiagnostic} from './voice-diagnostics.mjs?build=diagnostics-20261215-r1';
 import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=vox-v1-20261211-r8';
 
@@ -322,14 +322,6 @@ export function mountVoicePanel({host=window.academyVoiceHost,panel=document.get
       const p=doc.createElement('p');
       p.textContent=(event.kind==='voice.assistant_transcript'?'Mr. Vox · AI draft: ':'You · unverified transcript: ')+event.payload.text;
       rows.append(p);
-      if(event.kind==='voice.assistant_transcript'&&!isOwnerConversation(s)){
-        const b=doc.createElement('button');b.textContent='Save draft to personal notes';
-        const sameSession=event.session_id===s?.session_id;
-        b.disabled=queue.length>0||!!s?.busy||!!s?.pending||s?.purpose!=='LEARNING'||!sameSession;
-        if(!sameSession)b.textContent='Earlier-session draft (read only)';
-        b.onclick=()=>{if(queue.length||b.disabled)return;enqueue('save_note',{source_event_id:event.id},host.snapshot())};
-        rows.append(b);
-      }
     }
     status();
   }
