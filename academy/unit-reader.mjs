@@ -77,35 +77,48 @@ export function createUnitReader({request,getScope,escape:esc}){
       window.academyLiveVoice?.updateLessonContext?.(board());
     }catch{if(current===state)current.checked=false}
   }
-  async function searchLibrary(input){
-    sync();const current=state,scope=getScope(),query=String(input).replace(/[^a-z0-9_ /-]/gi,' ').trim().slice(0,80);
-    if(!current.scope||!query)return {ok:false,error:'Name a topic to search.'};
-    const body={operation:'catalog.search',session_id:scope.session_id,request_id:crypto.randomUUID(),payload:{query,subject:'',topic:'',resource_type:'',limit:25}};
-    current.search=body.request_id;
+  async function libraryRequest(operation,payload){
+    sync();const current=state,scope=getScope();
+    if(!current.scope)return {ok:false,status:'scope_unavailable',items:[]};
+    const body={operation,session_id:scope.session_id,request_id:crypto.randomUUID(),payload};
     try{
       let r;
       for(let n=0;n<2;n++){
-        r=await request('/api/medulla/catalog',{method:'POST',body,timeoutMs:18000});
-        sync();if(current!==state||current.search!==body.request_id)return {ok:false,error:'Search superseded.'};
+        r=await request('/api/medulla/library',{method:'POST',body,timeoutMs:18000});
+        sync();if(current!==state)return {ok:false,status:'scope_changed',items:[]};
         if(!['pending','claimed'].includes(r.status))break;
       }
-      if(!r.result?.ok)throw Error();
-      const labels=[...new Set(r.result.items.map(x=>[x.subject,x.topic,x.resource_type].filter(Boolean).join(' · ')))];
-      const result={format:'library',query,total:r.result.total??r.result.items.length,labels,content_available:false};
-      current.overlay=result;current.status='';publish();return {ok:true,...result};
-    }catch{
-      sync();if(current===state&&current.search===body.request_id){current.status='Curriculum Library unavailable.';publish()}
-      return {ok:false,error:'Curriculum Library unavailable.'};
+      return r.result||{ok:false,status:r.status||'library_unavailable',items:[]};
+    }catch{return {ok:false,status:'library_unavailable',items:[]}}
+  }
+  async function searchLibrary(input){
+    const query=String(input||'').replace(/[^a-z0-9_ /-]/gi,' ').trim().slice(0,80);
+    if(query.length<2)return {ok:false,status:'query_required',items:[]};
+    return await libraryRequest('library.search',{query});
+  }
+  async function readLibrary({resource_id,revision,part=0,display=false}={}){
+    const r=await libraryRequest('library.read',{resource_id,revision,part});
+    if(r.ok&&r.status==='content_read'&&display){
+      state.overlay={format:'library_excerpt',title:r.item.title,locator:r.locator,text:r.text,parts:r.parts,part:r.part};
+      publish();
+      return {...r,rendered:!!document.querySelector('#unit-board [data-library-excerpt]')};
     }
+    return {...r,rendered:false};
+  }
+  async function showLibrary(query){
+    const found=await searchLibrary(query);
+    const item=found.items?.find(x=>x.content_indexed)||found.items?.[0];
+    if(!item){state.status='No available curriculum source was found.';publish();return found}
+    return await readLibrary({resource_id:item.resource_id,revision:item.revision,part:item.part,display:true});
   }
   function libraryResults(a){
-    return '<h3>'+esc(a.query)+'</h3><p>'+a.total+' catalog matches. File contents unavailable.</p><ul>'+a.labels.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+    return '<h3>'+esc(a.query||'Curriculum Library')+'</h3><p>'+esc(String(a.total||0))+' matching sources.</p><ul>'+(a.items||[]).map(x=>'<li>'+esc(x.title)+'</li>').join('')+'</ul>';
   }
   function panel(){
     sync();if(!state.scope)return '';
     const v=state.view;
     if(!v){
-      const o=state.overlay,content=o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
+      const o=state.overlay,content=o?.format==='library_excerpt'?'<section data-library-excerpt><h3>'+esc(o.title)+'</h3><p>'+esc(o.locator)+'</p><p>'+esc(o.text)+'</p></section>':o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
       return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Whiteboard</h2>'+content+
         '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" required></label><button class="secondary" type="submit">Send</button></form>'+
         (state.pendingText?button('Check earlier response','check-text'):'')+'<p role="status">'+esc(state.status)+'</p></div></section></div>';
@@ -115,7 +128,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       '<h3>'+esc(v.section_title)+'</h3><ol class="unit-outline">'+v.outline.map((x,i)=>'<li'+(i===a.cue_index?' aria-current="step"':'')+'>'+esc(x)+'</li>').join('')+'</ol>'+
       '<h3>'+esc(s.label)+'</h3><p>'+esc(s.note)+'</p><p><strong>Discuss</strong> '+esc(s.check)+'</p>'+(!activity?visualFigure(v.visual)+mediaControls(v.objective):'')+'<p class="subtle">'+esc(v.provenance.source_label)+(v.provenance.source_section?' · section '+v.provenance.source_section:'')+'</p>';
     let content=note;
-    if(activity?.format==='library'){content=libraryResults(activity)}else if(activity?.format==='media'){
+    if(activity?.format==='library_excerpt'){content='<section data-library-excerpt><h3>'+esc(activity.title)+'</h3><p>'+esc(activity.locator)+'</p><p>'+esc(activity.text)+'</p></section>'}else if(activity?.format==='library'){content=libraryResults(activity)}else if(activity?.format==='media'){
       content='<h3>Curriculum media</h3>'+mediaFigure(activity.media);
     }else if(activity?.format==='catalog'){
       const c=activity.catalog,items=c.matches||[];
@@ -220,7 +233,7 @@ export function createUnitReader({request,getScope,escape:esc}){
   }
   async function showNotes(query){
     const r=await post('notes_preview',{query:String(query||'').slice(0,120)}),n=r?.notes;
-    if(!n||n.status!=='found')return{ok:false,status:n?.status||'unavailable',candidates:n?.candidates||[]};
+    if(!n||n.status!=='found')return await showLibrary(query);
     state.overlay={format:'notes_excerpt',notes:n};publish();
     const rendered=!!document.querySelector('#unit-board [data-notes-rendered]');
     return{ok:rendered,rendered,objective_id:n.objective_id,section_title:n.section_title,anchor:n.cues[0]?.anchor};
@@ -344,6 +357,8 @@ export function createUnitReader({request,getScope,escape:esc}){
       state.status=window.academyLiveVoice.sendText(message)?'Message sent to Mr. Vox.':'Voice is busy. Your message was not sent.';return;
     }
     const t=message.trim(),lower=t.toLowerCase();
+    const sourceRequest=t.match(/^(?:show|display|read)(?: me)? (?:the )?(?:curriculum |lesson )?notes (?:on|for|about) (.+?)[.!]?$/i);
+    if(sourceRequest&&!v)return await showLibrary(sourceRequest[1]);
     if(!v)return sendQuestion(t);
     const notesRequest=t.match(/^(?:show|display|open|read)(?: me)? (?:the )?(?:curriculum |lesson )?notes (?:on|for|about) (.+?)[.!]?$/i);
     if(notesRequest)return await showNotes(notesRequest[1]);
@@ -414,7 +429,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     try{
       const r=await request('/api/ai-text/send',{method:'POST',body,timeoutMs:22000});
       sync();if(state!==current)return;
-      if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){state.overlay={format:'answer',text:r.result.text};state.pendingText=null;state.status='';publish()}
+      if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){state.overlay=r.curriculum_excerpt?.status==='content_read'?{format:'library_excerpt',title:r.curriculum_excerpt.item.title,locator:r.curriculum_excerpt.locator,text:r.curriculum_excerpt.text}:{format:'answer',text:r.result.text};state.pendingText=null;state.status='';publish()}
       else state.status='Text response is unconfirmed. Check the original response.';
     }catch{if(current===state)current.status='Text response is unconfirmed. Check the original response.'}
     finally{current.busy=false}
@@ -466,6 +481,6 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';publish();return}
     await checkAnswer(problem_id,value,unit);
   });
-  return{panel,recallPath,searchLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
+  return{panel,recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
     context:()=>{sync();return state.view||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
 }

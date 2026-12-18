@@ -708,7 +708,12 @@ snapshot:()=>entryMode==='home'?null:ownerConversation?{learner:'mr_vox_owner',s
   classroomTool:async call=>{
     if(busy||pending)throw Error('The Academy is resolving an earlier save; the classroom action was not confirmed.');
     if(call.learner!==learner||call.session_id!==sid||!call.run_id||!call.call_id||!call.operation_id)throw Error('The classroom action is not bound to the active lesson.');
-      if(call.name==='curriculum_catalog'&&call.arguments?.query?.trim())return unitReader.searchLibrary(call.arguments.query);
+      if(call.name==='curriculum_source')return unitReader.readLibrary(call.arguments);
+      if(call.name==='show_curriculum_notes'&&call.arguments?.objective_id&&!unitReader.context())return unitReader.showLibrary(call.arguments.objective_id);
+      if(call.name==='curriculum_catalog'&&call.arguments?.query?.trim()){
+        const library=await unitReader.searchLibrary(call.arguments.query),registered=await unitReader.catalog(call.arguments.query).catch(()=>null);
+        return {...library,registered};
+      }
       if(!unitReader.context()){
         if(call.name==='get_unit_context'||call.name==='curriculum_catalog')return {ok:true,context:unitReader.board()};
         if(call.name==='show_curriculum_notes'||call.name==='show_curriculum_media')return unitReader.searchLibrary(call.arguments?.query||call.arguments?.objective_id||'');
