@@ -96,8 +96,9 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(query.length<2)return {ok:false,status:'query_required',items:[]};
     return await libraryRequest('library.search',{query});
   }
-  async function readLibrary({resource_id,revision,part=0,display=false}={}){
-    const r=await libraryRequest('library.read',{resource_id,revision,part});
+  async function readLibrary({resource_id,revision,part=0,display=false,query=''}={}){
+    const q=String(query).replace(/[^a-z0-9_ /-]/gi,' ').trim().slice(0,80);
+    const r=await libraryRequest('library.read',{resource_id,revision,part,...(q.length>=2?{query:q}:{})});
     if(r.ok&&r.status==='content_read'&&display){
       state.overlay={format:'library_excerpt',title:r.item.title,locator:r.locator,text:r.text,parts:r.parts,part:r.part};
       publish();
@@ -107,9 +108,13 @@ export function createUnitReader({request,getScope,escape:esc}){
   }
   async function showLibrary(query){
     const found=await searchLibrary(query);
-    const item=found.items?.find(x=>x.content_indexed)||found.items?.[0];
-    if(!item){state.status=found.ok?'No matching curriculum source was found.':'Curriculum connection unavailable ('+(found.status||'unconfirmed')+'). Retry when Medulla reconnects.';publish();return found}
-    return await readLibrary({resource_id:item.resource_id,revision:item.revision,part:item.part,display:true});
+    if(!found.items?.length){state.status=found.ok?'No matching curriculum source was found.':'Curriculum connection unavailable ('+(found.status||'unconfirmed')+'). Retry when Medulla reconnects.';publish();return found}
+    for(const item of found.items.slice(0,4)){
+      const r=await readLibrary({resource_id:item.resource_id,revision:item.revision,part:item.part,display:true,query});
+      if(r.ok&&r.rendered)return r;
+    }
+    state.status='No matching readable excerpt was found. Try a more specific topic.';publish();
+    return {ok:false,status:'part_unavailable'};
   }
   function libraryResults(a){
     return '<h3>'+esc(a.query||'Curriculum Library')+'</h3><p>'+esc(String(a.total||0))+' matching sources.</p><ul>'+(a.items||[]).map(x=>'<li>'+esc(x.title)+'</li>').join('')+'</ul>';

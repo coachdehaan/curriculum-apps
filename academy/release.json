@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-18T00:24:30.878Z",
+  "built": "2026-12-18T00:31:29.030Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -29,8 +29,8 @@
     },
     {
       "path": "classroom-tools.mjs",
-      "bytes": 19346,
-      "sha256": "74ecc4f720ae6e66a16664083d3e96c9d5b199b23f266764608a448067365246"
+      "bytes": 19456,
+      "sha256": "1a2845ffb5c8ba676b7cff85c930f5facf722e4c79069089e36f5069f4fb6867"
     },
     {
       "path": "conversation-adapter.mjs",
@@ -129,8 +129,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 41763,
-      "sha256": "e79ea06d729a3227cde9df84e1c42e7a004ff76e2295453c5898464b327138f2"
+      "bytes": 42064,
+      "sha256": "1b77a47dac37aee8d261f6b05c7162b5c0f1409755f96b9df97b1a2e888ae30d"
     },
     {
       "path": "unit-visuals.mjs",
@@ -188,9 +188,9 @@
       "sha256": "b8f9d35dee894c7f7c578e72b83bf7ba6287056409787ac33c40d0d1f2e1bdcc"
     }
   ],
-  "source_commit": "aa26187c695e241f62de2e6ffbf6cde61ff4d55e",
-  "backend_version": 81,
-  "backend_deployment": "appgdep_6b247d8771a88191b47db08ac435952a",
-  "medulla_agent": "2.3.1",
+  "source_commit": "af500e32e7be03b6b8776b8ec4104d06f67bec1f",
+  "backend_version": 82,
+  "backend_deployment": "appgdep_6b247f2d6c308191b906b38c04de33db",
+  "medulla_agent": "2.3.2",
   "teachers_first_revision": 1
 }
