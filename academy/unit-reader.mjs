@@ -1,8 +1,9 @@
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=teachers-first-v83';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=teachers-first-v83';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=teachers-first-v84';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=teachers-first-v84';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia} from './teacher-media-ui.mjs?build=teachers-first-v84';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
-  const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null});
+  const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0});
   let state=fresh('');
   const key=()=>{const s=getScope();return s.active?s.learner+'|'+s.session_id:''};
   function sync(){const k=key();if(k!==state.scope)state=fresh(k)}
@@ -14,6 +15,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     return state.view?{...state.view.teacher_board,...(overlay?{activity:overlay}:{})}:null}
   function publish(){
     const b=board();if(b)window.academyLiveVoice?.updateLessonContext?.(b);
+    queueMicrotask(activateMedia);
     window.dispatchEvent?.(new Event('academy-board-step'));
     const el=document.getElementById('unit-board');if(el)el.outerHTML=panel();
   }
@@ -123,7 +125,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     sync();if(!state.scope)return '';
     const v=state.view;
     if(!v){
-      const o=state.overlay,content=o?.format==='library_excerpt'?'<section data-library-excerpt><h3>'+esc(o.title)+'</h3><p>'+esc(o.locator)+'</p><p>'+esc(o.text)+'</p></section>':o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
+      const o=state.overlay,content=o?.format==='library_excerpt'?'<section data-library-excerpt><h3>'+esc(o.title)+'</h3><p>'+esc(o.locator)+'</p><p>'+esc(o.text)+'</p></section>':o?.format==='teacher_media'?teacherMediaFigure(o.item,esc):o?.format==='local_visual'?visualFigure(o.visual_id):o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
       return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Whiteboard</h2>'+content+
         '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" required></label><button class="secondary" type="submit">Send</button></form>'+
         (state.pendingText?button('Check earlier response','check-text'):'')+'<p role="status">'+esc(state.status)+'</p></div></section></div>';
@@ -133,7 +135,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       '<h3>'+esc(v.section_title)+'</h3><ol class="unit-outline">'+v.outline.map((x,i)=>'<li'+(i===a.cue_index?' aria-current="step"':'')+'>'+esc(x)+'</li>').join('')+'</ol>'+
       '<h3>'+esc(s.label)+'</h3><p>'+esc(s.note)+'</p><p><strong>Discuss</strong> '+esc(s.check)+'</p>'+(!activity?visualFigure(v.visual)+mediaControls(v.objective):'')+'<p class="subtle">'+esc(v.provenance.source_label)+(v.provenance.source_section?' · section '+v.provenance.source_section:'')+'</p>';
     let content=note;
-    if(activity?.format==='library_excerpt'){content='<section data-library-excerpt><h3>'+esc(activity.title)+'</h3><p>'+esc(activity.locator)+'</p><p>'+esc(activity.text)+'</p></section>'}else if(activity?.format==='library'){content=libraryResults(activity)}else if(activity?.format==='media'){
+    if(activity?.format==='teacher_media'){content=teacherMediaFigure(activity.item,esc)}else if(activity?.format==='local_visual'){content=visualFigure(activity.visual_id)}else if(activity?.format==='library_excerpt'){content='<section data-library-excerpt><h3>'+esc(activity.title)+'</h3><p>'+esc(activity.locator)+'</p><p>'+esc(activity.text)+'</p></section>'}else if(activity?.format==='library'){content=libraryResults(activity)}else if(activity?.format==='media'){
       content='<h3>Curriculum media</h3>'+mediaFigure(activity.media);
     }else if(activity?.format==='catalog'){
       const c=activity.catalog,items=c.matches||[];
@@ -228,14 +230,102 @@ export function createUnitReader({request,getScope,escape:esc}){
     const r=await post('answer_coefficients',{problem_id:p.id,values,operation_id:state.operations.get(k)},respond);
     return r?{result:r.result,medulla:r.medulla,anchor:r.view?.anchor}:null;
   }
-  async function showMedia({objective_id,source,kind}){
-    const r=await post('media_search',{objective_id,source,kind});
-    if(!r?.media)return null;
-    const m=r.media,available=m.source==='library'?!!UNIT_VISUALS[m.visual_id]:m.status==='available'&&!!m.items?.length;
-    if(!available)return {...m,rendered:false};
-    state.mediaIndex=0;state.overlay={format:'media',media:m};publish();
-    return {...m,rendered:available&&!!document.querySelector('#unit-board .board-visual')};
+  function cancelMediaRequest(){
+    sync();state.mediaGeneration++;pauseTeacherMedia();
   }
+  function snapshotMediaBoard(current){
+    const el=document.getElementById('unit-board');
+    const fields=el?[...el.querySelectorAll('input,textarea,select')].map(x=>({name:x.name,value:x.value,checked:x.checked})):[];
+    return {overlay:current.overlay,fields,scroll:window.scrollY||0,view:current.view,explanation:current.mediaExplanation};
+  }
+  function returnFromMedia(){
+    sync();cancelMediaRequest();const prior=state.mediaHistory.pop();
+    if(!prior)return {ok:false,error:'No prior board is saved.'};
+    if(prior.view!==state.view)return {ok:false,error:'The lesson has changed since this media opened.'};
+    state.overlay=prior.overlay;state.mediaExplanation=prior.explanation;state.status='';publish();
+    queueMicrotask(()=>{
+      const el=document.getElementById('unit-board');
+      if(el)for(const field of prior.fields){const x=[...el.querySelectorAll('input,textarea,select')].find(y=>y.name===field.name);if(x){x.value=field.value;if('checked' in x)x.checked=field.checked}}
+      window.scrollTo(0,prior.scroll);
+    });
+    return {ok:true,restored:true};
+  }
+  function activateMedia(){
+    const explanation=document.querySelector('[data-teacher-media] [data-media-explanation]');
+    if(explanation&&state.mediaExplanation)explanation.textContent=state.mediaExplanation;
+    activateTeacherMedia(document,{onReceipt:async(key,kind,figure)=>{
+      const current=state,overlay=current.overlay;
+      if(overlay?.format!=='teacher_media'||overlay.item.key!==key||overlay.generation!==current.mediaGeneration)return;
+      if(kind==='playing'){current.mediaPlaybackMs=Math.round(performance.now()-current.mediaStart);mediaMetric('playing',current.mediaPlaybackMs);return}
+      // A rendered source link is recorded as a link, without implying playback.
+      const stamp=key+'|displayed';if(current.mediaReceipt===stamp)return;current.mediaReceipt=stamp;
+      current.mediaDisplayMs=Math.round(performance.now()-current.mediaStart);
+      mediaMetric('display',current.mediaDisplayMs);
+      const scope=getScope();
+      try{
+        const r=await request('/api/unit/lesson',{method:'POST',body:{action:'teacher_media_confirm',learner:scope.learner,session_id:scope.session_id,key,feedback:'none'},timeoutMs:8000});
+        if(current!==state||current.overlay!==overlay||!r.confirmed)return;
+        current.mediaConfirmed=true;
+        current.mediaReadyResolve?.({ok:true,rendered:true,status:kind==='link'?'source_link':'displayed',source:overlay.item.provider,key,title:overlay.item.title,evidence:overlay.item.evidence});
+        if(current.mediaWaited&&window.academyLiveVoice?.isClassConnected?.())window.academyLiveVoice?.respondToBoard?.();
+        if(overlay.typedQuestion&&!current.mediaExplained){
+          current.mediaExplained=true;await sendQuestion(overlay.typedQuestion,{mediaKey:key,mediaOverlay:overlay});
+        }
+      }catch{if(current===state)current.mediaConfirmed=false}
+    },onFailure:(key,figure)=>{
+      const current=state,o=current.overlay;if(o?.format!=='teacher_media'||o.item.key!==key||o.generation!==current.mediaGeneration)return;
+      const next=o.items[o.index+1];if(!next){current.mediaReadyResolve?.({ok:false,rendered:false,status:'unavailable'});return}
+      current.overlay={...o,item:next,index:o.index+1};current.mediaReceipt=null;current.mediaConfirmed=false;publish();
+    }});
+  }
+  function mediaMetric(stage,elapsed){try{window.dispatchEvent(new CustomEvent('academy-teacher-media-metric',{detail:{stage,elapsed_ms:elapsed}}))}catch{}}
+  const mediaWords=v=>String(v||'').toLowerCase().match(/[a-z0-9]{3,}/g)?.filter(w=>!['the','and','show','about','with','for','from','online','image','photo','diagram','video','animation'].includes(w))||[];
+  async function showTeacherMedia({objective_id,source='auto',kind='any'},typedQuestion=''){
+    sync();const current=state;if(!current.scope)return {ok:false,error:'Classroom session required.'};
+    const topic=String(objective_id||'').replace(/_/g,' ').trim().slice(0,80);
+    if(!/^[a-z0-9 /()-]{2,80}$/i.test(topic))return {ok:false,error:'A short scientific topic is required.'};
+    const generation=++current.mediaGeneration,start=performance.now();current.status='Looking for a suitable resource.';
+    const valid=()=>current===state&&generation===current.mediaGeneration;
+    const words=mediaWords(topic),local=Object.entries(UNIT_VISUALS).map(([id,v])=>({id,score:words.filter(w=>(v.title+' '+v.description+' '+id).toLowerCase().includes(w)).length})).filter(x=>words.length&&x.score===words.length).sort((a,b)=>b.score-a.score)[0];
+    const registered=source==='library'&&/^[A-Z]+-\d+$/.test(objective_id||'')&&!!UNIT_VISUALS[objective_id];
+    if((source==='auto'||source==='library')&&['any','image','diagram'].includes(kind)&&(local||registered)){
+      const id=local?.id||objective_id;
+      current.mediaHistory.push(snapshotMediaBoard(current));current.overlay={format:'local_visual',visual_id:id};current.status='';publish();
+      return {ok:true,rendered:true,source:'library',visual_id:id};
+    }
+    if(source==='library'&&!/^[A-Z]+-\d+$/.test(topic)){current.status='No matching local diagram was found.';publish();return {ok:false,status:'no_matches'}};
+    const task=(async()=>{
+      try{
+        const scope=getScope(),r=await request('/api/unit/lesson',{method:'POST',body:{action:'teacher_media_lookup',learner:scope.learner,session_id:scope.session_id,topic,source:source==='auto'?'auto':source,kind},timeoutMs:16000});
+        mediaMetric('lookup',Math.round(performance.now()-start));
+        if(!valid())return {ok:false,status:'superseded'};
+        const m=r.media;if(m?.source==='library'&&m.visual_id&&UNIT_VISUALS[m.visual_id]){current.mediaHistory.push(snapshotMediaBoard(current));current.overlay={format:'local_visual',visual_id:m.visual_id};current.status='';publish();return {ok:true,rendered:!!document.querySelector('#unit-board .board-visual'),source:'library',visual_id:m.visual_id}};
+        if(!m?.items?.length){current.status='No suitable resource was confirmed.';publish();return {ok:false,status:m?.status||'unavailable'}};
+        current.mediaHistory.push(snapshotMediaBoard(current));
+        current.mediaStart=start;current.mediaReceipt=null;current.mediaConfirmed=false;current.mediaExplained=false;current.mediaExplanation='';
+        current.overlay={format:'teacher_media',item:m.items[0],items:m.items,index:0,topic,typedQuestion,generation};current.status='';current.mediaWaited=false;
+        const ready=new Promise(resolve=>{current.mediaReadyResolve=resolve});
+        publish();
+        return await Promise.race([ready,new Promise(resolve=>setTimeout(()=>resolve({ok:true,status:'pending',rendered:false}),8000))]);
+      }catch{if(valid()){current.status='Media lookup is unavailable.';publish()}return {ok:false,status:'unavailable'}}
+    })();
+    // A slow provider may finish in the background. Generation guards prevent stale board changes.
+    const result=await Promise.race([task,new Promise(resolve=>setTimeout(()=>resolve({ok:true,status:'pending',rendered:false}),11000))]);
+    mediaMetric('tool_return',Math.round(performance.now()-start));
+    if(result.status==='pending'&&valid())current.mediaWaited=true;
+    return result;
+  }
+  async function mediaFeedback(feedback){
+    const o=state.overlay,s=getScope();if(o?.format!=='teacher_media'||!state.mediaConfirmed||!['helpful','unhelpful'].includes(feedback))return {ok:false,error:'No confirmed media is active.'};
+    try{const r=await request('/api/unit/lesson',{method:'POST',body:{action:'teacher_media_confirm',learner:s.learner,session_id:s.session_id,key:o.item.key,feedback},timeoutMs:8000});return {ok:r.confirmed===true}}catch{return {ok:false}}
+  }
+  window.addEventListener('academy-learner-speech',cancelMediaRequest);
+  if(typeof MutationObserver==='function'&&document.body){
+    new MutationObserver(records=>{
+      if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('[data-teacher-media]')||n.querySelector?.('[data-teacher-media]')))))queueMicrotask(activateMedia);
+    }).observe(document.body,{childList:true,subtree:true});
+  }
+  async function showMedia(args){return showTeacherMedia(args)}
   async function showNotes(query){
     const r=await post('notes_preview',{query:String(query||'').slice(0,120)}),n=r?.notes;
     if(!n||n.status!=='found')return await showLibrary(query);
@@ -352,6 +442,7 @@ export function createUnitReader({request,getScope,escape:esc}){
   }
   async function typed(message){
     sync();const v=state.view;if(!state.scope||state.busy||!message.trim())return;
+    cancelMediaRequest();
     const query=message.trim().match(/^(?:please )?(?:search|browse|find|check|show)(?: the| my)? (?:curriculum )?library(?: for| about| on)?[ :]+(.+)/i);
     if(query)return searchLibrary(query[1]);
     if(!v&&/^(resume|continue)( my| the)?( last| previous)?( lesson| class)?[.!]?$/i.test(message.trim())){
@@ -363,6 +454,15 @@ export function createUnitReader({request,getScope,escape:esc}){
     }
     const t=message.trim(),lower=t.toLowerCase();
     const sourceRequest=t.match(/^(?:show|display|read)(?: me)? (?:the )?(?:curriculum |lesson )?notes (?:on|for|about) (.+?)[.!]?$/i);
+    if(/^(?:go back|return to (?:the )?(?:previous|prior|lesson|board)|resume (?:the )?lesson)[.!]?$/i.test(t)&&state.mediaHistory.length)return returnFromMedia();
+    const mediaRequest=t.match(/^(?:please )?(?:show|find|open|display|play)(?: me)? (?:an? |the )?(?:(?:online|web|local|saved|remembered) )?(animation|video|diagram|picture|image|photo|micrograph|simulation|research figure|paper|publication)(?:\s+(?:of|about|on|for))?\s+(.+?)[.!?]?$/i);
+    if(mediaRequest){
+      const noun=mediaRequest[1].toLowerCase(),topic=mediaRequest[2].replace(/\s+(?:functioning|working)[.!?]?$/i,'').replace(/[^a-z0-9 /()-]/gi,' ').trim().slice(0,80);
+      const kind=['animation','video'].includes(noun)?'video':['photo','micrograph'].includes(noun)?'photo':noun==='diagram'?'diagram':noun==='simulation'?'interactive':['research figure','paper','publication'].includes(noun)?'research':'image';
+      const source=/\b(saved|remembered)\b/i.test(t)?'saved':/\b(online|web)\b/i.test(t)?'online':/\b(local|library)\b/i.test(t)?'library':'auto';
+      return await showTeacherMedia({objective_id:topic,source,kind},t);
+    }
+    if(/^(?:that (?:was|is) |it (?:was|is) )?(helpful|unhelpful)[.!]?$/i.test(t)&&state.overlay?.format==='teacher_media')return mediaFeedback(/unhelpful/i.test(t)?'unhelpful':'helpful');
     if(sourceRequest&&!v)return await showLibrary(sourceRequest[1]);
     if(!v)return sendQuestion(t);
     const notesRequest=t.match(/^(?:show|display|open|read)(?: me)? (?:the )?(?:curriculum |lesson )?notes (?:on|for|about) (.+?)[.!]?$/i);
@@ -426,15 +526,16 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(/another example|give.*example/.test(lower))return await practiceIntent(t);
     return sendQuestion(t);
   }
-  async function sendQuestion(t){
+  async function sendQuestion(t,{mediaKey=null,mediaOverlay=null}={}){
     const current=state;
+    if(!mediaOverlay&&current.overlay?.format==='teacher_media')current.mediaHistory.push(snapshotMediaBoard(current));
     if(state.pendingText){state.status='Check the earlier text response before sending another.';return}
-    const s=getScope(),body={learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),message:t};
+    const s=getScope(),body={learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),message:t,...(mediaKey?{media_key:mediaKey}:{})};
     state.pendingText=body;state.busy=true;
     try{
       const r=await request('/api/ai-text/send',{method:'POST',body,timeoutMs:22000});
       sync();if(state!==current)return;
-      if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){state.overlay=r.curriculum_excerpt?.status==='content_read'?{format:'library_excerpt',title:r.curriculum_excerpt.item.title,locator:r.curriculum_excerpt.locator,text:r.curriculum_excerpt.text}:{format:'answer',text:r.result.text};state.pendingText=null;state.status='';publish()}
+      if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){if(mediaOverlay&&state.overlay===mediaOverlay){state.mediaExplanation=r.result.text;const p=document.querySelector('[data-teacher-media] [data-media-explanation]');if(p)p.textContent=r.result.text;state.pendingText=null;state.status='';return}state.overlay=r.curriculum_excerpt?.status==='content_read'?{format:'library_excerpt',title:r.curriculum_excerpt.item.title,locator:r.curriculum_excerpt.locator,text:r.curriculum_excerpt.text}:{format:'answer',text:r.result.text};state.pendingText=null;state.status='';publish()}
       else state.status='Text response is unconfirmed. Check the original response.';
     }catch{if(current===state)current.status='Text response is unconfirmed. Check the original response.'}
     finally{current.busy=false}
@@ -478,7 +579,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     const f=e.target;if(f.id!=='unit-message-form'&&!f.dataset.unitAnswer&&!f.dataset.unitVector&&!f.dataset.unitEdit&&!f.hasAttribute('data-unit-compose')&&!f.hasAttribute('data-curriculum-search'))return;
     e.preventDefault();sync();if(!state.scope||(!state.view&&f.id!=='unit-message-form'))return;const data=new FormData(f);
     if(f.hasAttribute('data-curriculum-search')){await browse(String(data.get('query')||''));return}
-    if(f.id==='unit-message-form'){await typed(String(data.get('message')||''));publish();return}
+    if(f.id==='unit-message-form'){await typed(String(data.get('message')||''));if(state.overlay?.format!=='teacher_media')publish();return}
     if(f.hasAttribute('data-unit-compose')){const text=String(data.get('text')||'');state.overlay.text=text;await notebookAction({action:'save',text},{origin:'learner_typed'});return}
     if(f.dataset.unitEdit){await notebookAction({action:'edit',note_id:f.dataset.unitEdit,expected_revision:Number(f.dataset.revision),text:String(data.get('text'))},{origin:'learner_typed'});return}
     if(f.dataset.unitVector){const i=state.view.activity.problems.findIndex(p=>p.id===f.dataset.unitVector);if(i>=0)await checkCoefficients(i+1,data.getAll('coef').map(Number));return}
@@ -486,6 +587,6 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';publish();return}
     await checkAnswer(problem_id,value,unit);
   });
-  return{panel,recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
+  return{panel,recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
     context:()=>{sync();return state.view||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
 }

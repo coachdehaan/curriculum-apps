@@ -1,5 +1,5 @@
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=teachers-first-v83';
-import {OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=teachers-first-v83';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=teachers-first-v84';
+import {OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=teachers-first-v84';
 
 const VISUAL_FRAME_MIN_INTERVAL_MS=5000, VISUAL_FRAME_MAX_PER_SESSION=60, VISUAL_FRAME_MAX_BYTES_PER_SESSION=2*1024*1024, VISUAL_DATA_CHANNEL_MAX_BUFFERED_BYTES=256*1024;
 // Only the first response gets this direction. Keep the session persona and tools intact.
@@ -121,6 +121,7 @@ export class OpenAIRealtimeVoice {
             this.onEvent({phase:'question_transcript',event_key:this.eventKey(m.type,m.event_id||m.item_id),text:m.transcript,turn_id:m.item_id||null,turn_order:order});
           }
           if(m.type==='input_audio_buffer.speech_started'){
+            globalThis.window?.dispatchEvent?.(new Event('academy-learner-speech'));
             this.userSpeechActive=true;this.speechStartedAt=this.now();
             const duringResponse=!!(this.responseId||this.speaking);
             if(duringResponse&&!this.floor){this.pendingInterruptionReason='server_vad_speech_started';this.interruptionStartedAt=this.now()}
