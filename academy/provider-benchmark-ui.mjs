@@ -1,5 +1,5 @@
-import {BENCHMARK_CASES,providerBenchmarkEligible} from './provider-catalog.mjs?build=whiteboard-v92-r7';
-import {clearBenchmarkRecords,loadBenchmarkRecords,saveBenchmarkRecord} from './provider-benchmark.mjs?build=whiteboard-v92-r7';
+import {BENCHMARK_CASES,providerBenchmarkEligible} from './provider-catalog.mjs?build=whiteboard-v92-r8';
+import {clearBenchmarkRecords,loadBenchmarkRecords,saveBenchmarkRecord} from './provider-benchmark.mjs?build=whiteboard-v92-r8';
 
 const SILENCE_LIMIT_MS=2000;
 

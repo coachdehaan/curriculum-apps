@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r7';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r7';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r7';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r7';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r7';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r7';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r7';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r8';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r8';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r8';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r8';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r8';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r8';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r8';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
@@ -248,6 +248,7 @@ export function createUnitReader({request,getScope,escape:esc}){
   }
   async function showLibrary(query){
     sync();const current=state,ticket=beginBoard('library',query),started=performance.now();
+    current.status='Looking up curriculum sources…';refreshStatus();
     const found=await searchLibrary(query);
     traceBoard('library_search',started,{status:found.status||'unknown',matches:found.items?.length||0});
     if(!isCurrent(ticket,current))return {ok:false,status:'superseded'};
@@ -838,6 +839,7 @@ export function createUnitReader({request,getScope,escape:esc}){
   async function showMedia(args){return showTeacherMedia(args)}
   async function showNotes(query){
     sync();const current=state,ticket=beginBoard('notes',query);
+    current.status='Looking up curriculum notes…';refreshStatus();
     if(!current.view)return await showLibrary(query);
     const r=await post('notes_preview',{query:String(query||'').slice(0,120)}),n=r?.notes;
     if(!isCurrent(ticket,current))return {ok:false,status:'superseded'};

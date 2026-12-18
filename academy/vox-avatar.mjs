@@ -1,5 +1,5 @@
 // Replaceable browser-only GLB face renderer. Vox owns replies; this module owns appearance.
-import {AVATAR_RENDERER_VERSION} from './avatar-renderer.mjs?build=whiteboard-v92-r7';
+import {AVATAR_RENDERER_VERSION} from './avatar-renderer.mjs?build=whiteboard-v92-r8';
 export const DEFAULT_AVATAR_URL='https://raw.githubusercontent.com/memoriesrohit/avatar-studio/2fd9ec82fbe1613d40ae38aadcca3f410725f740/models/daniel_formal.glb';
 export const MAX_AVATAR_BYTES=25*1024*1024;
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,Number.isFinite(v)?v:0));
