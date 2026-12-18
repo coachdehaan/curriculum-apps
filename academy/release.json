@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-18T00:31:29.030Z",
+  "built": "2026-12-18T00:36:51.439Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -10,12 +10,12 @@
     {
       "path": "ai-text-ui.mjs",
       "bytes": 12264,
-      "sha256": "aa2973f6e884a15149a444226da480203a942033f0068914277197ced857afce"
+      "sha256": "506c692024b4fa25d790677966f637c3710be7b636437c6bb9b655d5ffb01e87"
     },
     {
       "path": "app.js",
-      "bytes": 128237,
-      "sha256": "27fb4201cc7483dffce7ac07840d5d152b4473655d225937f04f94f40f039428"
+      "bytes": 128197,
+      "sha256": "d5f4242686838118b9e1dcbf20eb289ba9b8740bdc2d60fa85a04f35e413a700"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -39,8 +39,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 14872,
-      "sha256": "f0f83c2d9b0c4189934b0056dbf09fa00112bca3caf22286686b558c952ffeb0"
+      "bytes": 14882,
+      "sha256": "e26d31ee87ec1b9dec9ca47a59a8b5f3ccbd3a903712364481cb7ffff8be8551"
     },
     {
       "path": "learner-recall.mjs",
@@ -50,7 +50,7 @@
     {
       "path": "lesson-camera.mjs",
       "bytes": 5270,
-      "sha256": "b248f3ba0a2ddac6f3bf2bc0dbb634e4e2befea04e117d13d98cb4825934963b"
+      "sha256": "4fbd75604d61dd256f5317ced774b5fefd33ecd86d2b038e86f1fe70b7ea8884"
     },
     {
       "path": "live-view.mjs",
@@ -60,7 +60,7 @@
     {
       "path": "liveavatar-adapter.mjs",
       "bytes": 10610,
-      "sha256": "11c6058330223dbacab6f15f2f8b0bf7c5bdcb691e7cd3c24d3a1d168c470c42"
+      "sha256": "11791372ed4f2db32ca1622cf63ec083953676e42f5682159e8cf204dfbcd79a"
     },
     {
       "path": "livekit-sdk.mjs",
@@ -90,7 +90,7 @@
     {
       "path": "provider-benchmark-ui.mjs",
       "bytes": 9510,
-      "sha256": "459d07eaa31d7784f6a665de8ae08be56771dbc0995fe0200df69a31d39d642a"
+      "sha256": "dc709e02a216bc67534318c33dab6cec5954fbc5862770ce8a9d4b55a965bc27"
     },
     {
       "path": "provider-benchmark.mjs",
@@ -104,8 +104,8 @@
     },
     {
       "path": "realtime-voice.mjs",
-      "bytes": 33002,
-      "sha256": "32b8b5c6b91d97c5d22f9fcea53c73a62730dcaf1e0bba659a931fd08061a1ca"
+      "bytes": 32988,
+      "sha256": "0422e19b3766464e7d929498915045fde176d039953958fb3c793984d816cdb7"
     },
     {
       "path": "styles.css",
@@ -120,7 +120,7 @@
     {
       "path": "teacher-stage.mjs",
       "bytes": 4970,
-      "sha256": "ac8539cb005cab2c76829923e788b7e8c31655366be7b92f3c4b567128520371"
+      "sha256": "19a67eafbcd34a9aed43c08ac2306f84f2c7fe5229fcde59d163db84ebfc8593"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -129,8 +129,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 42064,
-      "sha256": "1b77a47dac37aee8d261f6b05c7162b5c0f1409755f96b9df97b1a2e888ae30d"
+      "bytes": 42050,
+      "sha256": "0e9cbeb411165466315bcf324559491db1133c43f5570369bf50295e9b9f9266"
     },
     {
       "path": "unit-visuals.mjs",
@@ -174,13 +174,13 @@
     },
     {
       "path": "voice-ui.mjs",
-      "bytes": 35685,
-      "sha256": "f366ffd4e6056f89d3057480c27450db43c2dd580134724f7033ae280dd77981"
+      "bytes": 35654,
+      "sha256": "4794ca8b69bdc5a061eac7dba4d17d4581a0a4f7341b6e738f9c882df2e49fba"
     },
     {
       "path": "vox-avatar.mjs",
       "bytes": 14745,
-      "sha256": "14b19cc973d64412b81eb314a7d948b933faa15be3088897a4039a6092d22692"
+      "sha256": "ab859ba83fe7c2fb192e2870abf9c6cd24f26f4f7741806e6b46a35c740ef2d5"
     },
     {
       "path": "vox-persona.mjs",
@@ -188,9 +188,9 @@
       "sha256": "b8f9d35dee894c7f7c578e72b83bf7ba6287056409787ac33c40d0d1f2e1bdcc"
     }
   ],
-  "source_commit": "af500e32e7be03b6b8776b8ec4104d06f67bec1f",
-  "backend_version": 82,
-  "backend_deployment": "appgdep_6b247f2d6c308191b906b38c04de33db",
+  "source_commit": "b63adfcaffe25899a40b9c38c55cfe7a24f70e45",
+  "backend_version": 83,
+  "backend_deployment": "appgdep_6b2480ecb604819192e8b69fb66de96d",
   "medulla_agent": "2.3.2",
   "teachers_first_revision": 1
 }

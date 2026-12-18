@@ -1,11 +1,11 @@
-import {createUnitReader} from './unit-reader.mjs?build=live-class-r1';
-import {ownerSession} from './owner-session.mjs?build=history-entry-20261217-r1';
-import {createPhase3UI} from './phase3-ui.mjs?build=history-entry-20261217-r1';
-import {readLearnerRecall} from './learner-recall.mjs?build=history-entry-20261217-r1';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=history-entry-20261217-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=history-entry-20261217-r1';
-import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=medulla-memory-20261214-r2';
-import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=medulla-persona-v1';
+import {createUnitReader} from './unit-reader.mjs?build=teachers-first-v83';
+import {ownerSession} from './owner-session.mjs?build=teachers-first-v83';
+import {createPhase3UI} from './phase3-ui.mjs?build=teachers-first-v83';
+import {readLearnerRecall} from './learner-recall.mjs?build=teachers-first-v83';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=teachers-first-v83';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=teachers-first-v83';
+import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=teachers-first-v83';
+import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=teachers-first-v83';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
@@ -806,5 +806,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 render();updateVoices();void ownerSession.restore();
 
-await import('./teacher-stage.mjs?build=history-entry-20261217-r1');
-await import('./voice-ui.mjs?build=live-class-r1');
+await import('./teacher-stage.mjs?build=teachers-first-v83');
+await import('./voice-ui.mjs?build=teachers-first-v83');

@@ -1,4 +1,4 @@
-import {loadLiveKit} from './livekit-sdk.mjs?build=vox-v1-20261211-r6';
+import {loadLiveKit} from './livekit-sdk.mjs?build=teachers-first-v83';
 
 const LIVEKIT_RATE=24000,OPEN=1;
 const uuid=()=>globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(16).slice(2)}`;

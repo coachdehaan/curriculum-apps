@@ -1,12 +1,12 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=live-class-r1';
-import {assertConversationAdapter} from './conversation-adapter.mjs?build=diagnostics-20261215-r1';
-import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=vox-v1-20261211-r9';
-import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=diagnostics-20261215-r1';
-import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=history-entry-20261217-r1';
-import {OWNER_MEMORY_TOOL_DEFINITIONS,OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=vox-v1-20261214-search-r1';
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=history-entry-20261217-r1';
-import {normalizeVoiceDiagnostic} from './voice-diagnostics.mjs?build=diagnostics-20261215-r1';
-import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=vox-v1-20261211-r8';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=teachers-first-v83';
+import {assertConversationAdapter} from './conversation-adapter.mjs?build=teachers-first-v83';
+import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=teachers-first-v83';
+import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=teachers-first-v83';
+import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=teachers-first-v83';
+import {OWNER_MEMORY_TOOL_DEFINITIONS,OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=teachers-first-v83';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=teachers-first-v83';
+import {normalizeVoiceDiagnostic} from './voice-diagnostics.mjs?build=teachers-first-v83';
+import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=teachers-first-v83';
 
 // Stable controller; the existing Academy owns identity, state and timeline writes.
 export function mountVoicePanel({host=window.academyVoiceHost,panel=document.getElementById('vox-live-panel'),doc=document,win=window,media=navigator.mediaDevices,Peer=window.RTCPeerConnection,createVoice=options=>new OpenAIRealtimeVoice(options),providerAdapters={}}={}){
