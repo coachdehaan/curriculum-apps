@@ -11,6 +11,7 @@ export function captureBoardView({root,descriptor,pending,revision=0,settings={}
   const inView=matched&&!!clip&&clip.right>clip.left&&clip.bottom>clip.top&&overlap(rect(content),clip);
   const blocks=matched?[...(content.querySelectorAll?.('[data-board-block]')||[])].filter(el=>overlap(rect(el),clip)).slice(0,12).map(el=>({
     index:Number(el.dataset.boardBlock),text:short(el.textContent,500)})):[];
+  const pdfText=matched?[...(content.querySelectorAll?.('[data-board-pdf] .textLayer span')||[])].filter(el=>overlap(rect(el),clip)).map(el=>el.textContent).join(' '):'';
   const media=matched?content.querySelector?.('[data-teacher-media], [data-board-page], .board-visual'):null;
   const mediaState=media?.dataset?.boardMediaState||media?.dataset?.mediaState||(media?'loading':null);
   const selection=win?.getSelection?.();let selected='';
@@ -25,7 +26,7 @@ export function captureBoardView({root,descriptor,pending,revision=0,settings={}
       y:viewport?clamp(viewport.scrollTop/Math.max(1,viewport.scrollHeight-viewport.clientHeight)):0},
     visible_region:surface&&clip?{x:clamp((clip.left-surface.left)/surface.width),y:clamp((clip.top-surface.top)/surface.height),
       right:clamp((clip.right-surface.left)/surface.width),bottom:clamp((clip.bottom-surface.top)/surface.height)}:null,
-    visible_text:short(blocks.map(b=>b.text).join('\n')|| (inView?descriptor.text:''),1800),blocks,selection:selected,
+    visible_text:short(pdfText||blocks.map(b=>b.text).join('\n')|| (inView?descriptor.text:''),4000),blocks,selection:selected,
     marks:marks.map(m=>({...m})),selected_block:settings.selectedBlock??null};
 }
 export function validMark(m){
@@ -73,4 +74,56 @@ export function captureBoardImage(root,maxChars=90000){
     const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.drawImage(source,0,0,out.width,out.height);
     for(const q of [.78,.6,.42]){const data=out.toDataURL('image/jpeg',q);if(data.length<=maxChars)return data}
   }catch{}return null;
+}
+
+
+export function matchBoardTextSegments(segments,needle){
+  const normalize=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+  const target=normalize(needle);if(!target)return [];
+  let text='',positions=[];
+  for(let i=0;i<segments.length;i++){
+    const raw=String(segments[i]||'');
+    if(text&&!text.endsWith(' ')){text+=' ';positions.push(null)}
+    for(let j=0;j<raw.length;j++){
+      const c=raw[j].toLowerCase();
+      if(/\s/.test(c)){if(text&&!text.endsWith(' ')){text+=' ';positions.push(null)}}
+      else{for(const ch of c){text+=ch;positions.push({segment:i,offset:j})}}
+    }
+  }
+  const matches=[];let at=0;
+  while((at=text.indexOf(target,at))>=0){
+    const bySegment=new Map();
+    for(const p of positions.slice(at,at+target.length))if(p){
+      const prior=bySegment.get(p.segment);if(prior)prior.end=p.offset+1;else bySegment.set(p.segment,{segment:p.segment,start:p.offset,end:p.offset+1});
+    }
+    matches.push([...bySegment.values()]);at+=target.length;
+  }
+  return matches;
+}
+// PDF.js text spans are positioned over the actual source page.
+export function findPdfTextMark(root,needle){
+  const host=root?.querySelector?.('[data-board-pdf] [data-board-mark-host]'),layer=host?.querySelector('.textLayer');
+  if(!host||!layer)return {status:'text_layer_unavailable'};
+  const nodes=[...layer.querySelectorAll('span')].filter(e=>e.firstChild?.nodeType===3&&e.textContent.trim());
+  const matches=matchBoardTextSegments(nodes.map(e=>e.firstChild.textContent),needle);
+  if(matches.length!==1)return {status:matches.length?'ambiguous_text':'text_unavailable'};
+  const bounds=host.getBoundingClientRect();if(!bounds.width||!bounds.height)return {status:'page_unavailable'};
+  const marks=[];
+  for(const part of matches[0]){
+    const node=nodes[part.segment].firstChild,range=host.ownerDocument.createRange();
+    range.setStart(node,part.start);range.setEnd(node,part.end);
+    for(const r of range.getClientRects()){
+      const clamp=n=>Math.min(1,Math.max(0,n)),x=clamp((r.left-bounds.left)/bounds.width),y=clamp((r.top-bounds.top)/bounds.height),
+        x2=clamp((r.right-bounds.left)/bounds.width),y2=clamp((r.bottom-bounds.top)/bounds.height);
+      if(x2>x&&y2>y)marks.push({kind:'highlight',x,y,x2,y2});
+    }
+  }
+  const merged=[];
+  for(const m of marks.sort((a,b)=>a.y-b.y||a.x-b.x)){
+    const last=merged.at(-1);
+    if(last&&Math.abs(last.y-m.y)<.003&&Math.abs(last.y2-m.y2)<.003&&m.x-last.x2<.015){
+      last.x2=Math.max(last.x2,m.x2);last.x=Math.min(last.x,m.x);
+    }else merged.push({...m});
+  }
+  return merged.length?{status:'found',host,element:nodes[matches[0][0].segment],marks:merged}:{status:'text_unavailable'};
 }

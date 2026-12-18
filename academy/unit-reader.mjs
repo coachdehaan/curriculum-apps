@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand} from './whiteboard-view.mjs?build=whiteboard-v92-r4';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r4';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r4';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r4';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r4';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r4';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r4';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r5';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r5';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r5';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r5';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r5';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r5';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r5';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
@@ -75,6 +75,9 @@ export function createUnitReader({request,getScope,escape:esc}){
       else root.querySelectorAll('[data-board-mark-host]').forEach(el=>{el.style.width=(state.viewSettings.zoom*100)+'%'});
     }else if(action==='section'){
       const needle=String(section).trim().toLowerCase();
+      const pdfMatch=findPdfTextMark(root,needle);
+      if(pdfMatch.status==='found'){pdfMatch.element.scrollIntoView?.({block:'nearest'});scheduleView();saveBoard();return {ok:true,view:snapshot()}}
+      if(pdfMatch.status==='ambiguous_text')return {ok:false,status:'ambiguous_text'};
       const found=[...root.querySelectorAll('[data-board-block]')].find(el=>el.textContent.trim().toLowerCase().includes(needle));
       if(!needle||!found)return {ok:false,status:'section_unavailable'};
       found.scrollIntoView?.({block:'nearest'});state.selectedBoardBlock=Number(found.dataset.boardBlock);
@@ -97,7 +100,16 @@ export function createUnitReader({request,getScope,escape:esc}){
   }
   function highlightBoard({text='',index=-1}={}){
     sync();const root=document.getElementById('unit-board');if(!matchesBoard())return {ok:false,status:'board_unconfirmed'};
-    const blocks=[...root.querySelectorAll('[data-board-block]')],needle=String(text).trim().toLowerCase();
+    const needle=String(text).trim().toLowerCase(),pdfMatch=needle?findPdfTextMark(root,needle):{status:'text_layer_unavailable'};
+    if(pdfMatch.status==='found'){
+      if(state.marks.length+pdfMatch.marks.length>24||!pdfMatch.marks.every(validMark))return {ok:false,status:'mark_limit'};
+      state.marks.push(...pdfMatch.marks);state.markOwner=displayed().id;
+      pdfMatch.host.querySelector('.board-mark-layer')?.remove();pdfMatch.host.insertAdjacentHTML('beforeend',markSvg(state.marks));
+      pdfMatch.element.scrollIntoView?.({block:'nearest'});scheduleView();saveBoard();
+      return {ok:true,text:String(text).slice(0,160),rectangles:pdfMatch.marks.length};
+    }
+    if(pdfMatch.status==='ambiguous_text')return {ok:false,status:'ambiguous_text'};
+    const blocks=[...root.querySelectorAll('[data-board-block]')].filter(b=>!b.closest?.('[data-source-fallback]')||!root.querySelector('[data-board-pdf][data-board-media-state="rendered"]'));
     const block=needle?blocks.find(b=>b.textContent.toLowerCase().includes(needle)):blocks.find(b=>Number(b.dataset.boardBlock)===index);
     if(!block)return {ok:false,status:'block_unavailable'};
     for(const b of blocks)b.classList.toggle('board-highlight',b===block);
