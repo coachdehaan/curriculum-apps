@@ -1,11 +1,11 @@
-import {createUnitReader} from './unit-reader.mjs?build=whiteboard-v92-r5';
-import {ownerSession} from './owner-session.mjs?build=whiteboard-v92-r5';
-import {createPhase3UI} from './phase3-ui.mjs?build=whiteboard-v92-r5';
-import {readLearnerRecall} from './learner-recall.mjs?build=whiteboard-v92-r5';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=whiteboard-v92-r5';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=whiteboard-v92-r5';
-import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=whiteboard-v92-r5';
-import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=whiteboard-v92-r5';
+import {createUnitReader} from './unit-reader.mjs?build=whiteboard-v92-r6';
+import {ownerSession} from './owner-session.mjs?build=whiteboard-v92-r6';
+import {createPhase3UI} from './phase3-ui.mjs?build=whiteboard-v92-r6';
+import {readLearnerRecall} from './learner-recall.mjs?build=whiteboard-v92-r6';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=whiteboard-v92-r6';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=whiteboard-v92-r6';
+import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=whiteboard-v92-r6';
+import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=whiteboard-v92-r6';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
@@ -712,6 +712,8 @@ snapshot:()=>entryMode==='home'?null:ownerConversation?{learner:'mr_vox_owner',s
         const result=unitReader.readBoard(),image=unitReader.captureImage();
         result.image_attached=!!image&&window.academyLiveVoice?.sendBoardImage?.(image,result.view)===true;return result;
       }
+      if(call.name==='read_whiteboard_document')return await unitReader.readDocument(call.arguments?.target,call.arguments?.display===true);
+      if(call.name==='teaching_workspace')return await unitReader.workspaceAction(call.arguments);
       if(call.name==='whiteboard_view')return unitReader.setBoardView(call.arguments);
       if(call.name==='whiteboard_markup')return unitReader.markBoard(call.arguments);
       if(call.name==='highlight_whiteboard')return unitReader.highlightBoard(call.arguments);
@@ -817,5 +819,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 render();updateVoices();void ownerSession.restore();
 
-await import('./teacher-stage.mjs?build=whiteboard-v92-r5');
-await import('./voice-ui.mjs?build=whiteboard-v92-r5');
+await import('./teacher-stage.mjs?build=whiteboard-v92-r6');
+await import('./voice-ui.mjs?build=whiteboard-v92-r6');

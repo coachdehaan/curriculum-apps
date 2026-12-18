@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r5';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r5';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r5';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r5';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r5';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r5';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r5';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r6';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r6';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r6';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r6';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r6';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r6';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r6';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
@@ -142,7 +142,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     const next=boardRoot()?.querySelector?.('[data-board-viewport]');
     if(next&&position&&!changed){next.scrollTop=position.top;next.scrollLeft=position.left}
     if(matchesBoard())persistence.open(id);
-    notifyBoard();queueMicrotask(()=>{activateMedia();activateBoardPdf()});
+    notifyBoard();queueMicrotask(()=>{activateMedia();activateBoardPdf();if(changed)void restoreTeachingInserts(id)});
     window.dispatchEvent?.(new Event('academy-board-step'));
   }
   const button=(label,action,extra='')=>'<button type="button" class="secondary" data-unit-action="'+action+'" '+extra+'>'+label+'</button>';
@@ -298,7 +298,198 @@ export function createUnitReader({request,getScope,escape:esc}){
   function libraryResults(a){
     return '<h3>'+esc(a.query||'Curriculum Library')+'</h3><p>'+esc(String(a.total||0))+' matching sources.</p><ul>'+(a.items||[]).map(x=>'<li>'+esc(x.title)+'</li>').join('')+'</ul>';
   }
-  function boardWrap(content){return '<div class="board-viewport" data-board-viewport><div data-board-content data-board-id="'+esc(displayed().id)+'">'+content+'</div></div>'}
+  async function readDocument(target='',display=false){
+    const current=state,o=current.overlay;
+    if(o?.format!=='library_excerpt')return {ok:false,status:'no_library_document'};
+    const generation=(current.documentReadGeneration||0)+1;current.documentReadGeneration=generation;
+    const same=()=>current===state&&current.overlay===o&&current.documentReadGeneration===generation;
+    const ref={resource_id:o.resource_id,revision:o.revision,part:o.part};
+    const key=ref.resource_id+':'+ref.revision;
+    current.documentIndexes??=new Map();
+    let index=current.documentIndexes.get(key);
+    if(!index){
+      index=await libraryRequest('library.read',{...ref,index_only:true});
+      if(!same())return {ok:false,status:'superseded'};
+      if(!index.ok||index.status!=='document_index')return {ok:false,status:index.status||'index_unavailable'};
+      current.documentIndexes.set(key,index);
+    }
+    const q=String(target).trim().toLowerCase(),page=q.match(/^(?:the )?(?:page|slide)\s+(\d+)$/),
+      last=/^(?:the )?last (?:page|slide)$/.test(q),next=/^(?:the )?next (?:page|slide)$/.test(q),
+      previous=/^(?:the )?previous (?:page|slide)$/.test(q);
+    const rows=index.document_index||[],pages=rows.filter(r=>/^(page|slide) \d+$/.test(r.locator));
+    let selected;
+    if(page||last||next||previous){
+      if(!pages.length)return {ok:false,status:'page_mapping_unavailable'};
+      if(last&&!index.complete)return {ok:false,status:'index_incomplete'};
+      const labels=[...new Set(pages.map(r=>r.locator))],at=labels.indexOf(o.locator);
+      const label=last?labels.at(-1):page?labels.find(l=>Number(l.split(' ')[1])===Number(page[1])):labels[at+(next?1:-1)];
+      selected=rows.filter(r=>r.locator===label);
+    }else if(q){
+      const query=String(target).replace(/[^a-z0-9_ /-]/gi,' ').trim().slice(0,80);
+      if(query.length<2)return {ok:false,status:'query_required'};
+      const hit=await libraryRequest('library.read',{...ref,query});
+      if(!same())return {ok:false,status:'superseded'};
+      if(!hit.ok)return {ok:false,status:hit.status||'text_unavailable'};
+      selected=rows.filter(r=>r.part===hit.part);
+    }else selected=rows.filter(r=>r.locator===o.locator);
+    if(!selected?.length)return {ok:false,status:'page_unavailable'};
+    if(display){
+      if(!same())return {ok:false,status:'superseded'};
+      return await readLibrary({...ref,part:selected[0].part,display:true});
+    }
+    const texts=[];
+    for(const row of selected.slice(0,8)){
+      const r=await libraryRequest('library.read',{...ref,part:row.part,text_only:true});
+      if(!same())return {ok:false,status:'superseded'};
+      if(!r.ok)return {ok:false,status:r.status||'text_unavailable'};
+      texts.push(r.text);
+    }
+    current.lastDocumentRead={resource_id:o.resource_id,revision:o.revision,part:selected[0].part};
+    return {ok:true,source:{resource_id:o.resource_id,revision:o.revision,part:selected[0].part},
+      locator:selected[0].locator,text:texts.join('\n').slice(0,6000),complete:index.complete&&selected.length<=8&&texts.join('\n').length<=6000};
+  }
+  async function prepareQuietDraft(command){
+    const current=state,generation=(current.draftGeneration||0)+1;current.draftGeneration=generation;
+    let source=null,excerpt='',locator='';
+    if(current.overlay?.format==='library_excerpt'){
+      const target=/last page|last slide/i.test(command)?'last page':'';
+      const read=await readDocument(target,false);
+      if(!read.ok)return {ok:false,status:read.status};
+      source=read.source;excerpt=read.text;locator=read.locator;
+    }
+    if(current!==state||current.draftGeneration!==generation)return {ok:false,status:'superseded'};
+    const s=getScope(),message='PRIVATE_TEACHING_DRAFT_V1 '+String(command).slice(0,260);
+    try{
+      const r=await request('/api/ai-text/send',{method:'POST',body:{learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),message,board_context:snapshot(),...(source?{draft_source:{source,text:excerpt,locator}}:{})},timeoutMs:22000});
+      if(current!==state||current.draftGeneration!==generation)return {ok:false,status:'superseded'};
+      if(r.status!=='COMPLETED')return {ok:false,status:'draft_unconfirmed'};
+      let draft;try{draft=JSON.parse(r.result.text.replace(/^```(?:json)?\s*|\s*```$/g,''))}catch{return {ok:false,status:'draft_format_unconfirmed'}}
+      if(source){const o=current.overlay;if(o?.resource_id!==source.resource_id||o?.revision!==source.revision)return {ok:false,status:'superseded'}}
+      return await workspaceAction({action:'prepare',title:draft.title,topic:draft.topic,content:draft.content,answer_key:draft.answer_key,source});
+    }catch{return {ok:false,status:'draft_unconfirmed'}}
+  }
+  async function restoreTeachingInserts(id){
+    const current=state;if(!id.startsWith('library:'))return;
+    current.insertLoads??=new Set();if(current.insertLoads.has(id))return;current.insertLoads.add(id);
+    const found=await workspaceRequest('workspace.search',{query:'@anchor:'+id});
+    if(!found.ok){current.insertLoads.delete(id);return}
+    const materials=[];
+    for(const item of (found.items||[]).slice(0,16)){
+      const r=await workspaceRequest('workspace.get',{id:item.id,revision:item.revision});
+      if(r.ok&&r.material)materials.push(r.material);
+    }
+    if(current!==state||displayed().id!==id||!materials.length)return;
+    current.inserts??=new Map();current.inserts.set(id,materials);publish();
+  }
+  async function workspaceRequest(operation,payload){
+    const current=state,s=getScope(),fingerprint=JSON.stringify([operation,payload]);
+    current.workspaceRequests??=new Map();
+    let id=current.workspaceRequests.get(fingerprint)||'ws_'+crypto.randomUUID().replaceAll('-','');
+    current.workspaceRequests.set(fingerprint,id);
+    const body={operation,request_id:id,learner:s.learner,session_id:s.session_id,payload};
+    let r;
+    try{
+      for(let i=0;i<4;i++){
+        r=await request('/api/medulla/workspace',{method:'POST',body,timeoutMs:18000});
+        if(!['pending','claimed'].includes(r?.status))break;
+      }
+    }catch{return {ok:false,status:'unconfirmed'}}
+    if(current!==state)return {ok:false,status:'superseded'};
+    if(r?.status!=='completed'||!r.result)return {ok:false,status:r?.status||'unconfirmed'};
+    current.workspaceRequests.delete(fingerprint);
+    return r.result;
+  }
+  async function workspaceAction(args={}){
+    sync();const current=state,action=args.action,old=current.material||null;
+    const generation=(current.workspaceGeneration||0)+1;current.workspaceGeneration=generation;
+    const save=async (material,status=material.status)=>{
+      const payload={id:material.id,expected_revision:material.revision||0,title:material.title,topic:material.topic,
+        content:material.content,answer_key:material.answer_key||'',source:material.source||null,anchor:material.anchor||'',status};
+      const r=await workspaceRequest('workspace.save',payload);
+      if(r.ok&&r.saved&&current===state&&current.workspaceGeneration===generation){current.material=r.material;return r.material}
+      return null;
+    };
+    if(action==='search'||action==='reopen'){
+      const found=await workspaceRequest('workspace.search',{query:String(args.target||'').slice(0,120)});
+      if(action==='search'||!found.ok)return found;
+      if(found.items?.length!==1)return {ok:false,status:found.items?.length?'ambiguous_material':'material_unavailable',items:found.items||[]};
+      const r=await workspaceRequest('workspace.get',{id:found.items[0].id,revision:found.items[0].revision});
+      if(r.ok)current.material=r.material;
+      return r;
+    }
+    if(action==='prepare'){
+      if(!args.title||!args.topic||!args.content)return {ok:false,status:'draft_content_required'};
+      const priorRead=current.lastDocumentRead,source=args.source||(current.overlay?.format==='library_excerpt'?(priorRead?.resource_id===current.overlay.resource_id&&priorRead?.revision===current.overlay.revision?priorRead:{resource_id:current.overlay.resource_id,revision:current.overlay.revision,part:current.overlay.part}):null);
+      const m=await save({id:crypto.randomUUID(),revision:0,title:String(args.title).slice(0,160),topic:String(args.topic).slice(0,120),
+        content:String(args.content).slice(0,6000),answer_key:String(args.answer_key||'').slice(0,3000),source,anchor:'',status:'draft'});
+      return m?{ok:true,id:m.id,revision:m.revision,status:'draft_saved'}:{ok:false,status:'draft_unconfirmed'};
+    }
+    if(!old)return {ok:false,status:'no_current_material'};
+    if(action==='show'||action==='show_answers'){
+      const prior=snapshotMediaBoard(current,'');current.mediaHistory.push(prior);
+      current.overlay={format:'teaching_material',material:old,showAnswers:action==='show_answers'};
+      current.lastAnswer='';publish();return {ok:true,status:'displayed',id:old.id,revision:old.revision,content:old.content,...(action==='show_answers'?{answer_key:old.answer_key}:{})};
+    }
+    if(action==='add'){
+      const boardId=displayed().id,section=String(args.target||'').trim();
+      const anchor=(boardId+(section?'|'+section:'')).slice(0,120),m=await save({...old,anchor});
+      if(!m)return {ok:false,status:'add_unconfirmed'};
+      current.inserts??=new Map();const list=current.inserts.get(boardId)||[];
+      current.inserts.set(boardId,[...list.filter(x=>x.id!==m.id),m]);publish();return {ok:true,status:'added',revision:m.revision};
+    }
+    if(action==='save'){const m=await save({...old,...(args.title?{title:String(args.title).slice(0,160)}:{})},'saved');return m?{ok:true,status:'saved',id:m.id,revision:m.revision}:{ok:false,status:'save_unconfirmed'}}
+    if(action==='revise'){
+      const m=await save({...old,...(args.title?{title:String(args.title).slice(0,160)}:{}),
+        ...(args.content?{content:String(args.content).slice(0,6000)}:{}),...(args.answer_key?{answer_key:String(args.answer_key).slice(0,3000)}:{})});
+      if(m){if(current.overlay?.format==='teaching_material')current.overlay.material=m;for(const [id,list] of current.inserts||[])current.inserts.set(id,list.map(x=>x.id===m.id?m:x));publish()}
+      return m?{ok:true,status:'revised',revision:m.revision}:{ok:false,status:'revision_unconfirmed'};
+    }
+    if(action==='undo'){
+      if(old.revision<2)return {ok:false,status:'no_prior_revision'};
+      const prior=await workspaceRequest('workspace.get',{id:old.id,revision:old.revision-1});
+      if(!prior.ok)return prior;
+      const m=await save({...prior.material,revision:old.revision},old.status);
+      if(m){if(current.overlay?.format==='teaching_material')current.overlay.material=m;for(const [id,list] of current.inserts||[])current.inserts.set(id,list.map(x=>x.id===m.id?m:x));publish()}
+      return m?{ok:true,status:'restored',revision:m.revision}:{ok:false,status:'undo_unconfirmed'};
+    }
+    if(action==='discard'||action==='restore'||action==='copy'){
+      const m=await save(action==='copy'?{...old,id:crypto.randomUUID(),revision:0,anchor:''}:old,action==='discard'?'discarded':action==='copy'?'draft':'saved');
+      if(m&&action==='discard'&&current.inserts){for(const [id,list] of current.inserts)current.inserts.set(id,list.filter(x=>x.id!==m.id));publish()}
+      return m?{ok:true,status:m.status,id:m.id,revision:m.revision}:{ok:false,status:'change_unconfirmed'};
+    }
+    return {ok:false,status:'unsupported_action'};
+  }
+  function boardWrap(content){
+    const inserts=state.inserts?.get(displayed().id)||[];
+    const additions=inserts.map(m=>'<section class="board-answer"><h3>'+esc(m.title)+'</h3>'+
+      (m.anchor.includes('|')?'<small>Added below the source · '+esc(m.anchor.split('|').slice(1).join('|'))+'</small>':'')+
+      '<p contenteditable="plaintext-only" role="textbox" aria-label="Edit '+esc(m.title)+'" data-teaching-edit="'+esc(m.id)+'">'+
+      esc(state.unsyncedInserts?.get(m.id)??m.content)+'</p></section>').join('');
+    return '<div class="board-viewport" data-board-viewport><div data-board-content data-board-id="'+esc(displayed().id)+'">'+content+additions+'</div></div>';
+  }
+  if(typeof document.addEventListener==='function'){
+    document.addEventListener('input',event=>{
+      const el=event.target?.closest?.('[data-teaching-edit]');if(!el)return;
+      state.unsyncedInserts??=new Map();state.unsyncedInserts.set(el.dataset.teachingEdit,el.innerText.slice(0,6000));
+    });
+    document.addEventListener('focusout',async event=>{
+      const el=event.target?.closest?.('[data-teaching-edit]');if(!el)return;
+      const current=state,id=el.dataset.teachingEdit,text=current.unsyncedInserts?.get(id);
+      if(!text?.trim())return;
+      const boardId=displayed().id,m=current.inserts?.get(boardId)?.find(x=>x.id===id);
+      if(!m||text===m.content){current.unsyncedInserts?.delete(id);return}
+      const r=await workspaceRequest('workspace.save',{id,expected_revision:m.revision,title:m.title,topic:m.topic,
+        content:text,answer_key:m.answer_key||'',source:m.source||null,anchor:m.anchor||'',status:m.status});
+      if(current!==state)return;
+      if(r.ok&&r.saved){
+        for(const [key,list] of current.inserts||[])current.inserts.set(key,list.map(x=>x.id===id?r.material:x));
+        if(current.material?.id===id)current.material=r.material;
+        if(current.unsyncedInserts?.get(id)===text)current.unsyncedInserts.delete(id);
+        current.status='Teaching edit saved.';
+      }else current.status='Teaching edit is unconfirmed. Return to the text and leave it again to retry.';
+      refreshStatus();
+    });
+  }
   function panel(){
     sync();if(!state.scope)return '';
     const v=state.view;
@@ -313,7 +504,8 @@ export function createUnitReader({request,getScope,escape:esc}){
       '<h3>'+esc(v.section_title)+'</h3><ol class="unit-outline">'+v.outline.map((x,i)=>'<li'+(i===a.cue_index?' aria-current="step"':'')+'>'+esc(x)+'</li>').join('')+'</ol>'+
       '<h3>'+esc(s.label)+'</h3><p>'+esc(s.note)+'</p><p><strong>Discuss</strong> '+esc(s.check)+'</p>'+(!activity?visualFigure(v.visual)+mediaControls(v.objective):'')+'<p class="subtle">'+esc(v.provenance.source_label)+(v.provenance.source_section?' · section '+v.provenance.source_section:'')+'</p>';
     let content=note;
-    if(activity?.format==='teacher_media'){content=teacherMediaFigure(activity.item,esc)}else if(activity?.format==='local_visual'){content=visualFigure(activity.visual_id)}else if(activity?.format==='library_excerpt'){content=libraryContent(activity)}else if(activity?.format==='library'){content=libraryResults(activity)}else if(activity?.format==='media'){
+    if(activity?.format==='teaching_material'){content='<section class="board-answer"><h3>'+esc(activity.material.title)+'</h3><p>'+esc(activity.material.content)+'</p>'+(activity.showAnswers?'<h4>Answer key</h4><p>'+esc(activity.material.answer_key)+'</p>':'')+'</section>'}
+    else if(activity?.format==='teacher_media'){content=teacherMediaFigure(activity.item,esc)}else if(activity?.format==='local_visual'){content=visualFigure(activity.visual_id)}else if(activity?.format==='library_excerpt'){content=libraryContent(activity)}else if(activity?.format==='library'){content=libraryResults(activity)}else if(activity?.format==='media'){
       content='<h3>Curriculum media</h3>'+mediaFigure(activity.media);
     }else if(activity?.format==='catalog'){
       const c=activity.catalog,items=c.matches||[];
@@ -655,6 +847,31 @@ export function createUnitReader({request,getScope,escape:esc}){
       state.status='No saved position confirmed. What would you like to study?';return;
     }
      const t=message.trim(),lower=t.toLowerCase();
+    const docCommand=t.match(/^(?:please )?(go to|open|show|read|quietly read) (?:the )?((?:last|next|previous) (?:page|slide)|(?:page|slide) \d+)[.!]?$/i);
+    if(docCommand){
+      const display=!/^quietly read/i.test(t),r=await readDocument(docCommand[2],display);
+      if(!r.ok)state.status='Document request: '+r.status+'.';
+      else if(!display)state.status='Document read privately.';
+      refreshStatus();return r;
+    }
+    if(/\bprepare\b/i.test(t)&&/\b(?:quietly|draft|problems?|questions?|examples?|solutions?|lab|notes|warm-up)\b/i.test(t)){
+      const r=await prepareQuietDraft(t);state.status=r.ok?'Draft prepared privately.':'Draft: '+r.status+'.';refreshStatus();return r;
+    }
+    const reopen=t.match(/^(?:reopen|find|show) (?:saved )?(?:teaching material|draft|warm-up) (?:called |named |about |on )?(.+?)[.!]?$/i);
+    if(reopen){const r=await workspaceAction({action:'reopen',target:reopen[1]});if(r.ok)await workspaceAction({action:'show'});else{state.status='Teaching material: '+r.status+'.';refreshStatus()}return r}
+    if(/^(?:cancel|stop) (?:the )?(?:draft|preparation|background work)[.!]?$/i.test(t)){state.draftGeneration=(state.draftGeneration||0)+1;state.workspaceGeneration=(state.workspaceGeneration||0)+1;state.status='Draft canceled.';refreshStatus();return}
+    if(/^(?:show|display) (?:the )?answer key[.!]?$/i.test(t)&&state.material)return await workspaceAction({action:'show_answers'});
+    const revise=t.match(/^revise (?:the |this )?draft\s*:\s*(.+)$/i);
+    if(revise&&state.material)return await workspaceAction({action:'revise',content:revise[1]});
+    const addUnder=t.match(/^add (?:the |this )?(?:draft|material) under (.+?)[.!]?$/i);
+    if(addUnder&&state.material)return await workspaceAction({action:'add',target:addUnder[1]});
+    const saveNamed=t.match(/^save (?:the |this )?(?:draft|material) as (.+?)[.!]?$/i);
+    if(saveNamed&&state.material)return await workspaceAction({action:'save',title:saveNamed[1]});
+    const ws=t.match(/^(?:please )?(show|add|save|undo|discard|restore|copy|bring back)(?: (?:the |my |that |this )?(?:draft|material|problem|problems|teaching copy))?[.!]?$/i);
+    if(ws&&state.material){
+      const action=({'bring back':'restore'})[ws[1].toLowerCase()]||ws[1].toLowerCase(),r=await workspaceAction({action});
+      if(!r.ok){state.status='Teaching material: '+r.status+'.';refreshStatus()}return r;
+    }
     const sourceRequest=t.match(/^(?:show|display|read)(?: me)? (?:the )?(?:curriculum |lesson )?notes (?:on|for|about) (.+?)[.!]?$/i);
     if(/^(?:go back|return to (?:the )?(?:previous|prior|lesson|board|whiteboard|lab|notes)(?: step| view)?|resume (?:the )?lesson)[.!]?$/i.test(t)&&state.mediaHistory.length)return returnFromMedia();
     const mediaRequest=t.match(/^(?:please )?(?:show|find|open|display|play)(?: me)? (?:an? |the )?(?:(?:online|web|local|saved|remembered) )?(animation|video|diagram|picture|image|photo|micrograph|simulation|research figure|paper|publication)(?:\s+(?:of|about|on|for))?\s+(.+?)[.!?]?$/i);
@@ -824,6 +1041,6 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';publish();return}
     await checkAnswer(problem_id,value,unit);
   });
-  return{panel,readBoard,highlightBoard,setBoardView,markBoard,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
+  return{panel,readBoard,highlightBoard,setBoardView,markBoard,readDocument,workspaceAction,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
     context:()=>{sync();return state.view||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
 }
