@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-18T19:36:44.964Z",
+  "built": "2026-12-18T20:02:19.714Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -10,12 +10,12 @@
     {
       "path": "ai-text-ui.mjs",
       "bytes": 12263,
-      "sha256": "35d08ac7cef4f316a932a6da747305623566dc2b3ad28675f223f5972a0db5a2"
+      "sha256": "b036d1c1ff033be507db086e1bd20e1ceff1449e3e02051f79d2b1ddba38bbbc"
     },
     {
       "path": "app.js",
       "bytes": 128778,
-      "sha256": "aa08b01382bc4e58fe8588a043d484a4b6c0221e85d2d74838a84b46ffa0d0e8"
+      "sha256": "d3c6115f3ec29252869827ad36fa049335c8b3f324dcc3c041208962f7c8e9cb"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -40,7 +40,7 @@
     {
       "path": "index.html",
       "bytes": 14880,
-      "sha256": "5453e540a3567cd9f76ff972caa653d533136491e8c4e3bcf032de879a6046dd"
+      "sha256": "561ead4d571b307cb0acd6345807459597e77d248876158677d410775db88f18"
     },
     {
       "path": "learner-recall.mjs",
@@ -50,7 +50,7 @@
     {
       "path": "lesson-camera.mjs",
       "bytes": 5269,
-      "sha256": "6460e09f6c7cc6e69a96a31f51b55544aa24dcaff2db3651bea88440a87651a8"
+      "sha256": "ea07e79414daeebaf7317e4620709814d5f75aa38b9f4fd8629695b241464ac1"
     },
     {
       "path": "live-view.mjs",
@@ -60,7 +60,7 @@
     {
       "path": "liveavatar-adapter.mjs",
       "bytes": 10609,
-      "sha256": "92809520815a0c0e1e45575a316733d99071f89dd5af5567be65186aff8e2b4f"
+      "sha256": "ecbb9e20a274b3dea0b900e3ac49a933ff3aaada1185bcdf69c3ec1d1b791bbe"
     },
     {
       "path": "livekit-sdk.mjs",
@@ -90,7 +90,7 @@
     {
       "path": "provider-benchmark-ui.mjs",
       "bytes": 9508,
-      "sha256": "0616924739a8a0e6bb920bf53af9cbe302e56df8ecdd21e021ea759ffc9b1cef"
+      "sha256": "b8479f4360b510fbcb2d6f4467951f5d6d148e23a0f01fc2c78f113da7615677"
     },
     {
       "path": "provider-benchmark.mjs",
@@ -105,7 +105,7 @@
     {
       "path": "realtime-voice.mjs",
       "bytes": 33710,
-      "sha256": "42f896646919ce89ec170adb4fcd61258486e81fff57d2768805dd90f6922265"
+      "sha256": "50f7fa878bd34172a16696c257d75591f9ebe4ecc22660dfba504845b533a477"
     },
     {
       "path": "styles.css",
@@ -125,7 +125,7 @@
     {
       "path": "teacher-stage.mjs",
       "bytes": 4968,
-      "sha256": "4382c9a03358c3ec6cdd649f47aea33d5757d98008bc106489e441ea92f05a0c"
+      "sha256": "b770990fa76d86b4118392fb4186f1d5a48177560d92056f8f670d3946f8f4d3"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 69662,
-      "sha256": "5d543843b80856e7e830a816bc098c281dbceaf397fbdba194523eb500f404c2"
+      "bytes": 70204,
+      "sha256": "f19eb2d2c7cfb9172a60145d88fc820f21c35e5fc26ac461abf44df199316f3a"
     },
     {
       "path": "unit-visuals.mjs",
@@ -195,12 +195,12 @@
     {
       "path": "voice-ui.mjs",
       "bytes": 35785,
-      "sha256": "e21be61591485d3530bffe24c62748498921229948a12ce8ac0dfebe32b0c86b"
+      "sha256": "f49cfbddaa6373f01dd1bc6d4136bd5fded4dfd49ab44df7117df74754e39154"
     },
     {
       "path": "vox-avatar.mjs",
       "bytes": 14744,
-      "sha256": "47261c4779f873e615bda11725dbc069344833500e069c17aadf48c954d51e4b"
+      "sha256": "e3d8b0652e3c988bbd9d25411a641f8a5813147476a3f224ccd08c7e3e9a6399"
     },
     {
       "path": "vox-persona.mjs",
@@ -209,8 +209,8 @@
     },
     {
       "path": "whiteboard-pdf.mjs",
-      "bytes": 4628,
-      "sha256": "eb1073272ff645bcba984da4768bd4a551d39e5d30c1f4d74f4c1b787c3b72de"
+      "bytes": 4829,
+      "sha256": "da99d467daeffc59a8176ee7d8d7dbff2e4a68838470728719e8288c3d798ab4"
     },
     {
       "path": "whiteboard-persistence.mjs",
@@ -224,8 +224,8 @@
     },
     {
       "path": "whiteboard-view.mjs",
-      "bytes": 5367,
-      "sha256": "abce7f04cdb43a5dfb79c5bad6e337c65d983001eccd909566e78e9f112aad28"
+      "bytes": 6735,
+      "sha256": "1cbc39bb2aacba7fdb5e3590aed8d2e7f7ea41fb81c6a020f35ea2fed087e30c"
     }
   ]
 }

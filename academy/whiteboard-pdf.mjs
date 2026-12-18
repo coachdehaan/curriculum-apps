@@ -1,4 +1,4 @@
-import {markSvg} from './whiteboard-view.mjs';
+import {markSvg} from './whiteboard-view.mjs?build=whiteboard-v92-r3';
 let pdfjs;
 async function engine(){
   const base=new URL('./vendor/pdfjs/',import.meta.url).href;
@@ -12,12 +12,14 @@ export async function readBoardPdf(fetchChunk,reference,signal){
   const get=async chunk=>{if(signal?.aborted)throw Error('superseded');const r=await fetchChunk('library.asset',{...reference,chunk});
     if(!r?.ok||r.status!=='asset_chunk'||!r.asset)throw Error(r?.status||'asset_unavailable');return r.asset};
   const first=await get(0),count=first.chunks;
-  if(!Number.isInteger(count)||count<1||count>263||first.bytes>4200000)throw Error('asset_too_large');
+  if(!Number.isInteger(count)||count<1||count>263||!Number.isSafeInteger(first.bytes)||first.bytes<1||
+     first.bytes>4200000||count!==Math.ceil(first.bytes/16000))throw Error('asset_too_large');
   const parts=new Array(count);parts[0]=first.data;
   for(let i=1;i<count;i+=4){
     await Promise.all(Array.from({length:Math.min(4,count-i)},async(_,j)=>{
       const a=await get(i+j);if(a.sha256!==first.sha256||a.chunks!==count||a.chunk!==i+j)throw Error('asset_changed');parts[i+j]=a.data;
     }));
+    if(count>120&&i+4<count)await new Promise(resolve=>setTimeout(resolve,1200));
   }
   const bytes=new Uint8Array(first.bytes);let offset=0;
   for(const part of parts){const raw=atob(part);for(let i=0;i<raw.length;i++)bytes[offset++]=raw.charCodeAt(i)}

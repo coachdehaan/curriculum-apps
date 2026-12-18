@@ -33,6 +33,24 @@ export function validMark(m){
   return !!m&&['point','circle','highlight','draw'].includes(m.kind)&&point(m)&&point({x:m.x2,y:m.y2})&&
     (m.kind!=='draw'||Array.isArray(m.points)&&m.points.length>=2&&m.points.length<=64&&m.points.every(point));
 }
+// Typed controls use the same board operations as the voice tools.
+export function parseWhiteboardCommand(message){
+  const t=String(message||'').trim().replace(/[.!]$/,'');
+  let m=t.match(/^(?:please )?(undo|clear) (?:the )?whiteboard marks?$/i);
+  if(m)return {type:'mark',args:{action:m[1].toLowerCase()}};
+  m=t.match(/^(?:please )?zoom (?:the )?whiteboard to (\d{2,3})%$/i);
+  if(m&&Number(m[1])>=75&&Number(m[1])<=300)return {type:'view',args:{action:'zoom',zoom:Number(m[1])/100}};
+  if(/^(?:please )?fit (?:the )?whiteboard$/i.test(t))return {type:'view',args:{action:'fit'}};
+  m=t.match(/^(?:please )?scroll (?:the )?whiteboard (up|down)$/i);
+  if(m)return {type:'view',args:{action:m[1].toLowerCase()}};
+  m=t.match(/^(?:please )?highlight (?:the )?whiteboard text ["“](.{2,160})["”]$/i);
+  if(m)return {type:'text',args:{text:m[1]}};
+  m=t.match(/^(?:please )?(circle|highlight) (?:the )?whiteboard from (\d{1,3})%\s*,\s*(\d{1,3})% to (\d{1,3})%\s*,\s*(\d{1,3})%$/i);
+  if(m&&m.slice(2).every(n=>Number(n)<=100))return {type:'mark',args:{action:m[1].toLowerCase(),x:+m[2]/100,y:+m[3]/100,x2:+m[4]/100,y2:+m[5]/100}};
+  m=t.match(/^(?:please )?point on (?:the )?whiteboard at (\d{1,3})%\s*,\s*(\d{1,3})%$/i);
+  if(m&&+m[1]<=100&&+m[2]<=100)return {type:'mark',args:{action:'point',x:+m[1]/100,y:+m[2]/100,x2:+m[1]/100,y2:+m[2]/100}};
+  return null;
+}
 export function markSvg(marks=[]){
   const p=n=>Math.round(n*1000);
   const shapes=marks.filter(validMark).map(m=>{

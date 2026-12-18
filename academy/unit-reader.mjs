@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg} from './whiteboard-view.mjs?build=whiteboard-v92-r2';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r2';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r2';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r2';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r2';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r2';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r2';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand} from './whiteboard-view.mjs?build=whiteboard-v92-r3';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r3';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r3';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r3';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r3';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r3';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r3';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
@@ -199,7 +199,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     const body={operation,session_id:scope.session_id,request_id:crypto.randomUUID(),payload};
     try{
       let r;
-      for(let n=0;n<2;n++){
+      for(let n=0;n<(operation==='library.asset'?6:2);n++){
         r=await request('/api/medulla/library',{method:'POST',body,timeoutMs:18000});
         sync();if(current!==state)return {ok:false,status:'scope_changed',items:[]};
         if(!['pending','claimed'].includes(r.status))break;
@@ -276,9 +276,10 @@ export function createUnitReader({request,getScope,escape:esc}){
           refreshStatus();scheduleView();
         }});
         pdfMounts.set(host,mount);
-      }catch{
+      }catch(error){
         if(current===state&&current.overlay===o&&host.isConnected){o.pageStatus='failed';host.dataset.boardMediaState='failed';
-          host.dataset.boardFailure='original_page_unavailable';current.status='Original page unavailable. The source text remains available.';refreshStatus();scheduleView()}
+          const code=/^[a-z_]{2,48}$/.test(error?.message||'')?error.message:'original_page_unavailable';
+          host.dataset.boardFailure=code;current.status='Original page unavailable ('+code+'). The source text remains available.';refreshStatus();scheduleView()}
       }
     })();
   }
@@ -628,6 +629,12 @@ export function createUnitReader({request,getScope,escape:esc}){
   }
   async function typed(message){
     sync();const v=state.view;if(!state.scope||!message.trim())return;
+    const boardCommand=parseWhiteboardCommand(message);
+    if(boardCommand){
+      const result=boardCommand.type==='view'?setBoardView(boardCommand.args):boardCommand.type==='text'?highlightBoard(boardCommand.args):markBoard(boardCommand.args);
+      state.status=result.ok?'':'That whiteboard action is unavailable on the current source.';
+      refreshStatus();return result;
+    }
     if(state.busy&&!/^(?:please )?(?:show|find|open|display|play|go back|return to|resume)/i.test(message.trim()))return sendQuestion(message.trim());
     const query=message.trim().match(/^(?:please )?(?:search|browse|find|check|show)(?: the| my)? (?:curriculum )?library(?: for| about| on)?[ :]+(.+)/i);
     if(query)return await showLibrary(query[1]);
