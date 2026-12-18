@@ -1,7 +1,7 @@
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v88';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v88';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v88';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v88';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v89';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v89';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v89';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v89';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0});
@@ -38,7 +38,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!state.scope)return null;
     if(!state.view)return {title:'Live Class',segment_index:0,segment:{label:'Open whiteboard',
       note:'No lesson selected. The learner chooses the topic. Saved course positions are background only. Distinguish observed results from inference. Ask what would test an idea. Use the learner’s own example and adapt to their reasoning.'},
-      navigation:state.path||null,activity:state.overlay||null,whiteboard};
+      navigation:state.path||null,activity:overlay||null,whiteboard};
     return state.view?{...state.view.teacher_board,...(overlay?{activity:overlay}:{}),whiteboard}:null}
   function publish(){
     const el=document.getElementById('unit-board');if(el)el.outerHTML=panel();
@@ -136,7 +136,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       if(r.item?.resource_id!==resource_id||r.item?.revision!==revision)return {ok:false,status:'source_mismatch',rendered:false};
       const prior=snapshotMediaBoard(current);current.mediaHistory.push(prior);
       current.overlay={format:'library_excerpt',resource_id,revision,title:r.item.title,locator:r.locator,text:r.text,blocks:r.blocks||[],page_image:r.page_image||null,source_figure:r.source_figure||null,parts:r.parts,part:r.part};
-      current.status='';boardRequests.finish(ticket);publish();
+      current.status='';current.lastAnswer='';boardRequests.finish(ticket);publish();
       if(!matchesBoard()||!document.querySelector('#unit-board [data-library-excerpt]')){
         current.overlay=prior.overlay;current.mediaHistory.pop();return {...receipt,ok:false,status:'render_unconfirmed',rendered:false};
       }
@@ -352,7 +352,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     const showLocal=id=>{
       if(!valid())return {ok:false,status:'superseded'};
       current.mediaHistory.push(snapshotMediaBoard(current,typedQuestion));
-      current.overlay={format:'local_visual',visual_id:id};current.status='';boardRequests.finish(ticket);publish();
+      current.overlay={format:'local_visual',visual_id:id,title:UNIT_VISUALS[id].title,description:UNIT_VISUALS[id].description};current.status='';current.lastAnswer='';boardRequests.finish(ticket);publish();
       const rendered=matchesBoard()&&!!document.querySelector('#unit-board .board-visual');
       return {ok:rendered,rendered,source:'library',visual_id:id,status:rendered?'displayed':'render_unconfirmed'};
     };
@@ -647,11 +647,11 @@ export function createUnitReader({request,getScope,escape:esc}){
       const r=await request('/api/ai-text/result?'+q);
       if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){
         if(b.media_key){if(state.overlay?.format==='teacher_media'&&state.overlay.item.key===b.media_key){state.mediaExplanation=r.result.text;const p=document.querySelector('[data-teacher-media] [data-media-explanation]');if(p)p.textContent=r.result.text}}
-        else state.overlay={format:'answer',text:r.result.text};
-        state.pendingText=null;state.status='';publish();
+        else state.lastAnswer=r.result.text;
+        state.pendingText=null;state.status='';refreshStatus();
       }
       else state.status='Response remains unconfirmed.';
-    }catch{state.status='Response remains unconfirmed.'}finally{state.busy=false;publish()}
+    }catch{state.status='Response remains unconfirmed.'}finally{state.busy=false;refreshStatus()}
   }
   document.addEventListener('click',async e=>{
     const b=e.target.closest?.('[data-unit-action]');if(!b)return;e.preventDefault();sync();const action=b.dataset.unitAction;

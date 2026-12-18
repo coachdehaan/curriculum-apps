@@ -1,4 +1,4 @@
-import {captureCameraFrame} from './camera-frame.mjs?build=whiteboard-v88';
+import {captureCameraFrame} from './camera-frame.mjs?build=whiteboard-v89';
 // Camera frames are sampled only after an explicit sharing action in a lesson.
 export function mountLessonCamera({stage,host,win=window,doc=document,media=navigator.mediaDevices,setIntervalFn=setInterval,clearIntervalFn=clearInterval}={}){
   const panel=doc.createElement('section');panel.className='lesson-camera';panel.setAttribute('aria-label','Lesson camera');

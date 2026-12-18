@@ -15,7 +15,7 @@ export function describeBoard(view,overlay){
     const o=overlay;
     if(o.format==='library_excerpt')return {id:'library:'+o.resource_id+':'+o.revision+':'+o.part,kind:'library_excerpt',title:o.title,section:o.locator,part:o.part,revision:o.revision,text:o.text };
     if(o.format==='teacher_media')return {id:'media:'+o.item.key,kind:o.item.kind||'media',title:o.item.title,source:o.item.source_url,text:o.item.evidence||'',state:o.displayState||'loading'};
-    if(o.format==='local_visual')return {id:'visual:'+o.visual_id,kind:'diagram',title:o.visual_id};
+    if(o.format==='local_visual')return {id:'visual:'+o.visual_id,kind:'diagram',title:o.title||o.visual_id,text:o.description||''};
     if(o.format==='notes_excerpt')return {id:'notes:'+o.notes.objective_id,kind:'notes',title:o.notes.section_title,text:o.notes.cues.map(c=>c.label+' '+c.note).join('\n')};
     if(o.format==='diagram')return {id:'diagram:'+o.diagram_id,kind:'diagram',title:o.title,text:o.description};
     if(o.format==='answer')return {id:'answer',kind:'answer',title:'Mr. Vox’s response',text:o.text};

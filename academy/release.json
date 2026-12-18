@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-18T17:30:58.517Z",
+  "built": "2026-12-18T17:48:46.641Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -10,12 +10,12 @@
     {
       "path": "ai-text-ui.mjs",
       "bytes": 12260,
-      "sha256": "4db42631da4e48ec7976806509ac6c8efdaae1a9f6670c250e0c06f51774bb6a"
+      "sha256": "5e56e0c75782d39aecbabf3a222b890c1a191bf2947bcc3ced13d0b871a51d6a"
     },
     {
       "path": "app.js",
       "bytes": 128397,
-      "sha256": "a65fd45d8798d4cb350ff97f4a7b10eaa54d8867417f9e4eba5725f05acd6fe0"
+      "sha256": "fbc633799151dd2970623e5c04f7da0673baac2a219e87e1717b5a687bf6f8c4"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -40,7 +40,7 @@
     {
       "path": "index.html",
       "bytes": 14874,
-      "sha256": "98347c2222409327a782192e6b6a95da5cc9434b158d7b63e0d090f9a74d8671"
+      "sha256": "edc7965c36474596e626c3323102578a7563a94d493661f208c6dfa8b1d92dc0"
     },
     {
       "path": "learner-recall.mjs",
@@ -50,7 +50,7 @@
     {
       "path": "lesson-camera.mjs",
       "bytes": 5266,
-      "sha256": "212b6ded1236d98a9168c0594809561956de8732f0144bbaac63a5068e0b3de4"
+      "sha256": "46357e123b27c794e472bdf548d620f090a1bf34cae9dcff32c78120c87fa30b"
     },
     {
       "path": "live-view.mjs",
@@ -60,7 +60,7 @@
     {
       "path": "liveavatar-adapter.mjs",
       "bytes": 10606,
-      "sha256": "936ecf192d93b448b48bc6812c13603159827f198aeaa91ce92b5037c2d3905c"
+      "sha256": "791c3525f4d4fd600d08503924b94ae163fa617fbdeb75a52a87755bb0785bd0"
     },
     {
       "path": "livekit-sdk.mjs",
@@ -90,7 +90,7 @@
     {
       "path": "provider-benchmark-ui.mjs",
       "bytes": 9502,
-      "sha256": "aec13e877a4279881b71c5f0f3af40bad49a22d8cee1a3b9b216af79ea2fc8a1"
+      "sha256": "6c006822ca24d4ad6c42a4cce1b4d4b1d611e70a8f8a5e562b29b53db8c16538"
     },
     {
       "path": "provider-benchmark.mjs",
@@ -105,7 +105,7 @@
     {
       "path": "realtime-voice.mjs",
       "bytes": 33065,
-      "sha256": "d5347b40e920909ebf71d963853fd25036847cb87fcda2ac14bc15c55927d7fe"
+      "sha256": "964fc25231e54d6d73b51003bf4a5e1367f8245475ec740d7669aed7a3490658"
     },
     {
       "path": "styles.css",
@@ -125,7 +125,7 @@
     {
       "path": "teacher-stage.mjs",
       "bytes": 4962,
-      "sha256": "ed8002640711259f130103d9a145e3fbae414c9f0230252023757f3e8f36b03e"
+      "sha256": "97843be56513a3975a97754bc8319d9c1897b72e6c374af6ab580fb62ca13136"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 61048,
-      "sha256": "9692dfa075cafc9ec181eca5c96c001e428ce31603c3f8333b8f50d48ed0775a"
+      "bytes": 61148,
+      "sha256": "f9c6a0552e7ddd3241fbb6bdf7d535f9d7e1c64beeba774ac2a49bc55b4668a6"
     },
     {
       "path": "unit-visuals.mjs",
@@ -180,12 +180,12 @@
     {
       "path": "voice-ui.mjs",
       "bytes": 35618,
-      "sha256": "65a8bed2d417e0e8141cad55964abd602baa22a350bb263df3fcf04e0979c003"
+      "sha256": "26d29919a0fdb6b2ddec5d2298131f67abf64aefc5a6acc1773713814f8f4b05"
     },
     {
       "path": "vox-avatar.mjs",
       "bytes": 14741,
-      "sha256": "4f459c84c39358f6faf57d28884a5822213edb56fbf6ca8470c8a7bf959eabfa"
+      "sha256": "b73284155d40525d87b6ca85a340704c2123e2b9f8f1d913cdd459796115b967"
     },
     {
       "path": "vox-persona.mjs",
@@ -194,15 +194,15 @@
     },
     {
       "path": "whiteboard-state.mjs",
-      "bytes": 2940,
-      "sha256": "195d29e5fecc83bb40007d5b4310707006c998570d54e46b252de26f34033dcf"
+      "bytes": 2972,
+      "sha256": "61ccd0660030e1df2a84fcecd5ea1efe18e6ef95590d5fa9d06a2cea39a39864"
     }
   ],
-  "source_commit": "3db30b4a846cb6201f089d5de6212d8a14922dab",
-  "backend_version": 88,
-  "backend_deployment": "appgdep_6b256eb1cc3081919a3cd90a8a00726b",
-  "medulla_agent_required": "2.3.3",
-  "whiteboard_revision": 1,
+  "source_commit": "fc0101d40199c84faa639f462ec726034ac7b7e1",
+  "backend_version": 89,
+  "backend_deployment": "appgdep_6b2571cfb69081919485120a5f41132c",
   "medulla_agent": "2.3.3",
-  "medulla_agent_verified": "managed task heartbeat and installed read-only curriculum lookup"
+  "medulla_agent_required": "2.3.3",
+  "medulla_agent_verified": "managed task heartbeat and installed read-only curriculum lookup",
+  "whiteboard_revision": 1
 }
