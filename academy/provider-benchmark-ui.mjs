@@ -1,5 +1,5 @@
-import {BENCHMARK_CASES,providerBenchmarkEligible} from './provider-catalog.mjs?build=teachers-first-v84';
-import {clearBenchmarkRecords,loadBenchmarkRecords,saveBenchmarkRecord} from './provider-benchmark.mjs?build=teachers-first-v84';
+import {BENCHMARK_CASES,providerBenchmarkEligible} from './provider-catalog.mjs?build=teachers-first-v86';
+import {clearBenchmarkRecords,loadBenchmarkRecords,saveBenchmarkRecord} from './provider-benchmark.mjs?build=teachers-first-v86';
 
 const SILENCE_LIMIT_MS=2000;
 

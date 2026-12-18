@@ -1,6 +1,6 @@
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=teachers-first-v84';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=teachers-first-v84';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia} from './teacher-media-ui.mjs?build=teachers-first-v84';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=teachers-first-v86';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=teachers-first-v86';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia} from './teacher-media-ui.mjs?build=teachers-first-v86';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0});
@@ -233,19 +233,21 @@ export function createUnitReader({request,getScope,escape:esc}){
   function cancelMediaRequest(){
     sync();state.mediaGeneration++;pauseTeacherMedia();
   }
-  function snapshotMediaBoard(current){
+  function snapshotMediaBoard(current,submitted=''){
     const el=document.getElementById('unit-board');
-    const fields=el?[...el.querySelectorAll('input,textarea,select')].map(x=>({name:x.name,value:x.value,checked:x.checked})):[];
+    const fields=el?[...el.querySelectorAll('input,textarea,select')].map((x,index)=>({index,name:x.name,value:x.name==='message'&&x.value.trim()===submitted.trim()?'':x.value,checked:x.checked})):[];
     return {overlay:current.overlay,fields,scroll:window.scrollY||0,view:current.view,explanation:current.mediaExplanation};
   }
   function returnFromMedia(){
     sync();cancelMediaRequest();const prior=state.mediaHistory.pop();
     if(!prior)return {ok:false,error:'No prior board is saved.'};
     if(prior.view!==state.view)return {ok:false,error:'The lesson has changed since this media opened.'};
-    state.overlay=prior.overlay;state.mediaExplanation=prior.explanation;state.status='';publish();
+    state.overlay=prior.overlay?.format==='teacher_media'?{...prior.overlay,generation:state.mediaGeneration,typedQuestion:''}:prior.overlay;
+    state.mediaReceipt=null;state.mediaConfirmed=false;state.mediaStart=performance.now();
+    state.mediaExplanation=prior.explanation;state.status='';publish();
     queueMicrotask(()=>{
       const el=document.getElementById('unit-board');
-      if(el)for(const field of prior.fields){const x=[...el.querySelectorAll('input,textarea,select')].find(y=>y.name===field.name);if(x){x.value=field.value;if('checked' in x)x.checked=field.checked}}
+      if(el)for(const field of prior.fields){const x=[...el.querySelectorAll('input,textarea,select')][field.index];if(x&&x.name===field.name){x.value=field.value;if('checked' in x)x.checked=field.checked}}
       window.scrollTo(0,prior.scroll);
     });
     return {ok:true,restored:true};
@@ -301,7 +303,7 @@ export function createUnitReader({request,getScope,escape:esc}){
         if(!valid())return {ok:false,status:'superseded'};
         const m=r.media;if(m?.source==='library'&&m.visual_id&&UNIT_VISUALS[m.visual_id]){current.mediaHistory.push(snapshotMediaBoard(current));current.overlay={format:'local_visual',visual_id:m.visual_id};current.status='';publish();return {ok:true,rendered:!!document.querySelector('#unit-board .board-visual'),source:'library',visual_id:m.visual_id}};
         if(!m?.items?.length){current.status='No suitable resource was confirmed.';publish();return {ok:false,status:m?.status||'unavailable'}};
-        current.mediaHistory.push(snapshotMediaBoard(current));
+        current.mediaHistory.push(snapshotMediaBoard(current,typedQuestion));
         current.mediaStart=start;current.mediaReceipt=null;current.mediaConfirmed=false;current.mediaExplained=false;current.mediaExplanation='';
         current.overlay={format:'teacher_media',item:m.items[0],items:m.items,index:0,topic,typedQuestion,generation};current.status='';current.mediaWaited=false;
         const ready=new Promise(resolve=>{current.mediaReadyResolve=resolve});
@@ -441,8 +443,9 @@ export function createUnitReader({request,getScope,escape:esc}){
     finally{current.busy=false;const el=document.getElementById('unit-board');if(el)el.outerHTML=panel()}
   }
   async function typed(message){
-    sync();const v=state.view;if(!state.scope||state.busy||!message.trim())return;
+    sync();const v=state.view;if(!state.scope||!message.trim())return;
     cancelMediaRequest();
+    if(state.busy&&!/^(?:please )?(?:show|find|open|display|play|go back|return to|resume)/i.test(message.trim()))return sendQuestion(message.trim());
     const query=message.trim().match(/^(?:please )?(?:search|browse|find|check|show)(?: the| my)? (?:curriculum )?library(?: for| about| on)?[ :]+(.+)/i);
     if(query)return searchLibrary(query[1]);
     if(!v&&/^(resume|continue)( my| the)?( last| previous)?( lesson| class)?[.!]?$/i.test(message.trim())){
@@ -527,25 +530,49 @@ export function createUnitReader({request,getScope,escape:esc}){
     return sendQuestion(t);
   }
   async function sendQuestion(t,{mediaKey=null,mediaOverlay=null}={}){
-    const current=state;
-    if(!mediaOverlay&&current.overlay?.format==='teacher_media')current.mediaHistory.push(snapshotMediaBoard(current));
-    if(state.pendingText){state.status='Check the earlier text response before sending another.';return}
+    const current=state,generation=current.mediaGeneration;
+    if(!mediaOverlay&&current.overlay?.format==='teacher_media')current.mediaHistory.push(snapshotMediaBoard(current,t));
+    if(current.pendingText){
+      current.queuedQuestion={t,mediaKey,mediaOverlay,generation};
+      current.status='The earlier response is finishing. Your latest question is queued.';
+      return;
+    }
     const s=getScope(),body={learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),message:t,...(mediaKey?{media_key:mediaKey}:{})};
-    state.pendingText=body;state.busy=true;
+    current.pendingText=body;current.busy=true;
     try{
       const r=await request('/api/ai-text/send',{method:'POST',body,timeoutMs:22000});
       sync();if(state!==current)return;
-      if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){if(mediaOverlay&&state.overlay===mediaOverlay){state.mediaExplanation=r.result.text;const p=document.querySelector('[data-teacher-media] [data-media-explanation]');if(p)p.textContent=r.result.text;state.pendingText=null;state.status='';return}state.overlay=r.curriculum_excerpt?.status==='content_read'?{format:'library_excerpt',title:r.curriculum_excerpt.item.title,locator:r.curriculum_excerpt.locator,text:r.curriculum_excerpt.text}:{format:'answer',text:r.result.text};state.pendingText=null;state.status='';publish()}
-      else state.status='Text response is unconfirmed. Check the original response.';
-    }catch{if(current===state)current.status='Text response is unconfirmed. Check the original response.'}
-    finally{current.busy=false}
+      if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){
+        if(r.teaching_intelligence)try{window.dispatchEvent(new CustomEvent('academy-teaching-receipt',{detail:r.teaching_intelligence}))}catch{}
+        current.pendingText=null;
+        if(generation!==current.mediaGeneration||(mediaOverlay&&current.overlay!==mediaOverlay))return;
+        if(mediaOverlay){
+          current.mediaExplanation=r.result.text;const p=document.querySelector('[data-teacher-media] [data-media-explanation]');
+          if(p)p.textContent=r.result.text;current.status='';return;
+        }
+        current.overlay=r.curriculum_excerpt?.status==='content_read'?{format:'library_excerpt',title:r.curriculum_excerpt.item.title,locator:r.curriculum_excerpt.locator,text:r.curriculum_excerpt.text}:{format:'answer',text:r.result.text};
+        current.status='';publish();
+      }else if(generation===current.mediaGeneration)current.status='Text response is unconfirmed. Check the original response.';
+    }catch{if(current===state&&generation===current.mediaGeneration)current.status='Text response is unconfirmed. Check the original response.'}
+    finally{
+      current.busy=false;
+      const q=current.queuedQuestion;
+      if(q&&!current.pendingText&&current===state){
+        current.queuedQuestion=null;
+        if(q.generation===current.mediaGeneration&&(!q.mediaOverlay||current.overlay===q.mediaOverlay))void sendQuestion(q.t,q);
+      }
+    }
   }
   async function checkText(){
     if(!state.pendingText||state.busy)return;const b=state.pendingText;state.busy=true;
     try{
       const q=new URLSearchParams({learner:b.learner,session_id:b.session_id,operation_id:b.operation_id});
       const r=await request('/api/ai-text/result?'+q);
-      if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){state.overlay={format:'answer',text:r.result.text};state.pendingText=null;state.status='';publish()}
+      if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){
+        if(b.media_key){if(state.overlay?.format==='teacher_media'&&state.overlay.item.key===b.media_key){state.mediaExplanation=r.result.text;const p=document.querySelector('[data-teacher-media] [data-media-explanation]');if(p)p.textContent=r.result.text}}
+        else state.overlay={format:'answer',text:r.result.text};
+        state.pendingText=null;state.status='';publish();
+      }
       else state.status='Response remains unconfirmed.';
     }catch{state.status='Response remains unconfirmed.'}finally{state.busy=false;publish()}
   }

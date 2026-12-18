@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-18T15:36:32.147Z",
+  "built": "2026-12-18T15:46:11.471Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -10,12 +10,12 @@
     {
       "path": "ai-text-ui.mjs",
       "bytes": 12264,
-      "sha256": "74094d495ef49e66ef7946d586fc427547d63aa20d7a338a733a340dfaf61954"
+      "sha256": "9e0a5f89828b48de1d66aa11f7ae204bc049bb2bbfe599d2c74036195eff3a84"
     },
     {
       "path": "app.js",
       "bytes": 128159,
-      "sha256": "a0a2e1777cc38f27c89f99148737755f76abd39d9eed80e6946ad3f97eb81e3a"
+      "sha256": "ab2929e6373c86738fe44ae13d1dc26b542c1557d2d4d72c91a386c90dfea731"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -39,8 +39,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 14884,
-      "sha256": "30c253c4dace8e3532e885d5ca38061966526a2aa01e3e4b42c7da7112de06b3"
+      "bytes": 14882,
+      "sha256": "2afe93930171d214fb1edcd91916a3d9c3ce517b873cce664275eceb6303a06f"
     },
     {
       "path": "learner-recall.mjs",
@@ -50,7 +50,7 @@
     {
       "path": "lesson-camera.mjs",
       "bytes": 5270,
-      "sha256": "493e3437739575ba482ad383302d1b93e586edae99b8e3e9a5196ba348c7b17b"
+      "sha256": "1392342b9a5428cfb8bfde1d8c1023d48fec941b167d11c516863eb157fc81f4"
     },
     {
       "path": "live-view.mjs",
@@ -60,7 +60,7 @@
     {
       "path": "liveavatar-adapter.mjs",
       "bytes": 10610,
-      "sha256": "a3f5e87e0f323472e55862b0ddd356daa7697ced678e1177e9ccca48e9ba35fb"
+      "sha256": "ec435033b96f8d7e75aad54e94f20a58e47d656c8041c093d2ad72ebb0deb5ca"
     },
     {
       "path": "livekit-sdk.mjs",
@@ -90,7 +90,7 @@
     {
       "path": "provider-benchmark-ui.mjs",
       "bytes": 9510,
-      "sha256": "fa1cef007c6d5cfe1581655a13f4980b31387d29f1fdf15e0fc1b0e9b580737b"
+      "sha256": "6f43a39355a0d02ed650ad51479c27a9df6b28f45ac2bd58ff21ec51799b6d03"
     },
     {
       "path": "provider-benchmark.mjs",
@@ -105,7 +105,7 @@
     {
       "path": "realtime-voice.mjs",
       "bytes": 33073,
-      "sha256": "af423f1e3724ace276709dc98e500254e2a5c336b3296d0baac769975242f4c8"
+      "sha256": "c312e985256ddf33336f8b573e5973d1e2f957417990353332ddc1b2e43e9a7d"
     },
     {
       "path": "styles.css",
@@ -125,7 +125,7 @@
     {
       "path": "teacher-stage.mjs",
       "bytes": 4970,
-      "sha256": "50a420b94209c8fc01fb40f0c16e9e621e6c58a679e63f282dbc94f3b00d5e14"
+      "sha256": "d2228b557870d52845e8ebfe4d3dc8470f26bf7b095ac31c6202cdcddf545f2e"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 52254,
-      "sha256": "20e341280f5cd16498fbd06cf7ca5a372bbb97a59d3288c4c91936ec415ac635"
+      "bytes": 53766,
+      "sha256": "a97caece7fff353c5d24f00498eef5868836912ede87e7cba4d3755afeb794bc"
     },
     {
       "path": "unit-visuals.mjs",
@@ -180,12 +180,12 @@
     {
       "path": "voice-ui.mjs",
       "bytes": 35654,
-      "sha256": "50252c86c912e842403f39242f2631ce73ec18a62e235e64cc54ed99342ccf8d"
+      "sha256": "c4b8837c5a63728e8c0dba9f2b0c63c947e8bc85d62d0f5e60e4a3ce8dbec1f8"
     },
     {
       "path": "vox-avatar.mjs",
       "bytes": 14745,
-      "sha256": "9a9eb22bea54e0f8681ff22a1562d0345710122f90882fca5a9b070ec7e7a03d"
+      "sha256": "8b640e3dbfdb4c702d4a6b4393be7a451fe7e60d1274b69100848b019e6b5d6b"
     },
     {
       "path": "vox-persona.mjs",
@@ -193,9 +193,9 @@
       "sha256": "b8f9d35dee894c7f7c578e72b83bf7ba6287056409787ac33c40d0d1f2e1bdcc"
     }
   ],
-  "source_commit": "af25bcc7ccbea5d984721c6d8d326a79152dc71b",
-  "backend_version": 85,
-  "backend_deployment": "appgdep_6b25533888408191937ddee5209b2ac4",
+  "source_commit": "f9c4b0755717293ce8332b2ed5b2c37c269a0751",
+  "backend_version": 86,
+  "backend_deployment": "appgdep_6b25557e77048191ad9ae06e7324b12b",
   "medulla_agent": "2.3.2",
-  "teachers_first_revision": 2
+  "teachers_first_revision": 3
 }
