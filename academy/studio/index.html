@@ -70,7 +70,7 @@ body{background:#eff2eb}header{align-items:center;padding:13px 4%}h1{margin:0;fo
 <div id="neuralPanel">
 <label for="neuralText"><strong>Neural Motion</strong> <small>Private research</small></label>
 <textarea id="neuralText" rows="3" maxlength="180" placeholder="Type one short sentence for Mr. D" autocomplete="off"></textarea>
-<div><button id="neuralGo" disabled>Render speech</button> <button id="neuralPair" hidden>Connect renderer</button> <button id="neuralCancel" hidden>Cancel</button> <button id="neuralBack" hidden>Return to portrait</button></div>
+<div><button id="askMotion" hidden>Ask local AI</button> <button id="neuralGo" disabled>Render speech</button> <button id="neuralPair" hidden>Connect renderer</button> <button id="neuralCancel" hidden>Cancel</button> <button id="neuralBack" hidden>Return to portrait</button></div>
 <progress id="neuralProgress" hidden></progress>
 <p id="neuralState" role="status">Checking local renderer…</p>
 <small id="neuralHint">Offline rendering on this PC · Synthetic voice · Recorded gestures</small>
@@ -2108,7 +2108,14 @@ const motionD=(()=>{
     video.pause();video.removeAttribute('src');video.load();video.hidden=true;back.hidden=true;
     box.classList.remove('watching');if(url)URL.revokeObjectURL(url);url=''
   }
+  const ask=el('askMotion');
+  function cue(state,gesture){
+    controllerD?.event(state,gesture);
+    el('behavior').textContent=state;
+  }
+  input.addEventListener('input',()=>{if(!ask.hidden)cue('listening','attend')});
   function controls(online,working=false){
+    ask.disabled=!online||working;
     go.disabled=!online||working;
     input.disabled=working;cancel.hidden=!working;cancel.disabled=false;
     progress.hidden=!working;
@@ -2153,7 +2160,17 @@ const motionD=(()=>{
     try{
       s??=await call('status');
       if(seq!==serial)return;
-      pair.hidden=true;
+      pair.hidden=true;ask.hidden=!s.ai;
+      if(s.status==='draft'){
+        job=null;controls(true);input.value=s.reply;
+        cue('responding',s.reply.endsWith('?')?'question':'nod');
+        say('AI rehearsal draft · Check the science and edit before rendering.');return
+      }
+      if(s.status==='rendering'&&s.thinking){
+        job=s.id;controls(false,true);say('Thinking locally…');
+        timer=setTimeout(()=>poll(seq),650);return
+      }
+      if(s.status==='cancelled'||s.status==='failed')cue('idle','attend');
       if(s.status==='unavailable')return offline();
       if(s.status==='starting'||s.status==='rendering'||s.status==='cancelling'){
         job=s.id;controls(false,!!job);
@@ -2172,14 +2189,18 @@ const motionD=(()=>{
       job=null;controls(true)
     }catch{if(seq===serial)offline()}
   }
-  go.onclick=async()=>{
+  ask.onclick=()=>submit(true);
+  go.onclick=()=>submit(false);
+  async function submit(ai){
     const text=input.value.trim();
     if(!text){input.focus();return say('Type a sentence first.')}
     if(stream||busy)return say('Close the camera before rendering.');
     clearTimeout(timer);const seq=++serial;
     stopSpeechD();interactionD.interrupt();hide();controls(false,true);cancel.disabled=true;
     say('Starting private render…');
-    try{await poll(seq,await call('render',{text}))}catch{if(seq===serial)offline()}
+    if(ai&&text.length>167){controls(true);return say('Keep questions under 168 characters.')}
+    if(ai){cue('thinking','consider');say('Thinking locally…')}
+    try{await poll(seq,await call('render',{text:ai?'[[studio-ai]]'+text:text}))}catch{if(seq===serial)offline()}
   };
   cancel.onclick=async()=>{
     if(!job)return;
