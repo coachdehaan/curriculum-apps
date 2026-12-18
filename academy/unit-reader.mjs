@@ -108,7 +108,7 @@ export function createUnitReader({request,getScope,escape:esc}){
   async function showLibrary(query){
     const found=await searchLibrary(query);
     const item=found.items?.find(x=>x.content_indexed)||found.items?.[0];
-    if(!item){state.status='No available curriculum source was found.';publish();return found}
+    if(!item){state.status=found.ok?'No matching curriculum source was found.':'Curriculum connection unavailable ('+(found.status||'unconfirmed')+'). Retry when Medulla reconnects.';publish();return found}
     return await readLibrary({resource_id:item.resource_id,revision:item.revision,part:item.part,display:true});
   }
   function libraryResults(a){
