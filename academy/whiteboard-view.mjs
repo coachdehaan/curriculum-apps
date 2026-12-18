@@ -102,7 +102,8 @@ export function matchBoardTextSegments(segments,needle){
 }
 // PDF.js text spans are positioned over the actual source page.
 export function findPdfTextMark(root,needle){
-  const host=root?.querySelector?.('[data-board-pdf] [data-board-mark-host]'),layer=host?.querySelector('.textLayer');
+  const active=root?.querySelector?.('[data-board-pdf][data-active]');
+  const host=active?active.querySelector('[data-board-mark-host]'):root?.querySelector?.('[data-board-pdf] [data-board-mark-host]'),layer=host?.querySelector('.textLayer');
   if(!host||!layer)return {status:'text_layer_unavailable'};
   const nodes=[...layer.querySelectorAll('span')].filter(e=>e.firstChild?.nodeType===3&&e.textContent.trim());
   const matches=matchBoardTextSegments(nodes.map(e=>e.firstChild.textContent),needle);

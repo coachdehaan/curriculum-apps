@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r6';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r6';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r6';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r6';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r6';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r6';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r6';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r7';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r7';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r7';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r7';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r7';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r7';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r7';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
@@ -32,8 +32,8 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!matchesBoard())return;
     state.marks=saved.marks||[];state.markOwner=displayed().id;state.viewSettings.zoom=saved.zoom||1;
     state.selectedBoardBlock=saved.selected_block??null;state.restoredPosition=saved.position;
-    const root=boardRoot(),pdf=root?.querySelector('[data-board-pdf]'),host=root?.querySelector('[data-board-mark-host]');
-    if(pdf)pdfMounts.get(pdf)?.setZoom?.(state.viewSettings.zoom);
+    const root=boardRoot(),pdf=root?.querySelector('[data-board-pdf]'),host=activeMarkHost(root);
+    if(pdf){setPdfZoom(root,state.viewSettings.zoom);const active=root?.querySelector('[data-board-pdf][data-active]');if(active)pdfMounts.get(active)?.setMarks?.(state.marks)}
     else root?.querySelectorAll('[data-board-mark-host]').forEach(el=>{el.style.width=(state.viewSettings.zoom*100)+'%'});
     if(host){host.querySelector('.board-mark-layer')?.remove();host.insertAdjacentHTML('beforeend',markSvg(state.marks))}
     if(state.selectedBoardBlock!==null)for(const b of root.querySelectorAll('[data-board-block]'))b.classList.toggle('board-highlight',Number(b.dataset.boardBlock)===state.selectedBoardBlock);
@@ -71,7 +71,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!viewport||!matchesBoard())return {ok:false,status:'board_unavailable'};
     if(action==='zoom'||action==='fit'){
       state.viewSettings.zoom=action==='fit'?1:Math.min(3,Math.max(.75,Number(zoom)||1));
-      const pdf=root.querySelector('[data-board-pdf]');if(pdf)pdfMounts.get(pdf)?.setZoom(state.viewSettings.zoom);
+      const pdf=root.querySelector('[data-board-pdf]');if(pdf)setPdfZoom(root,state.viewSettings.zoom);
       else root.querySelectorAll('[data-board-mark-host]').forEach(el=>{el.style.width=(state.viewSettings.zoom*100)+'%'});
     }else if(action==='section'){
       const needle=String(section).trim().toLowerCase();
@@ -92,9 +92,9 @@ export function createUnitReader({request,getScope,escape:esc}){
     else if(action==='clear')state.marks=[];
     else if(action==='select')return highlightBoard({text:String(points[0]?.text||'')});
     else{const mark={kind:action,x,y,x2,y2,...(action==='draw'?{points}:{})};
-      if(!validMark(mark)||!boardRoot()?.querySelector?.('[data-board-mark-host]'))return {ok:false,status:'mark_target_unavailable'};
+      if(!validMark(mark)||!activeMarkHost(boardRoot()))return {ok:false,status:'mark_target_unavailable'};
       if(state.marks.length>=24)return {ok:false,status:'mark_limit'};state.marks.push(mark)}
-    const host=boardRoot()?.querySelector?.('[data-board-mark-host]');
+    const host=activeMarkHost(boardRoot());
     if(host){host.querySelector('.board-mark-layer')?.remove();host.insertAdjacentHTML?.('beforeend',markSvg(state.marks))}
     scheduleView();saveBoard();return {ok:true,view:snapshot()};
   }
@@ -124,7 +124,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(status)status.textContent=state.status||state.boardSaveStatus||'';
   }
   const key=()=>{const s=getScope();return s.active?s.learner+'|'+s.session_id:''};
-  function sync(){const k=key();if(k!==state.scope){boardRequests.invalidate();state=fresh(k)}}
+  function sync(){const k=key();if(k!==state.scope){state.pdfController?.destroy();boardRequests.invalidate();state=fresh(k)}}
   function board(){sync();const whiteboard=snapshot();const o=state.overlay;
     const overlay=!o?null:o.format==='teacher_media'?{format:o.format,key:o.item.key,title:o.item.title,source:o.item.source_url,evidence:o.item.evidence,state:o.displayState}:
       o.format==='library_excerpt'?{format:o.format,resource_id:o.resource_id,revision:o.revision,title:o.title,locator:o.locator,part:o.part}:
@@ -136,6 +136,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     return state.view?{...state.view.teacher_board,...(overlay?{activity:overlay}:{}),whiteboard}:null}
   function publish(){
     const el=boardRoot(),vp=el?.querySelector?.('[data-board-viewport]'),position=vp?{top:vp.scrollTop,left:vp.scrollLeft}:null;
+    state.pdfController?.destroy();state.pdfController=null;
     const id=displayed().id,changed=state.markOwner!==id;
     if(changed){state.marks=[];state.markOwner=id;state.viewSettings={zoom:1};state.selectedBoardBlock=null;state.restoredPosition=null;state.boardSaveStatus=''}
     if(el)el.outerHTML=panel();
@@ -265,31 +266,148 @@ export function createUnitReader({request,getScope,escape:esc}){
   function libraryContent(o){
     const image=typeof o.page_image==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.page_image)?'<img class="source-page" src="'+o.page_image+'" alt="Original source page">':'';
     const figure=typeof o.source_figure==='string'&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(o.source_figure)?'<figure><img class="source-page" src="'+o.source_figure+'" alt="Figure from source slide"><figcaption>Figure from source slide</figcaption></figure>':'';
-    return '<section data-library-excerpt><h3>'+esc(o.title)+'</h3><p class="subtle">'+esc(o.locator)+'</p>'+
+    return '<section data-library-excerpt><h3>'+esc(o.title)+'</h3><p class="subtle" data-source-locator>'+esc(o.locator)+'</p>'+
       '<div data-board-pdf data-board-media-state="'+esc(o.pageStatus||'loading')+'"></div>'+image+figure+
       '<div data-source-fallback>'+(o.blocks?.length?renderSourceBlocks(o.blocks,esc):'<p data-board-block="0">'+esc(o.text)+'</p>')+'</div></section>';
   }
   const pdfMounts=new WeakMap();
+  function activeMarkHost(root){
+    const active=root?.querySelector?.('[data-board-pdf][data-active]');
+    return active?active.querySelector('[data-board-mark-host]'):root?.querySelector?.('[data-board-mark-host]');
+  }
+  function setPdfZoom(root,zoom){
+    root?.querySelectorAll?.('[data-board-pdf]').forEach(host=>pdfMounts.get(host)?.setZoom?.(zoom));
+  }
   function activateBoardPdf(){
     const host=boardRoot()?.querySelector?.('[data-board-pdf]'),o=state.overlay,current=state;
     if(!host||o?.format!=='library_excerpt'||pdfMounts.has(host))return;
-    pdfMounts.set(host,{});
-    const ref={resource_id:o.resource_id,revision:o.revision,part:o.part},key=JSON.stringify(ref);
+    pdfMounts.set(host,{});host.dataset.active='';
+    const initialPart=o.part,ref={resource_id:o.resource_id,revision:o.revision,part:initialPart};
+    const valid=()=>current===state&&current.overlay===o&&host.isConnected;
+    const loadAsset=async part=>{
+      const reference={...ref,part},key=JSON.stringify(reference);
+      let asset=current.pageAssets.get(key);
+      if(!asset){asset=await readBoardPdf(libraryRequest,reference);if(!valid())throw Error('superseded');
+        current.pageAssets.set(key,asset);
+        if(current.pageAssets.size>8)current.pageAssets.delete(current.pageAssets.keys().next().value)}
+      return asset;
+    };
+    const mount=(element,asset,part)=>{
+      const instance=mountBoardPdf(element,asset,{zoom:current.viewSettings.zoom,
+        marks:element.hasAttribute('data-active')?current.marks:(current.pageMarks?.get(part)||[]),
+        onState:(status,detail)=>{
+          if(!valid()||!element.isConnected)return;
+          if(element.hasAttribute('data-active')){
+            o.pageStatus=status;o.pageInfo=detail;
+            if(status==='failed')current.status='Original page rendering failed. The readable source text remains available.';
+            else{const fallback=boardRoot()?.querySelector('[data-source-fallback]');if(fallback)fallback.hidden=true;
+              if(current.restoredPosition){restoreViewport();current.restoredPosition=null}}
+            refreshStatus();scheduleView();
+          }
+          if(status==='rendered')element.style.minHeight='';
+        }});
+      pdfMounts.set(element,instance);
+    };
     (async()=>{
       try{
-        let asset=current.pageAssets.get(key);
-        if(!asset){asset=await readBoardPdf(libraryRequest,ref);if(current!==state||current.overlay!==o)return;current.pageAssets.set(key,asset)}
-        if(!host.isConnected||current!==state||current.overlay!==o)return;
-        const mount=mountBoardPdf(host,asset,{zoom:current.viewSettings.zoom,marks:current.marks,onState:(status,detail)=>{
-          if(current!==state||current.overlay!==o||!host.isConnected)return;
-          o.pageStatus=status;o.pageInfo=detail;
-          if(status==='failed')current.status='Original page rendering failed. The readable source text remains available.';
-          else{host.dataset.boardMediaState='rendered';const fallback=boardRoot()?.querySelector?.('[data-source-fallback]');if(fallback)fallback.hidden=true;if(current.restoredPosition){restoreViewport();current.restoredPosition=null}}
-          refreshStatus();scheduleView();
-        }});
-        pdfMounts.set(host,mount);
+        const asset=await loadAsset(initialPart);if(!valid())return;
+        mount(host,asset,initialPart);
+        if(asset.pages<2||asset.pages>150)return;
+        const index=await libraryRequest('library.read',{...ref,index_only:true});
+        if(!valid()||!index.ok||!index.complete)return;
+        const rows=index.document_index||[],byPage=new Map();
+        for(const row of rows){
+          const match=row.locator.match(/^(?:page|slide) (\d+)$/);
+          if(match&&!byPage.has(Number(match[1])))byPage.set(Number(match[1]),row.part);
+        }
+        if(byPage.size<2||!byPage.has(asset.page))return;
+        byPage.set(asset.page,initialPart);
+        const viewport=host.closest('[data-board-viewport]'),wrapper=document.createElement('div');
+        if(!viewport||typeof IntersectionObserver!=='function')return;
+        wrapper.dataset.boardPages='';host.replaceWith(wrapper);
+        const entries=[],pending=new Set(),near=new Set();
+        let observer,frame=0,closed=false,activePage=asset.page,queue=Promise.resolve();
+        const height=Math.max(320,wrapper.clientWidth*1.3||host.clientWidth*1.3||520);
+        for(let page=1;page<=asset.pages;page++){
+          const element=page===asset.page?host:document.createElement('div');
+          element.dataset.boardPdf='';element.dataset.pageNumber=String(page);
+          if(page!==asset.page){
+            element.dataset.boardMediaState='loading';element.style.minHeight=height+'px';
+            element.textContent=byPage.has(page)?'Page '+page:'Page '+page+' has no indexed text.';
+          }
+          wrapper.append(element);entries.push({element,page,part:byPage.get(page)});
+          if(byPage.has(page)){
+            const id='library:'+ref.resource_id+':'+ref.revision+':'+byPage.get(page);
+            const holder=page===asset.page?boardRoot()?.querySelector('[data-inserts-for]'):document.createElement('div');
+            if(holder){holder.dataset.insertsFor=id;wrapper.append(holder);holder.innerHTML=teachingInsertHtml(current.inserts?.get(id)||[])}
+          }
+        }
+        function activate(entry){
+          if(closed||!valid()||entry.page===activePage||entry.part===undefined)return;
+          saveBoard();
+          current.pageMarks??=new Map();current.pageMarks.set(o.part,current.marks);
+          for(const item of entries)item.element.removeAttribute('data-active');
+          entry.element.dataset.active='';activePage=entry.page;
+          o.part=entry.part;o.locator=(asset.page===entry.page?rows.find(r=>r.part===initialPart)?.locator:null)||
+            (rows.find(r=>r.part===entry.part)?.locator||'page '+entry.page);
+          o.text='';o.pageInfo={page:entry.page,pages:asset.pages};o.pageStatus=entry.element.dataset.boardMediaState;
+          current.documentReadGeneration=(current.documentReadGeneration||0)+1;
+          current.marks=current.pageMarks.get(o.part)||[];current.markOwner=displayed().id;
+          pdfMounts.get(entry.element)?.setMarks?.(current.marks);
+          const content=boardRoot()?.querySelector('[data-board-content]');if(content)content.dataset.boardId=current.markOwner;
+          const label=boardRoot()?.querySelector('[data-source-locator]');if(label)label.textContent=o.locator;
+          persistence.open(current.markOwner);notifyBoard();void restoreTeachingInserts(current.markOwner,true);
+          const part=o.part;
+          void libraryRequest('library.read',{...ref,part,text_only:true}).then(r=>{
+            if(valid()&&o.part===part&&r.ok){o.text=r.text;scheduleView()}
+          });
+        }
+        function update(){
+          frame=0;if(closed||!valid())return;
+          const bounds=viewport.getBoundingClientRect(),center=(bounds.top+bounds.bottom)/2;
+          const candidates=entries.filter(x=>x.part!==undefined&&x.element.isConnected);
+          candidates.sort((a,b)=>Math.abs((a.element.getBoundingClientRect().top+a.element.getBoundingClientRect().bottom)/2-center)-
+            Math.abs((b.element.getBoundingClientRect().top+b.element.getBoundingClientRect().bottom)/2-center));
+          if(candidates[0])activate(candidates[0]);
+        }
+        const onScroll=()=>{if(!frame)frame=requestAnimationFrame(update)};
+        observer=new IntersectionObserver(records=>{
+          for(const record of records){
+            const entry=entries.find(x=>x.element===record.target);if(!entry)continue;
+            if(record.isIntersecting){
+              near.add(entry.page);
+              if(entry.part===undefined||pdfMounts.has(entry.element)||pending.has(entry.page))continue;
+              pending.add(entry.page);
+              queue=queue.then(async()=>{
+                if(closed||!valid()||!near.has(entry.page))return;
+                const pageAsset=await loadAsset(entry.part);
+                if(closed||!valid()||!near.has(entry.page))return;
+                entry.element.replaceChildren();mount(entry.element,pageAsset,entry.part);
+              }).catch(()=>{if(entry.element.isConnected){entry.element.textContent='Page '+entry.page+' could not be loaded.';entry.element.dataset.boardMediaState='failed'}})
+                .finally(()=>pending.delete(entry.page));
+            }else{
+              near.delete(entry.page);
+              if(entry.page!==activePage&&pdfMounts.has(entry.element)){
+                pdfMounts.get(entry.element)?.destroy?.();pdfMounts.delete(entry.element);
+                entry.element.replaceChildren();entry.element.style.minHeight=height+'px';
+                entry.element.dataset.boardMediaState='loading';entry.element.textContent='Page '+entry.page;
+              }
+            }
+          }
+        },{root:viewport,rootMargin:'900px 0px'});
+        for(const entry of entries)observer.observe(entry.element);
+        viewport.addEventListener('scroll',onScroll,{passive:true});
+        current.pdfController={destroy(){
+          closed=true;observer.disconnect();viewport.removeEventListener('scroll',onScroll);
+          if(frame)cancelAnimationFrame(frame);
+          for(const entry of entries){pdfMounts.get(entry.element)?.destroy?.();pdfMounts.delete(entry.element)}
+        }};
+        if(asset.page>1){
+          const bounds=host.getBoundingClientRect(),view=viewport.getBoundingClientRect();
+          viewport.scrollTop+=bounds.top-view.top;
+        }
       }catch(error){
-        if(current===state&&current.overlay===o&&host.isConnected){o.pageStatus='failed';host.dataset.boardMediaState='failed';
+        if(valid()){o.pageStatus='failed';host.dataset.boardMediaState='failed';
           const code=/^[a-z_]{2,48}$/.test(error?.message||'')?error.message:'original_page_unavailable';
           host.dataset.boardFailure=code;current.status='Original page unavailable ('+code+'). The source text remains available.';refreshStatus();scheduleView()}
       }
@@ -321,6 +439,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(page||last||next||previous){
       if(!pages.length)return {ok:false,status:'page_mapping_unavailable'};
       if(last&&!index.complete)return {ok:false,status:'index_incomplete'};
+      if(last&&o.pageInfo?.pages&&!pages.some(r=>Number(r.locator.split(' ')[1])===o.pageInfo.pages))return {ok:false,status:'page_text_unavailable'};
       const labels=[...new Set(pages.map(r=>r.locator))],at=labels.indexOf(o.locator);
       const label=last?labels.at(-1):page?labels.find(l=>Number(l.split(' ')[1])===Number(page[1])):labels[at+(next?1:-1)];
       selected=rows.filter(r=>r.locator===label);
@@ -368,7 +487,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       return await workspaceAction({action:'prepare',title:draft.title,topic:draft.topic,content:draft.content,answer_key:draft.answer_key,source});
     }catch{return {ok:false,status:'draft_unconfirmed'}}
   }
-  async function restoreTeachingInserts(id){
+  async function restoreTeachingInserts(id,renderOnly=false){
     const current=state;if(!id.startsWith('library:'))return;
     current.insertLoads??=new Set();if(current.insertLoads.has(id))return;current.insertLoads.add(id);
     const found=await workspaceRequest('workspace.search',{query:'@anchor:'+id});
@@ -378,8 +497,10 @@ export function createUnitReader({request,getScope,escape:esc}){
       const r=await workspaceRequest('workspace.get',{id:item.id,revision:item.revision});
       if(r.ok&&r.material)materials.push(r.material);
     }
-    if(current!==state||displayed().id!==id||!materials.length)return;
-    current.inserts??=new Map();current.inserts.set(id,materials);publish();
+    if(current!==state||!materials.length)return;
+    current.inserts??=new Map();current.inserts.set(id,materials);
+    if(renderOnly){for(const holder of boardRoot()?.querySelectorAll('[data-inserts-for]')||[])if(holder.dataset.insertsFor===id)holder.innerHTML=teachingInsertHtml(materials);return}
+    if(displayed().id===id)publish();
   }
   async function workspaceRequest(operation,payload){
     const current=state,s=getScope(),fingerprint=JSON.stringify([operation,payload]);
@@ -459,13 +580,16 @@ export function createUnitReader({request,getScope,escape:esc}){
     }
     return {ok:false,status:'unsupported_action'};
   }
-  function boardWrap(content){
-    const inserts=state.inserts?.get(displayed().id)||[];
-    const additions=inserts.map(m=>'<section class="board-answer"><h3>'+esc(m.title)+'</h3>'+
+  function teachingInsertHtml(inserts){
+    return inserts.map(m=>'<section class="board-answer"><h3>'+esc(m.title)+'</h3>'+
       (m.anchor.includes('|')?'<small>Added below the source · '+esc(m.anchor.split('|').slice(1).join('|'))+'</small>':'')+
       '<p contenteditable="plaintext-only" role="textbox" aria-label="Edit '+esc(m.title)+'" data-teaching-edit="'+esc(m.id)+'">'+
       esc(state.unsyncedInserts?.get(m.id)??m.content)+'</p></section>').join('');
-    return '<div class="board-viewport" data-board-viewport><div data-board-content data-board-id="'+esc(displayed().id)+'">'+content+additions+'</div></div>';
+  }
+  function boardWrap(content){
+    const id=displayed().id,additions=teachingInsertHtml(state.inserts?.get(id)||[]);
+    return '<div class="board-viewport" data-board-viewport><div data-board-content data-board-id="'+esc(id)+'">'+content+
+      '<div data-inserts-for="'+esc(id)+'">'+additions+'</div></div></div>';
   }
   if(typeof document.addEventListener==='function'){
     document.addEventListener('input',event=>{
@@ -476,7 +600,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       const el=event.target?.closest?.('[data-teaching-edit]');if(!el)return;
       const current=state,id=el.dataset.teachingEdit,text=current.unsyncedInserts?.get(id);
       if(!text?.trim())return;
-      const boardId=displayed().id,m=current.inserts?.get(boardId)?.find(x=>x.id===id);
+      const boardId=el.closest('[data-inserts-for]')?.dataset.insertsFor||displayed().id,m=current.inserts?.get(boardId)?.find(x=>x.id===id);
       if(!m||text===m.content){current.unsyncedInserts?.delete(id);return}
       const r=await workspaceRequest('workspace.save',{id,expected_revision:m.revision,title:m.title,topic:m.topic,
         content:text,answer_key:m.answer_key||'',source:m.source||null,anchor:m.anchor||'',status:m.status});
@@ -626,7 +750,7 @@ export function createUnitReader({request,getScope,escape:esc}){
   function activateMedia(){
     const explanation=document.querySelector('[data-teacher-media] [data-media-explanation]');
     if(explanation&&state.mediaExplanation)explanation.textContent=state.mediaExplanation;
-    const markHost=boardRoot()?.querySelector?.('[data-board-mark-host]');
+    const markHost=activeMarkHost(boardRoot());
     if(markHost&&!markHost.querySelector('.board-mark-layer'))markHost.insertAdjacentHTML('beforeend',markSvg(state.marks));
     activateTeacherMedia(document,{onReceipt:async(key,kind,figure)=>{
       const current=state,overlay=current.overlay;
