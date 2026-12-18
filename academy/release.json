@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-18T17:48:46.641Z",
+  "built": "2026-12-18T19:19:11.991Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -10,12 +10,12 @@
     {
       "path": "ai-text-ui.mjs",
       "bytes": 12260,
-      "sha256": "5e56e0c75782d39aecbabf3a222b890c1a191bf2947bcc3ced13d0b871a51d6a"
+      "sha256": "09bee02fff12c17b1b4138249f77aadfc86bb040ce1a75219ea0c687b12a10cd"
     },
     {
       "path": "app.js",
-      "bytes": 128397,
-      "sha256": "fbc633799151dd2970623e5c04f7da0673baac2a219e87e1717b5a687bf6f8c4"
+      "bytes": 128748,
+      "sha256": "d8c68594c74f3b501eafdbdbe35968c9315c88b8d15f49f1e3d81fa88597d335"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -29,8 +29,8 @@
     },
     {
       "path": "classroom-tools.mjs",
-      "bytes": 21476,
-      "sha256": "4c0b04c47c30462931179f09e17ee289e9270a09620c738d6fd431f537251844"
+      "bytes": 22796,
+      "sha256": "0d41a8107df656ee9a2bd6e8c2ba4aafb8f75974b8c9b9897fb1aa10bd9ec74c"
     },
     {
       "path": "conversation-adapter.mjs",
@@ -40,7 +40,7 @@
     {
       "path": "index.html",
       "bytes": 14874,
-      "sha256": "edc7965c36474596e626c3323102578a7563a94d493661f208c6dfa8b1d92dc0"
+      "sha256": "647b6995f77c910932218ce4dcc9aea7af9246d520417522b5669f0370da795a"
     },
     {
       "path": "learner-recall.mjs",
@@ -50,7 +50,7 @@
     {
       "path": "lesson-camera.mjs",
       "bytes": 5266,
-      "sha256": "46357e123b27c794e472bdf548d620f090a1bf34cae9dcff32c78120c87fa30b"
+      "sha256": "2b7eb0bba28df3a4a8abcb8159442aa0f964ba2c68149983d905484d75680d77"
     },
     {
       "path": "live-view.mjs",
@@ -60,7 +60,7 @@
     {
       "path": "liveavatar-adapter.mjs",
       "bytes": 10606,
-      "sha256": "791c3525f4d4fd600d08503924b94ae163fa617fbdeb75a52a87755bb0785bd0"
+      "sha256": "eb148d83376e8f9ad5df6c1afbb7c9a1869c3ba110061d1732199efcc10fa999"
     },
     {
       "path": "livekit-sdk.mjs",
@@ -90,7 +90,7 @@
     {
       "path": "provider-benchmark-ui.mjs",
       "bytes": 9502,
-      "sha256": "6c006822ca24d4ad6c42a4cce1b4d4b1d611e70a8f8a5e562b29b53db8c16538"
+      "sha256": "27592c3f2b6eea908d9a386e39c914272a15aec1d86e2a0f23a6324b37b2421f"
     },
     {
       "path": "provider-benchmark.mjs",
@@ -104,13 +104,13 @@
     },
     {
       "path": "realtime-voice.mjs",
-      "bytes": 33065,
-      "sha256": "964fc25231e54d6d73b51003bf4a5e1367f8245475ec740d7669aed7a3490658"
+      "bytes": 33704,
+      "sha256": "2dacae1e866adb0a24d66514a8790572acbe1792d55da952a4d902004255b6cf"
     },
     {
       "path": "styles.css",
-      "bytes": 50940,
-      "sha256": "a6a49977ce2bc8ce729cbbac39b8d6002d46a3af3e867d85caba4bb9b7e0c640"
+      "bytes": 52817,
+      "sha256": "3cafb4649861f7884245b3c7eed9837842b524b0d08cc91b228cf1d0233f1476"
     },
     {
       "path": "teacher-floor.mjs",
@@ -119,13 +119,13 @@
     },
     {
       "path": "teacher-media-ui.mjs",
-      "bytes": 5414,
-      "sha256": "7574793784a8a08dbc65e459385c9cae4ad87672edf6c739e86481711fd318ec"
+      "bytes": 5705,
+      "sha256": "9f28b215171fe2873e520042de0ff6da220f7d382f4cc717a5722c0e11d57861"
     },
     {
       "path": "teacher-stage.mjs",
       "bytes": 4962,
-      "sha256": "97843be56513a3975a97754bc8319d9c1897b72e6c374af6ab580fb62ca13136"
+      "sha256": "6a7617489666c4981c3ec4f3ad6f59830026549f6da61d3558fc294197f7fa3b"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 61148,
-      "sha256": "f9c6a0552e7ddd3241fbb6bdf7d535f9d7e1c64beeba774ac2a49bc55b4668a6"
+      "bytes": 67346,
+      "sha256": "8cce8081df921ef34da091ded0c85d3e2cf8e50bc607d8ca5c4746af9ded0a43"
     },
     {
       "path": "unit-visuals.mjs",
@@ -151,6 +151,21 @@
       "path": "vendor/livekit-client.umd.js",
       "bytes": 655696,
       "sha256": "d82d9d2075fd0b0dfb28d3f00f2e6149932f2f04289f00c29f0bbb18cc246eac"
+    },
+    {
+      "path": "vendor/pdfjs/LICENSE",
+      "bytes": 10174,
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    {
+      "path": "vendor/pdfjs/pdf.min.mjs",
+      "bytes": 352645,
+      "sha256": "27fc2a057a00f92a4334ad06e17dbd7259912954e9fb7f76400bcca5fd190a9c"
+    },
+    {
+      "path": "vendor/pdfjs/pdf.worker.min.mjs",
+      "bytes": 1375838,
+      "sha256": "1baa1844c89c80a5b2797c916e75ab29254be46d8e9cb53cb6364d7aad84be36"
     },
     {
       "path": "vendor/three/GLTFLoader.js",
@@ -179,13 +194,13 @@
     },
     {
       "path": "voice-ui.mjs",
-      "bytes": 35618,
-      "sha256": "26d29919a0fdb6b2ddec5d2298131f67abf64aefc5a6acc1773713814f8f4b05"
+      "bytes": 35758,
+      "sha256": "2c180f96300b2a36a488a5ab556da3994e64a8a6bce31d89df8b59e41773cfd3"
     },
     {
       "path": "vox-avatar.mjs",
       "bytes": 14741,
-      "sha256": "b73284155d40525d87b6ca85a340704c2123e2b9f8f1d913cdd459796115b967"
+      "sha256": "020102451a30c7a839d4ed119125c0269c302e3828f24a4c7508df52cd8ac6e1"
     },
     {
       "path": "vox-persona.mjs",
@@ -193,16 +208,19 @@
       "sha256": "b8f9d35dee894c7f7c578e72b83bf7ba6287056409787ac33c40d0d1f2e1bdcc"
     },
     {
+      "path": "whiteboard-pdf.mjs",
+      "bytes": 4628,
+      "sha256": "eb1073272ff645bcba984da4768bd4a551d39e5d30c1f4d74f4c1b787c3b72de"
+    },
+    {
       "path": "whiteboard-state.mjs",
       "bytes": 2972,
       "sha256": "61ccd0660030e1df2a84fcecd5ea1efe18e6ef95590d5fa9d06a2cea39a39864"
+    },
+    {
+      "path": "whiteboard-view.mjs",
+      "bytes": 5367,
+      "sha256": "abce7f04cdb43a5dfb79c5bad6e337c65d983001eccd909566e78e9f112aad28"
     }
-  ],
-  "source_commit": "8357c8a176be8fba6c7bd62ca7568f5feceebda2",
-  "backend_version": 90,
-  "backend_deployment": "appgdep_6b257408f138819185ee3735d162d206",
-  "medulla_agent": "2.3.4",
-  "medulla_agent_required": "2.3.4",
-  "medulla_agent_verified": "managed task heartbeat and installed read-only curriculum lookup",
-  "whiteboard_revision": 2
+  ]
 }
