@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r9';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r9';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r9';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r9';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r9';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r9';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r9';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r10';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r10';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r10';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r10';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r10';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r10';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r10';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
@@ -210,18 +210,29 @@ export function createUnitReader({request,getScope,escape:esc}){
     sync();const current=state,scope=getScope();
     if(!current.scope)return {ok:false,status:'scope_unavailable',items:[]};
     const body={operation,session_id:scope.session_id,request_id:crypto.randomUUID(),payload};
+    const started=performance.now();
     try{
       let r;
       for(let attempt=0;attempt<2;attempt++){
-        for(let n=0;n<6;n++){
-          r=await request('/api/medulla/library',{method:'POST',body,timeoutMs:18000});
+        for(let n=0;n<10;n++){
+          try{r=await request('/api/medulla/library',{method:'POST',body,timeoutMs:18000})}
+          catch(error){
+            traceBoard('library_request_retry',started,{request_id:body.request_id,operation,attempt:n+1,status:'transport_error'});
+            if(n>=2)throw error;
+            await new Promise(resolve=>setTimeout(resolve,750*(n+1)));continue;
+          }
           sync();if(current!==state)return {ok:false,status:'scope_changed',items:[]};
+          traceBoard('library_request_status',started,{request_id:body.request_id,operation,attempt:n+1,status:r.result?.status||r.status||'unknown'});
+          if(r.status==='agent_offline'&&n<2){
+            await new Promise(resolve=>setTimeout(resolve,1500*(n+1)));continue;
+          }
           if(!['pending','claimed'].includes(r.status))break;
         }
         if(r.result?.status!=='scope_unavailable'||attempt===1)break;
         await new Promise(resolve=>setTimeout(resolve,500));body.request_id=crypto.randomUUID();
       }
-      return r.result||{ok:false,status:r.status||'library_unavailable',items:[]};
+      if(['pending','claimed'].includes(r?.status))return {ok:false,status:'lookup_timed_out',items:[]};
+      return r?.result||{ok:false,status:r?.status||'library_unavailable',items:[]};
     }catch{return {ok:false,status:'library_unavailable',items:[]}}
   }
   async function searchLibrary(input){
