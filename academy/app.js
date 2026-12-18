@@ -1,11 +1,11 @@
-import {createUnitReader} from './unit-reader.mjs?build=teachers-first-v86';
-import {ownerSession} from './owner-session.mjs?build=teachers-first-v86';
-import {createPhase3UI} from './phase3-ui.mjs?build=teachers-first-v86';
-import {readLearnerRecall} from './learner-recall.mjs?build=teachers-first-v86';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=teachers-first-v86';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=teachers-first-v86';
-import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=teachers-first-v86';
-import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=teachers-first-v86';
+import {createUnitReader} from './unit-reader.mjs?build=whiteboard-v88';
+import {ownerSession} from './owner-session.mjs?build=whiteboard-v88';
+import {createPhase3UI} from './phase3-ui.mjs?build=whiteboard-v88';
+import {readLearnerRecall} from './learner-recall.mjs?build=whiteboard-v88';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=whiteboard-v88';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=whiteboard-v88';
+import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=whiteboard-v88';
+import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=whiteboard-v88';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
@@ -708,6 +708,9 @@ snapshot:()=>entryMode==='home'?null:ownerConversation?{learner:'mr_vox_owner',s
   classroomTool:async call=>{
     if(busy||pending)throw Error('The Academy is resolving an earlier save; the classroom action was not confirmed.');
     if(call.learner!==learner||call.session_id!==sid||!call.run_id||!call.call_id||!call.operation_id)throw Error('The classroom action is not bound to the active lesson.');
+      if(call.name==='get_whiteboard_context')return unitReader.readBoard();
+      if(call.name==='highlight_whiteboard')return unitReader.highlightBoard(call.arguments);
+      if(call.name==='show_library_source')return await unitReader.showLibrary(call.arguments?.query||'');
       if(call.name==='record_media_feedback')return unitReader.mediaFeedback(call.arguments?.feedback);
       if(call.name==='return_from_media')return unitReader.returnFromMedia();
       if(call.name==='show_curriculum_media')return unitReader.showMedia(call.arguments);
@@ -809,5 +812,5 @@ window.addEventListener('academy-owner-connected',async()=>{generation++;learner
 window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 render();updateVoices();void ownerSession.restore();
 
-await import('./teacher-stage.mjs?build=teachers-first-v86');
-await import('./voice-ui.mjs?build=teachers-first-v86');
+await import('./teacher-stage.mjs?build=whiteboard-v88');
+await import('./voice-ui.mjs?build=whiteboard-v88');

@@ -1,0 +1,44 @@
+// A request may replace the board only while it is the latest requested view.
+export function createBoardRequests(){
+  let revision=0,pending=null;
+  return {
+    begin(kind,query=''){pending={revision:++revision,kind,query:String(query).slice(0,120)};return pending},
+    current(ticket){return !!ticket&&ticket.revision===revision},
+    finish(ticket){if(ticket?.revision===revision)pending=null},
+    invalidate(){revision++;pending=null},
+    pending(){return pending?{...pending}:null}
+  };
+}
+
+export function describeBoard(view,overlay){
+  if(overlay){
+    const o=overlay;
+    if(o.format==='library_excerpt')return {id:'library:'+o.resource_id+':'+o.revision+':'+o.part,kind:'library_excerpt',title:o.title,section:o.locator,part:o.part,revision:o.revision,text:o.text };
+    if(o.format==='teacher_media')return {id:'media:'+o.item.key,kind:o.item.kind||'media',title:o.item.title,source:o.item.source_url,text:o.item.evidence||'',state:o.displayState||'loading'};
+    if(o.format==='local_visual')return {id:'visual:'+o.visual_id,kind:'diagram',title:o.visual_id};
+    if(o.format==='notes_excerpt')return {id:'notes:'+o.notes.objective_id,kind:'notes',title:o.notes.section_title,text:o.notes.cues.map(c=>c.label+' '+c.note).join('\n')};
+    if(o.format==='diagram')return {id:'diagram:'+o.diagram_id,kind:'diagram',title:o.title,text:o.description};
+    if(o.format==='answer')return {id:'answer',kind:'answer',title:'Mr. Vox’s response',text:o.text};
+    if(o.format==='catalog'||o.format==='library')return {id:o.format,kind:o.format,title:o.query||'Curriculum search'};
+    return {id:o.format||'activity',kind:o.format||'activity',title:o.format||'Activity'};
+  }
+  if(view?.activity)return {id:'activity:'+JSON.stringify([view.anchor,view.version]),kind:view.activity.format||'activity',title:view.title,section:view.section_title,text:JSON.stringify(view.activity).slice(0,3000)};
+  if(view)return {id:'lesson:'+JSON.stringify(view.anchor),kind:'lesson',title:view.title,section:view.section_title,text:[view.segment?.label,view.segment?.note,view.segment?.check].filter(Boolean).join('\n')};
+  return {id:'empty',kind:'empty',title:'Whiteboard'};
+}
+
+export function boardElementMatches(root,id){
+  const el=root?.querySelector?.('[data-board-content]');
+  return !!el&&el.dataset.boardId===id;
+}
+
+export function renderSourceBlocks(blocks,escape){
+  if(!Array.isArray(blocks)||!blocks.length)return '';
+  return blocks.map((b,i)=>{
+    const attr=' data-board-block="'+i+'"';
+    if(b.kind==='table'&&Array.isArray(b.rows))return '<table class="source-table"'+attr+'><tbody>'+b.rows.map(row=>'<tr>'+row.map(cell=>'<td>'+escape(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+    if(b.kind==='heading')return '<h4'+attr+'>'+escape(b.text||'')+'</h4>';
+    if(b.kind==='bullet')return '<ul><li'+attr+'>'+escape(b.text||'')+'</li></ul>';
+    return '<p'+attr+'>'+escape(b.text||'')+'</p>';
+  }).join('');
+}

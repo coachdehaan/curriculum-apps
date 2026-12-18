@@ -31,6 +31,17 @@ export function teacherMediaFigure(item,esc){
   if(!body)body='<p><a target="_blank" rel="noopener noreferrer" href="'+esc(source)+'">Open original resource</a></p>';
   return '<figure class="board-visual" data-teacher-media="'+esc(item.key)+'">'+body+'<figcaption>'+esc(item.title)+' · '+esc(item.artist)+' · '+(license?'<a target="_blank" rel="noopener noreferrer" href="'+esc(license)+'">'+esc(item.license)+'</a>':esc(item.license))+' · <a target="_blank" rel="noopener noreferrer" href="'+esc(source)+'">Original source</a></figcaption><p data-media-fallback hidden><a target="_blank" rel="noopener noreferrer" href="'+esc(source)+'">Open the original source</a></p><p data-media-explanation></p></figure>';
 }
+// Image candidates are loaded before replacing the current board.
+export function prepareTeacherMedia(item){
+  if(item?.provider!=='commons')return Promise.resolve(true);
+  const url=allowed(item.url,['upload.wikimedia.org','commons.wikimedia.org']);
+  if(!url||typeof Image!=='function')return Promise.resolve(false);
+  return new Promise(resolve=>{
+    const img=new Image(),timer=setTimeout(()=>finish(false),6000);
+    function finish(ok){clearTimeout(timer);img.onload=null;img.onerror=null;resolve(ok)}
+    img.onload=()=>finish(img.naturalWidth>0);img.onerror=()=>finish(false);img.src=url;
+  });
+}
 export function activateTeacherMedia(root,{onReceipt,onFailure}){
   for(const figure of root.querySelectorAll('[data-teacher-media]')){
     if(activated.has(figure))continue;activated.add(figure);
@@ -41,10 +52,10 @@ export function activateTeacherMedia(root,{onReceipt,onFailure}){
     else if(frame)youtubeApi().then(YT=>{
       if(!figure.isConnected)return;
       const timer=setTimeout(fail,10000);
-      const player=new YT.Player(frame,{events:{onReady:()=>{clearTimeout(timer);ready('displayed')},onStateChange:e=>{if(e.data===1)ready('playing')},onError:()=>{clearTimeout(timer);fail()}}});
+      const player=new YT.Player(frame,{events:{onReady:()=>{clearTimeout(timer);ready('player_ready')},onStateChange:e=>{if(e.data===1)ready('playing')},onError:()=>{clearTimeout(timer);fail()}}});
       players.set(figure,player);
     }).catch(fail);
-    else if(simulation){simulation.addEventListener('load',()=>ready('displayed'),{once:true});simulation.addEventListener('error',fail,{once:true})}
+    else if(simulation){simulation.addEventListener('load',()=>ready('interactive_ready'),{once:true});simulation.addEventListener('error',fail,{once:true})}
     else ready('link');
   }
 }
