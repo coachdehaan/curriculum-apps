@@ -202,5 +202,7 @@
   "backend_version": 88,
   "backend_deployment": "appgdep_6b256eb1cc3081919a3cd90a8a00726b",
   "medulla_agent_required": "2.3.3",
-  "whiteboard_revision": 1
+  "whiteboard_revision": 1,
+  "medulla_agent": "2.3.3",
+  "medulla_agent_verified": "managed task heartbeat and installed read-only curriculum lookup"
 }
