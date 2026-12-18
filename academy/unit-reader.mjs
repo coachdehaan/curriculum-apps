@@ -1,9 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg} from './whiteboard-view.mjs?build=whiteboard-v92';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92';
+import {captureBoardView,captureBoardImage,validMark,markSvg} from './whiteboard-view.mjs?build=whiteboard-v92-r2';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r2';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r2';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r2';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r2';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r2';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r2';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
@@ -12,6 +13,32 @@ export function createUnitReader({request,getScope,escape:esc}){
   const beginBoard=(kind,query='')=>boardRequests.begin(kind,query);
   const isCurrent=(ticket,current)=>current===state&&boardRequests.current(ticket);
   const displayed=()=>describeBoard(state.view,state.overlay);
+  const persistence=createWhiteboardPersistence({request,getScope,apply:restoreBoard,status:message=>{
+    state.boardSaveStatus=message;refreshStatus();
+  }});
+  function saveBoard(){
+    if(state.restoringBoard||!matchesBoard())return;
+    state.restoredPosition=null;
+    const v=snapshot();persistence.change(displayed().id,{zoom:state.viewSettings.zoom||1,position:v.position,
+      marks:state.marks,selected_block:state.selectedBoardBlock??null});
+  }
+  function restoreViewport(){
+    const vp=boardRoot()?.querySelector?.('[data-board-viewport]'),p=state.restoredPosition;if(!vp||!p)return;
+    state.restoringBoard=true;
+    vp.scrollLeft=p.x*Math.max(0,vp.scrollWidth-vp.clientWidth);vp.scrollTop=p.y*Math.max(0,vp.scrollHeight-vp.clientHeight);
+    const current=state;setTimeout(()=>{current.restoringBoard=false},350);
+  }
+  function restoreBoard(saved){
+    if(!matchesBoard())return;
+    state.marks=saved.marks||[];state.markOwner=displayed().id;state.viewSettings.zoom=saved.zoom||1;
+    state.selectedBoardBlock=saved.selected_block??null;state.restoredPosition=saved.position;
+    const root=boardRoot(),pdf=root?.querySelector('[data-board-pdf]'),host=root?.querySelector('[data-board-mark-host]');
+    if(pdf)pdfMounts.get(pdf)?.setZoom?.(state.viewSettings.zoom);
+    else root?.querySelectorAll('[data-board-mark-host]').forEach(el=>{el.style.width=(state.viewSettings.zoom*100)+'%'});
+    if(host){host.querySelector('.board-mark-layer')?.remove();host.insertAdjacentHTML('beforeend',markSvg(state.marks))}
+    if(state.selectedBoardBlock!==null)for(const b of root.querySelectorAll('[data-board-block]'))b.classList.toggle('board-highlight',Number(b.dataset.boardBlock)===state.selectedBoardBlock);
+    requestAnimationFrame(restoreViewport);scheduleView();
+  }
   const matchesBoard=()=>boardElementMatches(document.getElementById('unit-board'),displayed().id);
   function traceBoard(stage,started,details={}){
     const entry={stage,elapsed_ms:Math.round(performance.now()-started),...details};
@@ -36,6 +63,7 @@ export function createUnitReader({request,getScope,escape:esc}){
   function scheduleView(){if(viewTimer!==null)return;viewTimer=setTimeout(()=>{viewTimer=null;notifyBoard()},180)}
   if(typeof document.addEventListener==='function'){
     document.addEventListener('scroll',scheduleView,true);document.addEventListener('selectionchange',scheduleView);
+    document.addEventListener('scroll',event=>{if(event.target?.matches?.('[data-board-viewport]'))saveBoard()},true);
     window.addEventListener?.('resize',scheduleView);window.addEventListener?.('scroll',scheduleView,{passive:true});
   }
   function setBoardView({action='',zoom=1,section=''}={}){
@@ -52,7 +80,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       found.scrollIntoView?.({block:'nearest'});state.selectedBoardBlock=Number(found.dataset.boardBlock);
     }else if(['up','down'].includes(action))viewport.scrollBy?.({top:(action==='up'?-1:1)*viewport.clientHeight*.75,behavior:'auto'});
     else return {ok:false,status:'invalid_view_action'};
-    scheduleView();return {ok:true,view:snapshot()};
+    scheduleView();saveBoard();return {ok:true,view:snapshot()};
   }
   function markBoard({action='',x=0,y=0,x2=x,y2=y,points=[]}={}){
     sync();if(!matchesBoard())return {ok:false,status:'board_unconfirmed'};
@@ -65,7 +93,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       if(state.marks.length>=24)return {ok:false,status:'mark_limit'};state.marks.push(mark)}
     const host=boardRoot()?.querySelector?.('[data-board-mark-host]');
     if(host){host.querySelector('.board-mark-layer')?.remove();host.insertAdjacentHTML?.('beforeend',markSvg(state.marks))}
-    scheduleView();return {ok:true,view:snapshot()};
+    scheduleView();saveBoard();return {ok:true,view:snapshot()};
   }
   function highlightBoard({text='',index=-1}={}){
     sync();const root=document.getElementById('unit-board');if(!matchesBoard())return {ok:false,status:'board_unconfirmed'};
@@ -74,13 +102,14 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!block)return {ok:false,status:'block_unavailable'};
     for(const b of blocks)b.classList.toggle('board-highlight',b===block);
     state.selectedBoardBlock=Number(block.dataset.boardBlock);block.scrollIntoView?.({block:'nearest'});
+    saveBoard();
     return {ok:true,index:state.selectedBoardBlock,text:block.textContent.slice(0,1100)};
   }
   function refreshStatus(){
     const root=document.getElementById('unit-board');if(!root)return;
     const answer=root.querySelector('[data-board-answer]'),status=root.querySelector('[data-board-status]');
     if(answer){answer.textContent=state.lastAnswer||'';answer.hidden=!state.lastAnswer}
-    if(status)status.textContent=state.status||'';
+    if(status)status.textContent=state.status||state.boardSaveStatus||'';
   }
   const key=()=>{const s=getScope();return s.active?s.learner+'|'+s.session_id:''};
   function sync(){const k=key();if(k!==state.scope){boardRequests.invalidate();state=fresh(k)}}
@@ -96,10 +125,11 @@ export function createUnitReader({request,getScope,escape:esc}){
   function publish(){
     const el=boardRoot(),vp=el?.querySelector?.('[data-board-viewport]'),position=vp?{top:vp.scrollTop,left:vp.scrollLeft}:null;
     const id=displayed().id,changed=state.markOwner!==id;
-    if(changed){state.marks=[];state.markOwner=id;state.viewSettings={zoom:1};state.selectedBoardBlock=null}
+    if(changed){state.marks=[];state.markOwner=id;state.viewSettings={zoom:1};state.selectedBoardBlock=null;state.restoredPosition=null;state.boardSaveStatus=''}
     if(el)el.outerHTML=panel();
     const next=boardRoot()?.querySelector?.('[data-board-viewport]');
     if(next&&position&&!changed){next.scrollTop=position.top;next.scrollLeft=position.left}
+    if(matchesBoard())persistence.open(id);
     notifyBoard();queueMicrotask(()=>{activateMedia();activateBoardPdf()});
     window.dispatchEvent?.(new Event('academy-board-step'));
   }
@@ -242,7 +272,7 @@ export function createUnitReader({request,getScope,escape:esc}){
           if(current!==state||current.overlay!==o||!host.isConnected)return;
           o.pageStatus=status;o.pageInfo=detail;
           if(status==='failed')current.status='Original page rendering failed. The readable source text remains available.';
-          else{host.dataset.boardMediaState='rendered';const fallback=boardRoot()?.querySelector?.('[data-source-fallback]');if(fallback)fallback.hidden=true}
+          else{host.dataset.boardMediaState='rendered';const fallback=boardRoot()?.querySelector?.('[data-source-fallback]');if(fallback)fallback.hidden=true;if(current.restoredPosition){restoreViewport();current.restoredPosition=null}}
           refreshStatus();scheduleView();
         }});
         pdfMounts.set(host,mount);
@@ -263,7 +293,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       const o=state.overlay,content=o?.format==='library_excerpt'?libraryContent(o):o?.format==='teacher_media'?teacherMediaFigure(o.item,esc):o?.format==='local_visual'?visualFigure(o.visual_id):o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
       return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Whiteboard</h2>'+boardWrap(content)+
         '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" required></label><button class="secondary" type="submit">Send</button></form>'+
-        (state.pendingText?button('Check earlier response','check-text'):'')+'<p class="board-answer" data-board-answer role="status"'+(!state.lastAnswer?' hidden':'')+'>'+esc(state.lastAnswer||'')+'</p><p data-board-status role="status">'+esc(state.status)+'</p></div></section></div>';
+        (state.pendingText?button('Check earlier response','check-text'):'')+'<p class="board-answer" data-board-answer role="status"'+(!state.lastAnswer?' hidden':'')+'>'+esc(state.lastAnswer||'')+'</p><p data-board-status role="status">'+esc(state.status||state.boardSaveStatus||'')+'</p></div></section></div>';
     }
     const a=v.anchor,s=v.segment,activity=state.overlay||v.activity;
     const note='<p class="eyebrow">SECTION '+(a.section_index+1)+' OF '+v.section_count+' · CUE '+(a.cue_index+1)+' OF '+v.cue_count+'</p>'+
@@ -308,7 +338,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       (activity?button('Return to lesson notes','resume'):'')+
       '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" placeholder="Ask a question, request practice, or save a note" required></label><button type="submit" class="secondary">Send</button></form>'+
       (state.pendingText?button('Check earlier response','check-text'):'')+(state.pendingEvidence?button('Retry save','sync-evidence'):'')+
-      '<p class="board-answer" data-board-answer role="status"'+(!state.lastAnswer?' hidden':'')+'>'+esc(state.lastAnswer||'')+'</p><p data-board-status role="status" class="subtle">'+esc(state.status)+'</p></div></section></div>';
+      '<p class="board-answer" data-board-answer role="status"'+(!state.lastAnswer?' hidden':'')+'>'+esc(state.lastAnswer||'')+'</p><p data-board-status role="status" class="subtle">'+esc(state.status||state.boardSaveStatus||'')+'</p></div></section></div>';
   }
   async function post(action,extra={},respond=true){
     sync();const current=state,s=getScope();if(!current.scope||current.busy)return null;
