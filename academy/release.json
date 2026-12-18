@@ -193,9 +193,9 @@
       "sha256": "b8f9d35dee894c7f7c578e72b83bf7ba6287056409787ac33c40d0d1f2e1bdcc"
     }
   ],
-  "source_commit": "f9c4b0755717293ce8332b2ed5b2c37c269a0751",
-  "backend_version": 86,
-  "backend_deployment": "appgdep_6b25557e77048191ad9ae06e7324b12b",
+  "source_commit": "dee411fa5f448eaa908b4c134088edc875ea0f11",
+  "backend_version": 87,
+  "backend_deployment": "appgdep_6b25580ca9848191aa2076041f7d9c63",
   "medulla_agent": "2.3.2",
-  "teachers_first_revision": 3
+  "teachers_first_revision": 4
 }
