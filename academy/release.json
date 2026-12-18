@@ -198,11 +198,11 @@
       "sha256": "61ccd0660030e1df2a84fcecd5ea1efe18e6ef95590d5fa9d06a2cea39a39864"
     }
   ],
-  "source_commit": "fc0101d40199c84faa639f462ec726034ac7b7e1",
-  "backend_version": 89,
-  "backend_deployment": "appgdep_6b2571cfb69081919485120a5f41132c",
-  "medulla_agent": "2.3.3",
-  "medulla_agent_required": "2.3.3",
+  "source_commit": "8357c8a176be8fba6c7bd62ca7568f5feceebda2",
+  "backend_version": 90,
+  "backend_deployment": "appgdep_6b257408f138819185ee3735d162d206",
+  "medulla_agent": "2.3.4",
+  "medulla_agent_required": "2.3.4",
   "medulla_agent_verified": "managed task heartbeat and installed read-only curriculum lookup",
-  "whiteboard_revision": 1
+  "whiteboard_revision": 2
 }
