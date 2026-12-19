@@ -19,7 +19,7 @@ export function createWhiteboardPersistence({request,getScope,apply,status=()=>{
         e.key??=await hash(e.id);
         const r=await send(e,'whiteboard.get',{board_key:e.key},crypto.randomUUID());
         if(!r?.ok)throw Error('unavailable');
-        e.revision=r.state?.revision||0;e.loaded=true;e.blocked=false;
+        e.revision=r.state?.revision||0;e.loaded=true;e.blocked=false;e.loadFailures=0;
         if(active===e&&!e.dirty&&r.state)apply(r.state);
         if(e.dirty&&r.state){
           const all=[...r.state.marks,...e.value.marks],unique=[...new Map(all.map(m=>[JSON.stringify(m),m])).values()];
@@ -27,7 +27,11 @@ export function createWhiteboardPersistence({request,getScope,apply,status=()=>{
           e.value={...e.value,marks:unique};if(active===e)apply({...e.value,revision:e.revision});
         }
         return true;
-      }catch{if(active===e)status('Board saving is unavailable. Your changes remain on this page.');return false}
+      }catch{
+        e.loadFailures=(e.loadFailures||0)+1;
+        if(active===e&&e.loadFailures<3){status('Reconnecting board storage.');setTimeout(()=>{if(active===e&&!e.loaded)void load(e).then(ok=>{if(ok&&e.dirty)void flush(e)})},1500*e.loadFailures)}
+        else if(active===e)status('Board saving is unavailable. Your changes remain on this page.');return false
+      }
       finally{e.loading=null}
     })();return e.loading;
   }
@@ -60,6 +64,7 @@ export function createWhiteboardPersistence({request,getScope,apply,status=()=>{
     if(!e){e={k,id,scope:{learner:s.learner,session_id:s.session_id},revision:0,version:0,dirty:false};entries.set(k,e)}
     active=e;
     if(e.blocked){e.blocked=false;e.loaded=false;e.dirty=false;e.pending=null}
+    status('');
     if(e.loaded){return}
     void load(e).then(ok=>{if(ok&&e.dirty)void flush(e)});
   }

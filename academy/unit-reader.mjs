@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r11';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r11';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r11';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r11';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r11';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r11';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r11';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r12';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r12';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r12';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r12';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r12';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r12';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r12';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
@@ -46,6 +46,9 @@ export function createUnitReader({request,getScope,escape:esc}){
     try{window.dispatchEvent(new CustomEvent('academy-whiteboard-trace',{detail:entry}))}catch{}
   }
   const boardRoot=()=>document.getElementById('unit-board');
+  function aiBoard(){
+    const v=snapshot();return {id:v.id,revision:v.revision,visible_text:v.visible_text,title:v.title,kind:v.kind,selection:v.selection,selected_block:v.selected_block};
+  }
   function snapshot(){
     const descriptor=displayed(),marks=state.markOwner===descriptor.id?state.marks:[];
     return captureBoardView({root:boardRoot(),descriptor,pending:boardRequests.pending(),revision:state.viewRevision,
@@ -493,15 +496,27 @@ export function createUnitReader({request,getScope,escape:esc}){
       source=read.source;excerpt=read.text;locator=read.locator;
     }
     if(current!==state||current.draftGeneration!==generation)return {ok:false,status:'superseded'};
-    const s=getScope(),message='PRIVATE_TEACHING_DRAFT_V1 '+String(command).slice(0,260);
+    const s=getScope(),operation_id=crypto.randomUUID(),message='PRIVATE_TEACHING_DRAFT_V1 '+String(command).slice(0,260);
     try{
-      const r=await request('/api/ai-text/send',{method:'POST',body:{learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),message,board_context:snapshot(),...(source?{draft_source:{source,text:excerpt,locator}}:{})},timeoutMs:22000});
+      const r=await request('/api/ai-text/send',{method:'POST',body:{learner:s.learner,session_id:s.session_id,operation_id,message,board_context:aiBoard(),...(source?{draft_source:{source,text:excerpt,locator}}:{})},timeoutMs:60000});
       if(current!==state||current.draftGeneration!==generation)return {ok:false,status:'superseded'};
-      if(r.status!=='COMPLETED')return {ok:false,status:'draft_unconfirmed'};
+      if(r.status!=='COMPLETED')return {ok:false,status:r.status==='FAILED_DEFINITE'?'draft_provider_failed':'draft_unconfirmed'};
       let draft;try{draft=JSON.parse(r.result.text.replace(/^```(?:json)?\s*|\s*```$/g,''))}catch{return {ok:false,status:'draft_format_unconfirmed'}}
       if(source){const o=current.overlay;if(o?.resource_id!==source.resource_id||o?.revision!==source.revision)return {ok:false,status:'superseded'}}
       return await workspaceAction({action:'prepare',title:draft.title,topic:draft.topic,content:draft.content,answer_key:draft.answer_key,source});
-    }catch{return {ok:false,status:'draft_unconfirmed'}}
+    }catch{
+      try{
+        const q=new URLSearchParams({learner:s.learner,session_id:s.session_id,operation_id});
+        const r=await request('/api/ai-text/result?'+q,{timeoutMs:15000});
+        if(r.status==='NOT_RECEIVED')return {ok:false,status:'draft_not_received'};
+        if(r.status==='FAILED_DEFINITE')return {ok:false,status:'draft_provider_failed'};
+        if(r.status==='COMPLETED'&&current===state&&current.draftGeneration===generation&&(!source||(current.overlay?.resource_id===source.resource_id&&current.overlay?.revision===source.revision))){
+          const draft=JSON.parse(r.result.text.replace(/^```(?:json)?\s*|\s*```$/g,''));
+          return await workspaceAction({action:'prepare',title:draft.title,topic:draft.topic,content:draft.content,answer_key:draft.answer_key,source});
+        }
+      }catch{}
+      return {ok:false,status:'draft_unconfirmed'};
+    }
   }
   async function restoreTeachingInserts(id,renderOnly=false){
     const current=state;if(!id.startsWith('library:'))return;
@@ -1105,10 +1120,10 @@ export function createUnitReader({request,getScope,escape:esc}){
       return;
     }
     const s=getScope(),body={learner:s.learner,session_id:s.session_id,operation_id:crypto.randomUUID(),message:t,
-      board_context:snapshot(),...(mediaKey?{media_key:mediaKey}:{})};
+      board_context:aiBoard(),...(mediaKey?{media_key:mediaKey}:{})};
     current.pendingText=body;current.busy=true;
     try{
-      const r=await request('/api/ai-text/send',{method:'POST',body,timeoutMs:22000});
+      const r=await request('/api/ai-text/send',{method:'POST',body,timeoutMs:45000});
       sync();if(state!==current)return;
       if(r.status==='COMPLETED'&&typeof r.result?.text==='string'){
         if(r.teaching_intelligence)try{window.dispatchEvent(new CustomEvent('academy-teaching-receipt',{detail:r.teaching_intelligence}))}catch{}

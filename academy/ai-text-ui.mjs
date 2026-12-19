@@ -1,4 +1,4 @@
-import {captureCameraFrame} from './camera-frame.mjs?build=whiteboard-v92-r11';
+import {captureCameraFrame} from './camera-frame.mjs?build=whiteboard-v92-r12';
 // The Academy owns identity, provider access and durable receipts. This surface has no key.
 export function mountAITextPanel({host=window.academyVoiceHost,doc=document,win=window,storage}={}){
 const teachingRoleField=()=>win.academyLiveVoice?.teachingRole?.()==='digital_mr_d'?{teacher_role:'digital_mr_d'}:{};
