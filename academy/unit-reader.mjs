@@ -1,7 +1,7 @@
 import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r24';
 import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r24';
 import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r24';
-import {createLearningDocument} from './learning-document.mjs?build=whiteboard-v92-r24';
+import {createLearningDocument} from './learning-document.mjs?build=device-r1';
 import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r24';
 import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r24';
 import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r24';
@@ -19,13 +19,13 @@ export function extractDraftProblem(content,number){
   return matches.find(x=>x.number===number)?text.slice(matches.find(x=>x.number===number).start,matches.find(x=>x.number===number).end).trim():null;
 }
 // A single board and action dispatcher for spoken and typed classroom requests.
-export function createUnitReader({request,getScope,escape:esc}){
+export function createUnitReader({request,getScope,escape:esc,useDevice}){
   const editablePilot=new URLSearchParams(globalThis.location?.search||'').get('editablePilot')==='1';
   const selectedPilot=new URLSearchParams(globalThis.location?.search||'').get('pilotDelivery');
   const pilotRoute=['local','cloud'].includes(selectedPilot)?selectedPilot:null;
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
   let state=fresh('');
-  const learning=createLearningDocument({escape:esc,
+  const learning=createLearningDocument({escape:esc,useDevice,
     ownerCall:(action,payload)=>pilotCall(action,payload),
     contextChanged:()=>notifyBoard(),
     changed:()=>{state.overlay={format:'learning_document'};publish()}});
@@ -1284,6 +1284,8 @@ export function createUnitReader({request,getScope,escape:esc}){
         }
         current.lastAnswer=r.result.text;
         current.status='';refreshStatus();
+      }else if(r.status==='FAILED_DEFINITE'&&window.academyLiveVoice?.text){
+        current.pendingText=null;current.status='No device response. Check the Mr. Vox panel or choose OpenAI backup.';refreshStatus();
       }else if(generation===current.mediaGeneration)current.status='Text response is unconfirmed. Check the original response.';
     }catch{if(current===state&&generation===current.mediaGeneration)current.status='Text response is unconfirmed. Check the original response.'}
     finally{
@@ -1346,6 +1348,6 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';publish();return}
     await checkAnswer(problem_id,value,unit);
   });
-  return{panel,learningAction,readBoard,highlightBoard,setBoardView,markBoard,readDocument,workspaceAction,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
+  return{panel,deviceLearner:()=>learning.context()?.learner||'',learningAction,deviceCommand:async message=>{const before=state.lastAnswer;await typed(message);refreshStatus();return state.lastAnswer!==before?state.lastAnswer:null},readBoard,highlightBoard,setBoardView,markBoard,readDocument,workspaceAction,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
     context:()=>{sync();return state.view||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
 }

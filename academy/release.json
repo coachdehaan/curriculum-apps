@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-19T17:44:55.576Z",
+  "built": "2026-12-19T17:47:58.722Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -8,14 +8,19 @@
   "interactive_api_audience": "public API with owner-session guards on every non-login route",
   "files": [
     {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "bytes": 2410,
+      "sha256": "72d400f0a0c9d86e22fd94a49178ea3ee521b919c1e9b150ec6885eb91a0c395"
+    },
+    {
       "path": "ai-text-ui.mjs",
       "bytes": 12264,
       "sha256": "656c5a07b6a324b2f3109232d6fe1b748150ad4263b73e57d4e9719a142430de"
     },
     {
       "path": "app.js",
-      "bytes": 129132,
-      "sha256": "541613eadb121bde9db6f4548666841158a9229bc2ed8706962f6d6e576ad8a6"
+      "bytes": 130805,
+      "sha256": "4169001cbff009a041b794984fa5ef5f2a6311249aeb096e50ea01bab0752f17"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -38,9 +43,14 @@
       "sha256": "4b54208977af48167bf1d563b334b7550ca929f8e16be990d455fdea86b2a507"
     },
     {
+      "path": "device-ai.mjs",
+      "bytes": 12534,
+      "sha256": "d731a7ad14b80baafd8642beec21d44ee110c029ded547e1b2908edaf389ce6b"
+    },
+    {
       "path": "index.html",
-      "bytes": 14882,
-      "sha256": "dc4e22af1537ebaf24636061578070622e77852a3e2dd3b5c5906f2b0b2a0ec0"
+      "bytes": 14870,
+      "sha256": "6bddbc5078a274ca694302cdb45070d658b77c572d60beed3cf979d11372eadb"
     },
     {
       "path": "learner-recall.mjs",
@@ -49,8 +59,8 @@
     },
     {
       "path": "learning-document.mjs",
-      "bytes": 16635,
-      "sha256": "a750aff54f1dba24f3b7fcb479888dfb17575cb87d96c11588be516f6e93c9f8"
+      "bytes": 17563,
+      "sha256": "3d3422a32596db05db9dc483c63a3b42e44baa71e893fee778d35ff2ccd934e3"
     },
     {
       "path": "lesson-camera.mjs",
@@ -133,14 +143,9 @@
       "sha256": "aea0d31eb2d7f520fcf1f69a46e424d81db8a9c3f9de663f7a4a637039f7666e"
     },
     {
-      "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 2410,
-      "sha256": "72d400f0a0c9d86e22fd94a49178ea3ee521b919c1e9b150ec6885eb91a0c395"
-    },
-    {
       "path": "unit-reader.mjs",
-      "bytes": 109714,
-      "sha256": "f77f37e1f9cff1c3ce0dfc47e634a820b5403440d318811ed10ce30ab42ba253"
+      "bytes": 110141,
+      "sha256": "04c5f76d3e0b4d9c7f1c18acc60d3238ea25af6294393c6c8210cc63897ef250"
     },
     {
       "path": "unit-visuals.mjs",

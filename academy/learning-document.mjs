@@ -3,7 +3,7 @@ const ORIGIN='https://mr-vox-academy.candychina16.chatgpt.site';
 const run=text=>[{text,bold:false,italic:false,underline:false,script:'normal'}];
 const plain=b=>(b.runs||[]).map(r=>r.text).join('');
 const clone=x=>structuredClone(x);
-export function createLearningDocument({ownerCall,escape:esc,changed,contextChanged}){
+export function createLearningDocument({ownerCall,escape:esc,changed,contextChanged,useDevice}){
   let doc=null,token='',timer=null,saving=null,dirty=false,epoch=0,pending=null,undo=[],drawing=false,stroke=null,message='',busy=false,preview=null,metrics=null,practiceState=null,practicePosition=null,practiceDrafts=new Map();
   const root=()=>document.querySelector('[data-learning-document]');
   const status=s=>{message=s;const el=root()?.querySelector('[data-learning-status]');if(el)el.textContent=s};
@@ -205,6 +205,21 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
     if(!target)return {ok:false,status:'heading_not_found'};
     const current=doc,at=epoch;status('Mr. Vox is preparing an explanation…');
     try{
+      if(useDevice?.()){
+        const index=doc.blocks.indexOf(target);
+        const notes=doc.blocks.slice(index+1,index+4).filter(b=>b.kind!=='heading').map(plain).join(' ').slice(0,1200);
+        const text=await window.academyLiveVoice.explainHeading(plain(target),notes);
+        if(doc!==current||epoch!==at||dirty||!useDevice())throw Error('target_changed');
+        if(!text||text.length>500)throw Error('Shorter explanation needed');
+        if(!window.confirm(text+'\n\nAdd this device-generated explanation to your private copy?')){
+          status('Private copy unchanged.');return {ok:false,status:'cancelled'};
+        }
+        remember();
+        doc.blocks.splice(index+1,0,{id:'b'+crypto.randomUUID(),kind:'paragraph',page:target.page,level:0,runs:run(text)});
+        mark();changed();
+        const saved=await flush();
+        return {ok:saved,status:saved?'saved':'save_unconfirmed'};
+      }
       const proposal=requireOk(await call('explain',{kind:doc.kind,base_version:doc.base_version,block_id:target.id,expected_revision:doc.revision}));
       if(doc!==current||epoch!==at||dirty){status('The document changed. Ask Vox again to recheck the heading.');return {ok:false,status:'target_changed'}}
       const previous=snapshot(),editable=[...(root()?.querySelectorAll('[contenteditable=true]')||[])];

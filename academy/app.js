@@ -1,4 +1,4 @@
-import {createUnitReader} from './unit-reader.mjs?build=whiteboard-v92-r24';
+import {createUnitReader} from './unit-reader.mjs?build=device-r1';
 import {ownerSession} from './owner-session.mjs?build=whiteboard-v92-r24';
 import {createPhase3UI} from './phase3-ui.mjs?build=whiteboard-v92-r24';
 import {readLearnerRecall} from './learner-recall.mjs?build=whiteboard-v92-r24';
@@ -9,11 +9,12 @@ import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=w
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
+let cloudSelected=false;
 let bootstrap=null,state=null,ownerConversation=null,entryMode='home',learner='student_alpha',sid='',tab=location.hash.slice(1)||'lesson',busy=false,connected=false,lastResult=null,lastAction='',drafts={},follow=true,notesScroll=0,lastNotesCueKey=null,pending=null,generation=0,dismissedDiagramEventId=null,dismissedSimulationEventId=null,simulationSaving=false;const simulationDrafts=new Map();
 const boundNotesBoxes=new WeakSet();
 let learnerRecall={scope:'',status:'idle',evidence:[]};const confirmedLearnerSaves=new Set();
 const phase3UI=createPhase3UI({request:api,escape:esc,getScope:()=>({active:!!state&&state.session.purpose==='LEARNING',learner,session_id:sid,ownerSession:ownerConversation?.session_id||''})});
-const unitReader=createUnitReader({request:api,escape:esc,getScope:()=>({active:entryMode==='class'&&!!state&&state.session.purpose==='LEARNING',learner,session_id:sid})});
+const unitReader=createUnitReader({useDevice:()=>!cloudSelected,request:api,escape:esc,getScope:()=>({active:entryMode==='class'&&!!state&&state.session.purpose==='LEARNING',learner,session_id:sid})});
 let catalogBrowser={scope:'',status:'Not connected yet.',items:[],selected:null,busy:false};
 function catalogPanel(){
   const c=catalogBrowser;
@@ -76,6 +77,14 @@ function controls(){
 }
 function setConnected(value){if(connected===value)return;connected=value;controls()}
 async function api(path,{method='GET',body,timeoutMs=12000}={}){
+  if(!cloudSelected){
+    if(path==='/api/ai-text/send'||path==='/api/ai-text/practice-intent'){
+      if(!ownerSession.connected||!window.academyLiveVoice?.text)return {status:'FAILED_DEFINITE'};
+      return window.academyLiveVoice.text(path,body);
+    }
+    if(path.startsWith('/api/ai-text/')||/^\/api\/voice\/(start|conversation_start|liveavatar_start|conversation_memory_evaluate)$/.test(path))
+      throw Error('This action requires the OpenAI backup.');
+  }
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
     if(!ownerSession.connected)throw Object.assign(Error('Connect your owner account to use the private Academy.'),{status:401});
@@ -668,6 +677,19 @@ document.addEventListener('change',event=>{if(event.target.id==='follow-notes'){
 $('#learner').addEventListener('change',async()=>{await stopVoice();generation++;learner=$('#learner').value;sid=oldSession();state=null;drafts={};lastResult=null;pending=recallPending();tab='lesson';render();await reconnect()});
 if(window.speechSynthesis)window.speechSynthesis.addEventListener('voiceschanged',updateVoices);
 window.academyVoiceHost={
+  deviceLearner:()=>ownerConversation?'':unitReader.deviceLearner(),
+  deviceVoice:()=>chooseLocalNarrationVoice((window.speechSynthesis?.getVoices()||[]).filter(v=>v.localService&&/^en(-|$)/i.test(v.lang))),
+  deviceContext:()=>ownerConversation?{
+    persona:ownerConversation.persona?.record?.persona,
+    memory:(ownerConversation.automatic_profile?.entries||[]).slice(0,8).map(e=>e.text)
+  }:{board:unitReader.readBoard().view,memory:unitReader.deviceLearner()?[]:(state?.notes||[]).slice(-4).map(n=>n.text)},
+  deviceCommand:message=>unitReader.deviceCommand(message),
+  deviceTopics:async()=>{
+    const id=sid,user=learner;
+    const r=await api('/api/unit/lesson',{method:'POST',body:{action:'catalog',query:'',learner:user,session_id:id}});
+    if(id!==sid||user!==learner||entryMode!=='class')throw Error('Class changed.');
+    return r.catalog.lessons.flatMap(l=>l.sections.map(s=>[s.objective_id,s.topic]));
+  },
   pathReady:()=>unitReader.pendingPath,
   classroomBoard:()=>unitReader.board(),
   refreshControls:controls,
@@ -821,4 +843,11 @@ window.addEventListener('academy-owner-disconnected',()=>{window.academyLiveVoic
 render();updateVoices();void ownerSession.restore();
 
 await import('./teacher-stage.mjs?build=whiteboard-v92-r24');
-await import('./voice-ui.mjs?build=whiteboard-v92-r24');
+function installDeviceAI({mountDevice}){
+  window.academyLiveVoice=mountDevice(window.academyVoiceHost,async()=>{
+    await import('./voice-ui.mjs?build=whiteboard-v92-r24');
+    cloudSelected=true;
+  });
+  controls();
+}
+await import('./device-ai.mjs?build=device-r1').then(installDeviceAI);
