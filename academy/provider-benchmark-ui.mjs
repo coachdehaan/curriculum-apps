@@ -1,5 +1,5 @@
-import {BENCHMARK_CASES,providerBenchmarkEligible} from './provider-catalog.mjs?build=device-memory-r3';
-import {clearBenchmarkRecords,loadBenchmarkRecords,saveBenchmarkRecord} from './provider-benchmark.mjs?build=device-memory-r3';
+import {BENCHMARK_CASES,providerBenchmarkEligible} from './provider-catalog.mjs?build=biology-editor-r1';
+import {clearBenchmarkRecords,loadBenchmarkRecords,saveBenchmarkRecord} from './provider-benchmark.mjs?build=biology-editor-r1';
 
 const SILENCE_LIMIT_MS=2000;
 

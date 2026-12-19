@@ -1,11 +1,11 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=device-memory-r3';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=device-memory-r3';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=device-memory-r3';
-import {createLearningDocument} from './learning-document.mjs?build=device-memory-r3';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=device-memory-r3';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=device-memory-r3';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=device-memory-r3';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=device-memory-r3';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=biology-editor-r1';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=biology-editor-r1';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=biology-editor-r1';
+import {createLearningDocument} from './learning-document.mjs?build=biology-editor-r1';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=biology-editor-r1';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=biology-editor-r1';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=biology-editor-r1';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=biology-editor-r1';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -20,13 +20,15 @@ export function extractDraftProblem(content,number){
 }
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc,useDevice}){
-  const editablePilot=new URLSearchParams(globalThis.location?.search||'').get('editablePilot')==='1';
+  const params=new URLSearchParams(globalThis.location?.search||'');
+  const editablePilot=params.get('editablePilot')!=='0';
+  const acceptanceClass=params.get('class')==='biology-acceptance';
   const selectedPilot=new URLSearchParams(globalThis.location?.search||'').get('pilotDelivery');
   const pilotRoute=['local','cloud'].includes(selectedPilot)?selectedPilot:null;
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
   let state=fresh('');
   const learning=createLearningDocument({escape:esc,useDevice,
-    ownerCall:(action,payload)=>pilotCall(action,payload),
+    ownerCall:(action,payload)=>pilotCall(action,acceptanceClass?{...payload,class_id:'biology-acceptance'}:payload),
     contextChanged:()=>notifyBoard(),
     changed:()=>{state.overlay={format:'learning_document'};publish()}});
   const boardRequests=createBoardRequests();
@@ -712,6 +714,12 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
     return '<div class="board-viewport" data-board-viewport><div data-board-content data-board-id="'+esc(id)+'">'+content+
       '<div data-inserts-for="'+esc(id)+'">'+additions+'</div></div></div>';
   }
+  function biologyEditorControls(){
+    if(!editablePilot)return '';
+    return '<details class="biology-editor-controls"><summary>Biology notes and labs</summary>'+
+      '<div class="form-actions"><label>Private pilot copy <select data-biology-learner><option value="alpha">Learner Alpha</option><option value="beta">Learner Beta</option></select></label>'+
+      button('Open notes','biology-notes')+button('Open lab','biology-lab')+'</div></details>';
+  }
   if(typeof document.addEventListener==='function'){
     document.addEventListener('input',event=>{
       const el=event.target?.closest?.('[data-teaching-edit]');if(!el)return;
@@ -740,7 +748,7 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
     const v=state.view;
     if(!v){
       const o=state.overlay,content=o?.format==='learning_document'?learning.render():o?.format==='teaching_material'?teachingMaterialView(o):o?.format==='library_excerpt'?libraryContent(o):o?.format==='teacher_media'?teacherMediaFigure(o.item,esc):o?.format==='local_visual'?visualFigure(o.visual_id):o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
-      return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Whiteboard</h2>'+boardWrap(content)+
+      return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Whiteboard</h2>'+biologyEditorControls()+boardWrap(content)+
         '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" required></label><button class="secondary" type="submit">Send</button></form>'+
         (state.pendingText?button('Check earlier response','check-text'):'')+'<p class="board-answer" data-board-answer role="status"'+(!state.lastAnswer?' hidden':'')+'>'+esc(state.lastAnswer||'')+'</p><p data-board-status role="status">'+esc(state.status||state.boardSaveStatus||'')+'</p></div></section></div>';
     }
@@ -783,7 +791,7 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
     }else if(activity?.problems){
       content='<p class="eyebrow">'+esc(v.section_title)+' · '+esc(s.label)+'</p>'+activity.problems.map((p,i)=>problemEntry(p,i,v,activity)).join('');
     }
-    return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><p class="eyebrow">'+esc(v.title)+' · CURRICULUM</p>'+
+    return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><p class="eyebrow">'+esc(v.title)+' · CURRICULUM</p>'+biologyEditorControls()+
       (v.navigation?.mode==='review'?'<p role="status">Temporary review · saved position remains in place.</p>'+button('Return to saved position','return-saved'):'')+
       (v.paused?'<p role="status">Lesson paused. Your place is saved. You can still speak.</p>':'')+boardWrap(content)+
       (activity?button('Return to lesson notes','resume'):'')+
@@ -1097,7 +1105,7 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
         const t=message.trim();
         const open=t.match(/^open (?:editable |my |latest )?(?:biology )?(notes|lab|labs)(?: as (alpha|beta))?(?: v(\d+))?[.!]?$/i)
           ||t.match(/^my (notes|labs)(?: as (alpha|beta))?[.!]?$/i);
-        if(open){
+        if(open&&(open[2]||learning.context())){
           const previous=learning.context(),kind=open[1].toLowerCase()==='notes'?'notes':'lab';
           const learner=open[2]?.toLowerCase()||previous?.learner;
           if(!learner){state.status='Choose pilot learner alpha or beta.';refreshStatus();return}
@@ -1312,6 +1320,11 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
   }
   document.addEventListener('click',async e=>{
     const b=e.target.closest?.('[data-unit-action]');if(!b)return;e.preventDefault();sync();const action=b.dataset.unitAction;
+    if(action==='biology-notes'||action==='biology-lab'){
+      const learner=boardRoot()?.querySelector('[data-biology-learner]')?.value||'alpha';
+      const ok=await learning.open(action==='biology-notes'?'notes':'lab',learner);
+      if(!ok){state.status='The private copy could not be opened. Check the save status.';refreshStatus()}return;
+    }
     if(action==='open'){state.opened=true;await post('open');return}
     if(action==='revisit'&&state.view){await post('revisit',{section_index:Number(b.dataset.section),cue_index:0,expected_version:state.view.version});return}
     if(action==='edit-note'){state.editing=b.dataset.note;publish();return}
