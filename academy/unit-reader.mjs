@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r10';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r10';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r10';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r10';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r10';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r10';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r10';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r11';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r11';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r11';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r11';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r11';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r11';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r11';
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
@@ -250,7 +250,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(r.ok&&r.status==='content_read'&&display){
       if(r.item?.resource_id!==resource_id||r.item?.revision!==revision)return {ok:false,status:'source_mismatch',rendered:false};
       const prior=snapshotMediaBoard(current);current.mediaHistory.push(prior);
-      current.overlay={format:'library_excerpt',resource_id,revision,title:r.item.title,locator:r.locator,text:r.text,blocks:r.blocks||[],page_image:r.page_image||null,source_figure:r.source_figure||null,parts:r.parts,part:r.part};
+      current.overlay={format:'library_excerpt',resource_id,revision,title:r.item.title,locator:r.locator,text:r.text,blocks:r.blocks||[],page_image:r.page_image||null,source_figure:r.source_figure||null,parts:r.parts,part:r.part,documentIndex:{ok:true,status:'document_index',parts:r.parts,complete:r.parts<180,document_index:r.document_index||[]}};
       current.status='';current.lastAnswer='';boardRequests.finish(ticket);publish();
       if(!matchesBoard()||!document.querySelector('#unit-board [data-library-excerpt]')){
         current.overlay=prior.overlay;current.mediaHistory.pop();return {...receipt,ok:false,status:'render_unconfirmed',rendered:false};
@@ -329,7 +329,7 @@ export function createUnitReader({request,getScope,escape:esc}){
         const asset=await loadAsset(initialPart);if(!valid())return;
         mount(host,asset,initialPart);
         if(asset.pages<2||asset.pages>150)return;
-        const index=await libraryRequest('library.read',{...ref,index_only:true});
+        const index=o.documentIndex?.document_index.length?o.documentIndex:await libraryRequest('library.read',{...ref,index_only:true});
         if(!valid()||!index.ok||!index.complete)return;
         const rows=index.document_index||[],byPage=new Map();
         for(const row of rows){
@@ -440,7 +440,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     const ref={resource_id:o.resource_id,revision:o.revision,part:o.part};
     const key=ref.resource_id+':'+ref.revision;
     current.documentIndexes??=new Map();
-    let index=current.documentIndexes.get(key);
+    let index=current.documentIndexes.get(key)||o.documentIndex;
     if(!index){
       index=await libraryRequest('library.read',{...ref,index_only:true});
       if(!same())return {ok:false,status:'superseded'};
