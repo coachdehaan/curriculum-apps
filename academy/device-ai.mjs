@@ -53,6 +53,7 @@ export function deviceEngine({host,report,platform=globalThis}){
         JSON.stringify(context.persona||VOX_PERSONA_BASELINE).slice(0,2400),
         'Relevant memory: '+JSON.stringify(context.memory||[]).slice(0,1400),
         'Curriculum index: '+JSON.stringify(context.curriculum||[]).slice(0,2000),
+        'Saved learner document: '+JSON.stringify((board||context.board)?.learning_document||null).slice(0,3400),
         'Whiteboard: '+JSON.stringify(board||context.board||{}).slice(0,4200),
         'Source: '+String(source||'').slice(0,4200),
         'Recent dialogue: '+JSON.stringify(history.slice(-3)),

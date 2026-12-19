@@ -1,4 +1,4 @@
-import {mergeLearningDraft} from './learning-merge.mjs?build=biology-editor-r3';
+import {mergeLearningDraft} from './learning-merge.mjs?build=biology-editor-r4';
 // Shared editor for the isolated Biology pilot. The learner token stays in memory.
 const ORIGIN='https://mr-vox-academy.candychina16.chatgpt.site';
 const run=text=>[{text,bold:false,italic:false,underline:false,script:'normal'}];

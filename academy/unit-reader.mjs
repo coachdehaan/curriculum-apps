@@ -1,11 +1,11 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=biology-editor-r3';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=biology-editor-r3';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=biology-editor-r3';
-import {createLearningDocument} from './learning-document.mjs?build=biology-editor-r3';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=biology-editor-r3';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=biology-editor-r3';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=biology-editor-r3';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=biology-editor-r3';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=biology-editor-r4';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=biology-editor-r4';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=biology-editor-r4';
+import {createLearningDocument} from './learning-document.mjs?build=biology-editor-r4';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=biology-editor-r4';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=biology-editor-r4';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=biology-editor-r4';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=biology-editor-r4';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -103,14 +103,16 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
   }
   const boardRoot=()=>document.getElementById('unit-board');
   function aiBoard(){
-    const v=snapshot();return {id:v.id,revision:v.revision,visible_text:v.visible_text,title:v.title,kind:v.kind,selection:v.selection,selected_block:v.selected_block};
+    const v=snapshot(),learning_document=board()?.learning_document;
+    return {id:v.id,revision:v.revision,visible_text:v.visible_text,title:v.title,kind:v.kind,selection:v.selection,selected_block:v.selected_block,
+      ...(learning_document?{learning_document}:{})};
   }
   function snapshot(){
     const descriptor=displayed(),marks=state.markOwner===descriptor.id?state.marks:[];
     return captureBoardView({root:boardRoot(),descriptor,pending:boardRequests.pending(),revision:state.viewRevision,
       settings:{...state.viewSettings,selectedBlock:state.selectedBoardBlock},marks,win:window});
   }
-  function readBoard(){sync();const b=displayed(),view=snapshot(),rendered=view.rendered;
+  function readBoard(){sync();const b=displayed(),context=board()?.learning_document,view={...snapshot(),...(context?{learning_document:context}:{})},rendered=view.rendered;
     return {ok:rendered,rendered,board:rendered?{...b,text:view.visible_text||b.text}:null,view,
       selected_block:state.selectedBoardBlock??null,pending:boardRequests.pending(),trace:state.boardTrace||[]}}
   let viewTimer=null,lastView='';

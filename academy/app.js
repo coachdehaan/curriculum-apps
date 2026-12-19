@@ -1,12 +1,12 @@
-import {createUnitReader} from './unit-reader.mjs?build=biology-editor-r3';
-import {ownerSession} from './owner-session.mjs?build=biology-editor-r3';
-import {createPhase3UI} from './phase3-ui.mjs?build=biology-editor-r3';
-import {readLearnerRecall} from './learner-recall.mjs?build=biology-editor-r3';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=biology-editor-r3';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=biology-editor-r3';
-import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=biology-editor-r3';
-import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=biology-editor-r3';
-import {createDeviceContinuity} from './device-continuity.mjs?build=biology-editor-r3';
+import {createUnitReader} from './unit-reader.mjs?build=biology-editor-r4';
+import {ownerSession} from './owner-session.mjs?build=biology-editor-r4';
+import {createPhase3UI} from './phase3-ui.mjs?build=biology-editor-r4';
+import {readLearnerRecall} from './learner-recall.mjs?build=biology-editor-r4';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=biology-editor-r4';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=biology-editor-r4';
+import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=biology-editor-r4';
+import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=biology-editor-r4';
+import {createDeviceContinuity} from './device-continuity.mjs?build=biology-editor-r4';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
@@ -893,16 +893,16 @@ window.addEventListener('academy-owner-connected',async()=>{loginPromise=preload
 window.addEventListener('academy-owner-disconnected',()=>{continuity.clear();loginContext=null;loginPromise=null;window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 render();updateVoices();void ownerSession.restore();
 
-await import('./teacher-stage.mjs?build=biology-editor-r3');
+await import('./teacher-stage.mjs?build=biology-editor-r4');
 function installDeviceAI({mountDevice}){
   window.academyLiveVoice=mountDevice(window.academyVoiceHost,async()=>{
     cloudSelected=true;
-    try{await import('./voice-ui.mjs?build=biology-editor-r3')}catch(error){cloudSelected=false;throw error}
+    try{await import('./voice-ui.mjs?build=biology-editor-r4')}catch(error){cloudSelected=false;throw error}
   });
   controls();
 }
-if(cloudSelected)await import('./voice-ui.mjs?build=biology-editor-r3');
-else await import('./device-ai.mjs?build=biology-editor-r3').then(installDeviceAI);
+if(cloudSelected)await import('./voice-ui.mjs?build=biology-editor-r4');
+else await import('./device-ai.mjs?build=biology-editor-r4').then(installDeviceAI);
 
 if(new URLSearchParams(location.search).get('development')==='1'){
   const notice=document.createElement('p');notice.className='subtle';notice.setAttribute('role','status');
