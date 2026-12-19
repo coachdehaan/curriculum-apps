@@ -1,10 +1,15 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r15';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r15';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r15';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r15';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r15';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r15';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r15';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r16';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r16';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r16';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r16';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r16';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r16';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r16';
+// Exact document titles open at the first indexed part, even when a later page matches the title.
+export function exactLibraryTitle(title,query){
+  const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  return !!normalize(title)&&normalize(title)===normalize(query);
+}
 // Extract only explicitly numbered problems. Ambiguous drafts stay in full view.
 export function extractDraftProblem(content,number){
   const text=String(content||''),rows=[...text.matchAll(/(?:^|\n)\s*(?:\*\*)?(?:(\d+)[.)]|(?:question|problem)\s+(\d+)[:.)-])(?:\*\*)?\s+/gi)];
@@ -279,9 +284,11 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!isCurrent(ticket,current))return {ok:false,status:'superseded'};
     if(!found.items?.length){boardRequests.finish(ticket);current.status=found.ok?'No matching curriculum source was found.':'Curriculum connection unavailable ('+(found.status||'unconfirmed')+').';refreshStatus();return {ok:false,status:found.ok?'no_matches':found.status||'library_unavailable'}}
     let last;
-    for(const item of found.items.slice(0,4)){
+    const ranked=[...found.items].sort((a,b)=>Number(exactLibraryTitle(b.title,query))-Number(exactLibraryTitle(a.title,query)));
+    for(const item of ranked.slice(0,4)){
+      const exact=exactLibraryTitle(item.title,query);
       const topic=String(query).replace(/\b(lab(?:oratory)?|activity|worksheet|handout|notes)\b/gi,' ').replace(/\s+/g,' ').trim();
-      last=await readLibrary({resource_id:item.resource_id,revision:item.revision,part:item.part,display:true,query:topic},ticket);
+      last=await readLibrary({resource_id:item.resource_id,revision:item.revision,part:exact?0:item.part,display:true,query:exact?'':topic},ticket);
       // A title match may contain terms absent from the document body. Use the search-ranked part.
       if(last.status==='part_unavailable'&&isCurrent(ticket,current)){
         last=await readLibrary({resource_id:item.resource_id,revision:item.revision,part:item.part,display:true},ticket);
@@ -294,7 +301,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     return {ok:false,status:last?.status||'part_unavailable',rendered:false};
   }
   function libraryContent(o){
-    const image=typeof o.page_image==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.page_image)?'<img class="source-page" src="'+o.page_image+'" alt="Original source page">':'';
+    const image=typeof o.page_image==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.page_image)?'<img class="source-page" data-source-preview src="'+o.page_image+'" alt="Original source page preview">':'';
     const figure=typeof o.source_figure==='string'&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(o.source_figure)?'<figure><img class="source-page" src="'+o.source_figure+'" alt="Figure from source slide"><figcaption>Figure from source slide</figcaption></figure>':'';
     return '<section data-library-excerpt><h3>'+esc(o.title)+'</h3><p class="subtle" data-source-locator>'+esc(o.locator)+'</p>'+
       '<div data-board-pdf data-board-media-state="'+esc(o.pageStatus||'loading')+'"></div>'+image+figure+
@@ -331,6 +338,7 @@ export function createUnitReader({request,getScope,escape:esc}){
             o.pageStatus=status;o.pageInfo=detail;
             if(status==='failed')current.status='Original page rendering failed. The readable source text remains available.';
             else{const fallback=boardRoot()?.querySelector('[data-source-fallback]');if(fallback)fallback.hidden=true;
+              boardRoot()?.querySelector('[data-source-preview]')?.remove();
               if(current.restoredPosition){restoreViewport();current.restoredPosition=null}}
             refreshStatus();scheduleView();
           }
