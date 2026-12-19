@@ -1,5 +1,5 @@
-import {BENCHMARK_CASES,providerBenchmarkEligible} from './provider-catalog.mjs?build=biology-editor-r4';
-import {clearBenchmarkRecords,loadBenchmarkRecords,saveBenchmarkRecord} from './provider-benchmark.mjs?build=biology-editor-r4';
+import {BENCHMARK_CASES,providerBenchmarkEligible} from './provider-catalog.mjs?build=biology-editor-r5';
+import {clearBenchmarkRecords,loadBenchmarkRecords,saveBenchmarkRecord} from './provider-benchmark.mjs?build=biology-editor-r5';
 
 const SILENCE_LIMIT_MS=2000;
 

@@ -1,4 +1,4 @@
-import {summarizeLocally,createDeviceMemoryQueue} from './local-memory.mjs?build=biology-editor-r4';
+import {summarizeLocally,createDeviceMemoryQueue} from './local-memory.mjs?build=biology-editor-r5';
 
 export function createDeviceContinuity({request,storage,report=()=>{},now=()=>performance.now()}){
   const queue=createDeviceMemoryQueue({storage,request}),contexts=new Map(),loads=new Map(),timers=new Map();
