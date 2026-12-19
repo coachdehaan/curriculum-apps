@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-19T01:37:02.887Z",
+  "built": "2026-12-19T01:46:36.962Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -10,12 +10,12 @@
     {
       "path": "ai-text-ui.mjs",
       "bytes": 12264,
-      "sha256": "711376ddeb3254927469be1505b1b0d4a8630ca8a38ffc44cac7c7c605108c9f"
+      "sha256": "e193984b4df6d3acfafd0cd7eb641a45fb1fdfc9384d924fb41fc64e9e7a830c"
     },
     {
       "path": "app.js",
       "bytes": 129028,
-      "sha256": "d7f6c356f83665c6583b82552a669b4494a498baef8d820677d5fb128a55f7fb"
+      "sha256": "a461e926df4e212648047f9e68fcffb2099b4dec5a7292a8515a4cc28299f0f5"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -40,7 +40,7 @@
     {
       "path": "index.html",
       "bytes": 14882,
-      "sha256": "4e783adf0e32c5763a6f38b5f02cc5c902364d9521f3b4ba4e670a482b680c82"
+      "sha256": "5bb1ecc252936ef40e832f1541b8025a5b82eb6b7ce051c7faaca3debf9386b7"
     },
     {
       "path": "learner-recall.mjs",
@@ -50,7 +50,7 @@
     {
       "path": "lesson-camera.mjs",
       "bytes": 5270,
-      "sha256": "8491fb4c31d3fa3a49e2b67f97d6a1e28455f5398fe27564d14ca58aed873980"
+      "sha256": "79d5f50e60a4fcce361dffee7ad17b32001c47587968e5a7076b345a7f91786f"
     },
     {
       "path": "live-view.mjs",
@@ -60,7 +60,7 @@
     {
       "path": "liveavatar-adapter.mjs",
       "bytes": 10610,
-      "sha256": "b8d53542285e4ac8345fcfb0bac8a494c288aebcfa7c7afbf7e2ca0fa481a45e"
+      "sha256": "97e2ae10ee34622b3856a5af5bb71a1faa2bfb562676611c0e7fa1a028f606bb"
     },
     {
       "path": "livekit-sdk.mjs",
@@ -90,7 +90,7 @@
     {
       "path": "provider-benchmark-ui.mjs",
       "bytes": 9510,
-      "sha256": "3d17fa98c66b914ae335a225a1d9c5d58478206fac2a408c37828dd08df272ee"
+      "sha256": "8e09f04490c85641ae4ab9c9a0836c6e48e763a6e8b63ceb0454f1b360549af7"
     },
     {
       "path": "provider-benchmark.mjs",
@@ -105,7 +105,7 @@
     {
       "path": "realtime-voice.mjs",
       "bytes": 33712,
-      "sha256": "0992a6430ba7377f70d8eb0309382279ab260d1936508dee933ebdbd04b7e634"
+      "sha256": "091eabeca67dfa5beb8047c6fabb3cc42a8874090b53279231a8cc9581970240"
     },
     {
       "path": "styles.css",
@@ -125,7 +125,7 @@
     {
       "path": "teacher-stage.mjs",
       "bytes": 4970,
-      "sha256": "2a0fb90b35cb6e729db2afce3ed774d411d8f64b17b04181f6b6d89747be07a6"
+      "sha256": "8de76f2ad465950ca6c728270dd2d7b8ebc0238b76a73bc21fce21c76d836c49"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 100182,
-      "sha256": "68bf3cea9c23567fb380ae71ebd5888bf3a3beaf6bfe81259df6fb3a86ad3471"
+      "bytes": 100277,
+      "sha256": "af3e7dd4624aa35eb7ea6c5da87b7eba0071f959ab1091644c8948de24a1c678"
     },
     {
       "path": "unit-visuals.mjs",
@@ -195,12 +195,12 @@
     {
       "path": "voice-ui.mjs",
       "bytes": 35794,
-      "sha256": "b0094e84238ee13dbe6efc7590843f057b689aef4275b8b859a244d954cb92c4"
+      "sha256": "06143d402dd2e03433e810d47de9e20290bb36883f3dfea56437e813b287ac20"
     },
     {
       "path": "vox-avatar.mjs",
       "bytes": 14745,
-      "sha256": "9aed2993ef934104c52bed353100bb5be5da3ab6bfaa97d417b014359a4d9442"
+      "sha256": "e748a2c5ee4a43eee8bfe531f54c88a8afc8c683eddbe21cf21666fab8290698"
     },
     {
       "path": "vox-persona.mjs",
@@ -210,7 +210,7 @@
     {
       "path": "whiteboard-pdf.mjs",
       "bytes": 4830,
-      "sha256": "94c84b98026c9a99a62391705d4412a1d6f65ceb6afe61e7482457badeb5dfa0"
+      "sha256": "6a3f29fedad3dc50299a804d43d29cacc93129aca5e39fb8bd227431b3084d1e"
     },
     {
       "path": "whiteboard-persistence.mjs",

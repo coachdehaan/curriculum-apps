@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r13';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r13';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r13';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r13';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r13';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r13';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r13';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r14';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r14';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r14';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r14';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r14';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r14';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r14';
 // Extract only explicitly numbered problems. Ambiguous drafts stay in full view.
 export function extractDraftProblem(content,number){
   const text=String(content||''),rows=[...text.matchAll(/(?:^|\n)\s*(?:\*\*)?(?:(\d+)[.)]|(?:question|problem)\s+(\d+)[:.)-])(?:\*\*)?\s+/gi)];
@@ -618,6 +618,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     }
     return {ok:false,status:'unsupported_action'};
   }
+  function teachingMaterialView(o){return '<section class="board-answer"><h3>'+esc(o.material.title)+'</h3><p>'+esc(o.problemText||o.material.content)+'</p>'+(o.showAnswers?'<h4>Answer key</h4><p>'+esc(o.material.answer_key)+'</p>':'')+'</section>'}
   function teachingInsertHtml(inserts){
     return inserts.map(m=>'<section class="board-answer"><h3>'+esc(m.title)+'</h3>'+
       (m.anchor.includes('|')?'<small>Added below the source · '+esc(m.anchor.split('|').slice(1).join('|'))+'</small>':'')+
@@ -656,7 +657,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     sync();if(!state.scope)return '';
     const v=state.view;
     if(!v){
-      const o=state.overlay,content=o?.format==='library_excerpt'?libraryContent(o):o?.format==='teacher_media'?teacherMediaFigure(o.item,esc):o?.format==='local_visual'?visualFigure(o.visual_id):o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
+      const o=state.overlay,content=o?.format==='teaching_material'?teachingMaterialView(o):o?.format==='library_excerpt'?libraryContent(o):o?.format==='teacher_media'?teacherMediaFigure(o.item,esc):o?.format==='local_visual'?visualFigure(o.visual_id):o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
       return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Whiteboard</h2>'+boardWrap(content)+
         '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" required></label><button class="secondary" type="submit">Send</button></form>'+
         (state.pendingText?button('Check earlier response','check-text'):'')+'<p class="board-answer" data-board-answer role="status"'+(!state.lastAnswer?' hidden':'')+'>'+esc(state.lastAnswer||'')+'</p><p data-board-status role="status">'+esc(state.status||state.boardSaveStatus||'')+'</p></div></section></div>';
@@ -666,7 +667,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       '<h3>'+esc(v.section_title)+'</h3><ol class="unit-outline">'+v.outline.map((x,i)=>'<li'+(i===a.cue_index?' aria-current="step"':'')+'>'+esc(x)+'</li>').join('')+'</ol>'+
       '<h3>'+esc(s.label)+'</h3><p>'+esc(s.note)+'</p><p><strong>Discuss</strong> '+esc(s.check)+'</p>'+(!activity?visualFigure(v.visual)+mediaControls(v.objective):'')+'<p class="subtle">'+esc(v.provenance.source_label)+(v.provenance.source_section?' · section '+v.provenance.source_section:'')+'</p>';
     let content=note;
-    if(activity?.format==='teaching_material'){content='<section class="board-answer"><h3>'+esc(activity.material.title)+'</h3><p>'+esc(activity.problemText||activity.material.content)+'</p>'+(activity.showAnswers?'<h4>Answer key</h4><p>'+esc(activity.material.answer_key)+'</p>':'')+'</section>'}
+    if(activity?.format==='teaching_material'){content=teachingMaterialView(activity)}
     else if(activity?.format==='teacher_media'){content=teacherMediaFigure(activity.item,esc)}else if(activity?.format==='local_visual'){content=visualFigure(activity.visual_id)}else if(activity?.format==='library_excerpt'){content=libraryContent(activity)}else if(activity?.format==='library'){content=libraryResults(activity)}else if(activity?.format==='media'){
       content='<h3>Curriculum media</h3>'+mediaFigure(activity.media);
     }else if(activity?.format==='catalog'){
