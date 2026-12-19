@@ -1,11 +1,11 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r23';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r23';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r23';
-import {createLearningDocument} from './learning-document.mjs?build=whiteboard-v92-r23';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r23';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r23';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r23';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r23';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r24';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r24';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r24';
+import {createLearningDocument} from './learning-document.mjs?build=whiteboard-v92-r24';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r24';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r24';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r24';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r24';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -1078,6 +1078,19 @@ export function createUnitReader({request,getScope,escape:esc}){
     }catch{if(current===state)current.status='More annotations could not be loaded.'}
     finally{current.busy=false;const el=document.getElementById('unit-board');if(el)el.outerHTML=panel()}
   }
+  async function learningAction({action,kind,learner,version=0,heading=''}={}){
+    if(!editablePilot)return {ok:false,status:'pilot_disabled'};
+    if(action==='open'){
+      if(!['notes','lab'].includes(kind)||!['alpha','beta'].includes(learner)||!Number.isInteger(version)||version<0||version>100)
+        return {ok:false,status:'invalid_request'};
+      return {ok:await learning.open(kind,learner,version||null)};
+    }
+    if(state.overlay?.format!=='learning_document')return {ok:false,status:'open_a_private_copy_first'};
+    if(action==='explain'&&typeof heading==='string'&&heading.length<=160)return learning.explain(heading);
+    if(action==='practice'&&typeof heading==='string'&&heading.length<=160)return learning.practice(heading);
+    if(action==='return')return learning.returnFromPractice();
+    return {ok:false,status:'invalid_request'};
+  }
   async function typed(message){
     sync();const v=state.view;if(!state.scope||!message.trim())return;
       if(editablePilot){
@@ -1090,6 +1103,11 @@ export function createUnitReader({request,getScope,escape:esc}){
           if(!learner){state.status='Choose pilot learner alpha or beta.';refreshStatus();return}
           const ok=await learning.open(kind,learner,open[3]?Number(open[3]):null);
           if(!ok){state.status='The private copy could not be opened. Check the save status.';refreshStatus()}return;
+        }
+        const practice=t.match(/^practice (?:under |the )?(?:heading )?["\u201c](.+?)["\u201d][.!]?$/i);
+        if(practice&&state.overlay?.format==='learning_document')return learning.practice(practice[1]);
+        if(/^(?:return to (?:my |the )?(?:notes|document)|back to (?:my |the )?document)[.!]?$/i.test(t)){
+          const result=learning.returnFromPractice();if(result.ok)return result;
         }
         const explain=t.match(/^(?:mr\.? vox[, ]+|vox[, ]+)?(?:insert|add) (?:an? )?explanation under (?:the )?(?:heading )?["“](.+?)["”][.!]?$/i);
         if(explain&&state.overlay?.format==='learning_document'){
@@ -1328,6 +1346,6 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';publish();return}
     await checkAnswer(problem_id,value,unit);
   });
-  return{panel,readBoard,highlightBoard,setBoardView,markBoard,readDocument,workspaceAction,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
+  return{panel,learningAction,readBoard,highlightBoard,setBoardView,markBoard,readDocument,workspaceAction,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
     context:()=>{sync();return state.view||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
 }

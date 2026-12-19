@@ -1,6 +1,6 @@
 {
   "edition": "owner-pin-academy",
-  "built": "2026-12-19T17:36:40.168Z",
+  "built": "2026-12-19T17:44:55.576Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -10,12 +10,12 @@
     {
       "path": "ai-text-ui.mjs",
       "bytes": 12264,
-      "sha256": "d42732e6f165d57055d7513cd81a660654c67d5420a097c2cc8005717d3fee13"
+      "sha256": "656c5a07b6a324b2f3109232d6fe1b748150ad4263b73e57d4e9719a142430de"
     },
     {
       "path": "app.js",
-      "bytes": 129028,
-      "sha256": "ff9f0ebda8ec5270c763b1fdb0032758550c427bd0abca48b711474ee6daf8f1"
+      "bytes": 129132,
+      "sha256": "541613eadb121bde9db6f4548666841158a9229bc2ed8706962f6d6e576ad8a6"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -29,8 +29,8 @@
     },
     {
       "path": "classroom-tools.mjs",
-      "bytes": 24018,
-      "sha256": "677eca5cd0906d9ababf4df7d34ea795764734c745097451b7809534041aaf2f"
+      "bytes": 24850,
+      "sha256": "da1a022abb5a68af5313c1b7b66de8ad65230aa9e7bc913b9cada389a6fdb908"
     },
     {
       "path": "conversation-adapter.mjs",
@@ -40,7 +40,7 @@
     {
       "path": "index.html",
       "bytes": 14882,
-      "sha256": "f79f5147c39adb20988475522d780d1feddf91ce01a85ef02e6df8dcd648a440"
+      "sha256": "dc4e22af1537ebaf24636061578070622e77852a3e2dd3b5c5906f2b0b2a0ec0"
     },
     {
       "path": "learner-recall.mjs",
@@ -49,13 +49,13 @@
     },
     {
       "path": "learning-document.mjs",
-      "bytes": 13995,
-      "sha256": "5ce55f999a3b51733fcaf4845a356d8a47d399525b1d6def42874d3b18799dd0"
+      "bytes": 16635,
+      "sha256": "a750aff54f1dba24f3b7fcb479888dfb17575cb87d96c11588be516f6e93c9f8"
     },
     {
       "path": "lesson-camera.mjs",
       "bytes": 5270,
-      "sha256": "2a4dd02c7c8b11c44d90a86a86e6e7d295a403725be73a3bae8770e60675fa79"
+      "sha256": "2f0860df1bc32ffef6058051f1e86167716bf29caf7ed6ee19a75dbac71aa2b9"
     },
     {
       "path": "live-view.mjs",
@@ -65,7 +65,7 @@
     {
       "path": "liveavatar-adapter.mjs",
       "bytes": 10610,
-      "sha256": "0156b9a74d19487f18a38a4fa349bc34409096659380167c2f7282ed88e112d7"
+      "sha256": "f165b82b3c6da92f08c898e91c87c420b30ce1cb7a5bddefe94b95f3d296147c"
     },
     {
       "path": "livekit-sdk.mjs",
@@ -95,7 +95,7 @@
     {
       "path": "provider-benchmark-ui.mjs",
       "bytes": 9510,
-      "sha256": "4b848d91d29d689bf424c13f7d9862b14c414a19d22180b5e78bf5cd3eadcf2e"
+      "sha256": "69c2ff3999b4438d0c41175986159dafd28b283f3da56f849de62482aa956a8b"
     },
     {
       "path": "provider-benchmark.mjs",
@@ -110,7 +110,7 @@
     {
       "path": "realtime-voice.mjs",
       "bytes": 33712,
-      "sha256": "a7d67e79b3ccc6351948400c2ae86c5280a7d5ab62514654ef7974b9cdf75244"
+      "sha256": "33b51ad489a72221044145ff4424dc702bffcd86874d12f32dd143eb520de9fb"
     },
     {
       "path": "styles.css",
@@ -130,7 +130,7 @@
     {
       "path": "teacher-stage.mjs",
       "bytes": 4970,
-      "sha256": "726e0b90b39a9e314a4bddb4bcd16b971616fc3d9cf73d3aa3e0f2658fcb846d"
+      "sha256": "aea0d31eb2d7f520fcf1f69a46e424d81db8a9c3f9de663f7a4a637039f7666e"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -139,8 +139,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 108428,
-      "sha256": "86ccd2492859630ac7bee8574280df1a0afa2420ae23df71547db3e261f89ba6"
+      "bytes": 109714,
+      "sha256": "f77f37e1f9cff1c3ce0dfc47e634a820b5403440d318811ed10ce30ab42ba253"
     },
     {
       "path": "unit-visuals.mjs",
@@ -200,12 +200,12 @@
     {
       "path": "voice-ui.mjs",
       "bytes": 35794,
-      "sha256": "9ac346e285b0635ff5ccd4924aab5fe18cb08f9069bfd1cbe287bd431867a095"
+      "sha256": "3a403c3d1725c47fded715395bcb1994614c4efd77e0c5b88d964d476f989520"
     },
     {
       "path": "vox-avatar.mjs",
       "bytes": 14745,
-      "sha256": "9c6855e319a6a13a97c83c49ddbb08c2cfa1fa58cc5ca157d6ec427882658fbd"
+      "sha256": "fcc53a1a79317c265288823149eb96497bafad64f98e14a0c2893b6f2eaec952"
     },
     {
       "path": "vox-persona.mjs",
@@ -215,7 +215,7 @@
     {
       "path": "whiteboard-pdf.mjs",
       "bytes": 4830,
-      "sha256": "bdf58b4c0869e7640e1fcf73636d5d4c09e1237d477b66c41adc68d904c8ef0d"
+      "sha256": "f0d8607f9d734421aff5a4e0e25c1b4bea8e9dd722e588a993ba9b07d2ab6d2e"
     },
     {
       "path": "whiteboard-persistence.mjs",
