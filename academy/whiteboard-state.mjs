@@ -13,6 +13,7 @@ export function createBoardRequests(){
 export function describeBoard(view,overlay){
   if(overlay){
     const o=overlay;
+    if(o.format==='learning_document')return {id:'learning_document',kind:'learning_document',title:'Private Biology document'};
     if(o.format==='teaching_material')return {id:'teaching:'+o.material.id+':'+o.material.revision+(o.problemIndex?':problem:'+o.problemIndex:''),kind:'teaching_material',title:o.material.title,text:o.problemText||o.material.content};
     if(o.format==='library_excerpt')return {id:'library:'+o.resource_id+':'+o.revision+':'+o.part,kind:'library_excerpt',title:o.title,section:o.locator,part:o.part,revision:o.revision,text:o.text };
     if(o.format==='teacher_media')return {id:'media:'+o.item.key,kind:o.item.kind||'media',title:o.item.title,source:o.item.source_url,text:o.item.evidence||'',state:o.displayState||'loading'};

@@ -481,6 +481,14 @@ body[data-auth-state="unlocked"] #owner-session-status,
   .teacher-first .teacher-layout:has([data-board-content]:not([data-board-id="empty"])) .teacher-video-stage{width:min(100%,260px);margin-inline:auto;max-height:22vh;min-height:90px}
   .board-viewport{max-height:68vh}
 }
+.learning-paper{position:relative;background:#fff;color:#172033;padding:1.25rem;min-height:12rem;border:1px solid #d1d5db;border-radius:.4rem;overflow-wrap:anywhere}
+.learning-paper [contenteditable=true]{outline-offset:2px;white-space:pre-wrap}
+.learning-paper [contenteditable=true]:focus{outline:2px solid #467cc2}
+.learning-paper table{border-collapse:collapse;width:100%;margin:1rem 0}
+.learning-paper td{border:1px solid #9ca3af;padding:.35rem;min-width:2rem}
+.learning-italic{font-style:italic}
+.learning-ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.learning-paper.drawing .learning-ink{pointer-events:auto;touch-action:none;cursor:crosshair}
 
 .pages-status{padding:1rem;margin:0 0 1.25rem;border:1px solid #6ba89a;background:#e9f5f1;color:#153c37;line-height:1.5;border-radius:.7rem;font-size:1rem}.owner-login{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.owner-login input{width:8.5rem;padding:.55rem .65rem;border:1px solid #d9e2dc;border-radius:6px;letter-spacing:.18em}.owner-login [hidden]{display:none!important}#owner-session-status{font-size:.82rem;color:#31514b}
 @media(max-width:800px){.top-actions{height:auto;min-height:79px;flex-wrap:wrap}.owner-login{justify-content:flex-end}.owner-login #owner-session-status{flex-basis:100%;text-align:right}}

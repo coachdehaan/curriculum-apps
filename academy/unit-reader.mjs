@@ -1,10 +1,11 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r21';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r21';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r21';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r21';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r21';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r21';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r21';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r22';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r22';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r22';
+import {createLearningDocument} from './learning-document.mjs?build=whiteboard-v92-r22';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r22';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r22';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r22';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r22';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -19,10 +20,14 @@ export function extractDraftProblem(content,number){
 }
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
+  const editablePilot=new URLSearchParams(globalThis.location?.search||'').get('editablePilot')==='1';
   const selectedPilot=new URLSearchParams(globalThis.location?.search||'').get('pilotDelivery');
   const pilotRoute=['local','cloud'].includes(selectedPilot)?selectedPilot:null;
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
   let state=fresh('');
+  const learning=createLearningDocument({escape:esc,
+    ownerCall:(action,payload)=>pilotCall(action,payload),
+    changed:()=>{state.overlay={format:'learning_document'};publish()}});
   const boardRequests=createBoardRequests();
   const beginBoard=(kind,query='')=>boardRequests.begin(kind,query);
   const isCurrent=(ticket,current)=>current===state&&boardRequests.current(ticket);
@@ -148,16 +153,17 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(status)status.textContent=state.status||state.boardSaveStatus||'';
   }
   const key=()=>{const s=getScope();return s.active?s.learner+'|'+s.session_id:''};
-  function sync(){const k=key();if(k!==state.scope){state.pdfController?.destroy();boardRequests.invalidate();state=fresh(k)}}
+  function sync(){const k=key();if(k!==state.scope){state.pdfController?.destroy();boardRequests.invalidate();learning.reset();state=fresh(k)}}
   function board(){sync();const whiteboard=snapshot();const o=state.overlay;
+    const learning_document=o?.format==='learning_document'?learning.context():null;
     const overlay=!o?null:o.format==='teacher_media'?{format:o.format,key:o.item.key,title:o.item.title,source:o.item.source_url,evidence:o.item.evidence,state:o.displayState}:
       o.format==='library_excerpt'?{format:o.format,resource_id:o.resource_id,revision:o.revision,title:o.title,locator:o.locator,part:o.part}:
       o.format==='catalog'?{format:'catalog'}:{format:o.format};
     if(!state.scope)return null;
     if(!state.view)return {title:'Live Class',segment_index:0,segment:{label:'Open whiteboard',
       note:'No lesson selected. The learner chooses the topic. Saved course positions are background only. Distinguish observed results from inference. Ask what would test an idea. Use the learner’s own example and adapt to their reasoning.'},
-      navigation:state.path||null,activity:overlay||null,whiteboard};
-    return state.view?{...state.view.teacher_board,...(overlay?{activity:overlay}:{}),whiteboard}:null}
+      navigation:state.path||null,activity:overlay||null,whiteboard,...(learning_document?{learning_document}:{})};
+    return state.view?{...state.view.teacher_board,...(overlay?{activity:overlay}:{}),whiteboard,...(learning_document?{learning_document}:{})}:null}
   function publish(){
     const el=boardRoot(),vp=el?.querySelector?.('[data-board-viewport]'),position=vp?{top:vp.scrollTop,left:vp.scrollLeft}:null;
     state.pdfController?.destroy();state.pdfController=null;
@@ -166,7 +172,8 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(el)el.outerHTML=panel();
     const next=boardRoot()?.querySelector?.('[data-board-viewport]');
     if(next&&position&&!changed){next.scrollTop=position.top;next.scrollLeft=position.left}
-    if(matchesBoard())persistence.open(id);
+    if(state.overlay?.format==='learning_document')persistence.open('empty');
+    else if(matchesBoard())persistence.open(id);
     notifyBoard();queueMicrotask(()=>{activateMedia();activateBoardPdf();if(changed)void restoreTeachingInserts(id)});
     window.dispatchEvent?.(new Event('academy-board-step'));
   }
@@ -731,7 +738,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     sync();if(!state.scope)return '';
     const v=state.view;
     if(!v){
-      const o=state.overlay,content=o?.format==='teaching_material'?teachingMaterialView(o):o?.format==='library_excerpt'?libraryContent(o):o?.format==='teacher_media'?teacherMediaFigure(o.item,esc):o?.format==='local_visual'?visualFigure(o.visual_id):o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
+      const o=state.overlay,content=o?.format==='learning_document'?learning.render():o?.format==='teaching_material'?teachingMaterialView(o):o?.format==='library_excerpt'?libraryContent(o):o?.format==='teacher_media'?teacherMediaFigure(o.item,esc):o?.format==='local_visual'?visualFigure(o.visual_id):o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
       return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Whiteboard</h2>'+boardWrap(content)+
         '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" required></label><button class="secondary" type="submit">Send</button></form>'+
         (state.pendingText?button('Check earlier response','check-text'):'')+'<p class="board-answer" data-board-answer role="status"'+(!state.lastAnswer?' hidden':'')+'>'+esc(state.lastAnswer||'')+'</p><p data-board-status role="status">'+esc(state.status||state.boardSaveStatus||'')+'</p></div></section></div>';
@@ -741,7 +748,8 @@ export function createUnitReader({request,getScope,escape:esc}){
       '<h3>'+esc(v.section_title)+'</h3><ol class="unit-outline">'+v.outline.map((x,i)=>'<li'+(i===a.cue_index?' aria-current="step"':'')+'>'+esc(x)+'</li>').join('')+'</ol>'+
       '<h3>'+esc(s.label)+'</h3><p>'+esc(s.note)+'</p><p><strong>Discuss</strong> '+esc(s.check)+'</p>'+(!activity?visualFigure(v.visual)+mediaControls(v.objective):'')+'<p class="subtle">'+esc(v.provenance.source_label)+(v.provenance.source_section?' · section '+v.provenance.source_section:'')+'</p>';
     let content=note;
-    if(activity?.format==='teaching_material'){content=teachingMaterialView(activity)}
+    if(activity?.format==='learning_document'){content=learning.render()}
+    else if(activity?.format==='teaching_material'){content=teachingMaterialView(activity)}
     else if(activity?.format==='teacher_media'){content=teacherMediaFigure(activity.item,esc)}else if(activity?.format==='local_visual'){content=visualFigure(activity.visual_id)}else if(activity?.format==='library_excerpt'){content=libraryContent(activity)}else if(activity?.format==='library'){content=libraryResults(activity)}else if(activity?.format==='media'){
       content='<h3>Curriculum media</h3>'+mediaFigure(activity.media);
     }else if(activity?.format==='catalog'){
@@ -1071,6 +1079,25 @@ export function createUnitReader({request,getScope,escape:esc}){
   }
   async function typed(message){
     sync();const v=state.view;if(!state.scope||!message.trim())return;
+      if(editablePilot){
+        const t=message.trim();
+        const open=t.match(/^open (?:editable |my |latest )?(?:biology )?(notes|lab|labs)(?: as (alpha|beta))?(?: v(\d+))?[.!]?$/i)
+          ||t.match(/^my (notes|labs)(?: as (alpha|beta))?[.!]?$/i);
+        if(open){
+          const previous=learning.context(),kind=open[1].toLowerCase()==='notes'?'notes':'lab';
+          const learner=open[2]?.toLowerCase()||previous?.learner;
+          if(!learner){state.status='Choose pilot learner alpha or beta.';refreshStatus();return}
+          const ok=await learning.open(kind,learner,open[3]?Number(open[3]):null);
+          if(!ok){state.status='The private copy could not be opened. Check the save status.';refreshStatus()}return;
+        }
+        const explain=t.match(/^(?:mr\.? vox[, ]+|vox[, ]+)?(?:insert|add) (?:an? )?explanation under (?:the )?(?:heading )?["“](.+?)["”][.!]?$/i);
+        if(explain&&state.overlay?.format==='learning_document'){
+          const r=await learning.explain(explain[1]);if(!r.ok){state.status='Vox edit: '+r.status+'.';refreshStatus()}return r;
+        }
+        if(state.overlay?.format==='learning_document'&&!await learning.flush()){
+          state.status='Save unconfirmed. Retry save before leaving this copy.';refreshStatus();return;
+        }
+      }
     const course=await courseCommand(message.trim());
     if(course){if(!course.ok){state.status='Course: '+course.status+'.';refreshStatus()}return course}
     const boardCommand=parseWhiteboardCommand(message);
