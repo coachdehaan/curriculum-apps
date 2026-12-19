@@ -1,10 +1,10 @@
-import {mergeLearningDraft} from './learning-merge.mjs?build=biology-editor-r1';
+import {mergeLearningDraft} from './learning-merge.mjs?build=biology-editor-r2';
 // Shared editor for the isolated Biology pilot. The learner token stays in memory.
 const ORIGIN='https://mr-vox-academy.candychina16.chatgpt.site';
 const run=text=>[{text,bold:false,italic:false,underline:false,script:'normal'}];
 const plain=b=>(b.runs||[]).map(r=>r.text).join('');
 const clone=x=>structuredClone(x);
-export function createLearningDocument({ownerCall,escape:esc,changed,contextChanged,useDevice}){
+export function createLearningDocument({ownerCall,escape:esc,changed,contextChanged,useDevice,simulateVox=false}){
   let doc=null,token='',timer=null,saving=null,dirty=false,epoch=0,pending=null,undo=[],drawing=false,stroke=null,message='',busy=false,preview=null,metrics=null,practiceState=null,practicePosition=null,practiceDrafts=new Map(),base=null,conflict=false,storageWarning=false;
   const root=()=>document.querySelector('[data-learning-document]');
   const status=s=>{message=s;const el=root()?.querySelector('[data-learning-status]');if(el)el.textContent=s};
@@ -284,7 +284,7 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
     const current=doc,at=epoch;status('Mr. Vox is preparing an explanation…');
     try{
       let proposal;
-      if(useDevice?.()){
+      if(useDevice?.()&&!simulateVox){
         const index=doc.blocks.indexOf(target);
         const notes=doc.blocks.slice(index+1,index+4).filter(b=>b.kind!=='heading').map(plain).join(' ').slice(0,1200);
         const text=await window.academyLiveVoice.explainHeading(plain(target),notes);

@@ -1,11 +1,11 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=biology-editor-r1';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=biology-editor-r1';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=biology-editor-r1';
-import {createLearningDocument} from './learning-document.mjs?build=biology-editor-r1';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=biology-editor-r1';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=biology-editor-r1';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=biology-editor-r1';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=biology-editor-r1';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=biology-editor-r2';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=biology-editor-r2';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=biology-editor-r2';
+import {createLearningDocument} from './learning-document.mjs?build=biology-editor-r2';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=biology-editor-r2';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=biology-editor-r2';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=biology-editor-r2';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=biology-editor-r2';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -27,7 +27,7 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
   const pilotRoute=['local','cloud'].includes(selectedPilot)?selectedPilot:null;
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
   let state=fresh('');
-  const learning=createLearningDocument({escape:esc,useDevice,
+  const learning=createLearningDocument({escape:esc,useDevice,simulateVox:acceptanceClass&&params.get('development')==='1',
     ownerCall:(action,payload)=>pilotCall(action,acceptanceClass?{...payload,class_id:'biology-acceptance'}:payload),
     contextChanged:()=>notifyBoard(),
     changed:()=>{state.overlay={format:'learning_document'};publish()}});

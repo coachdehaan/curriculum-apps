@@ -1,7 +1,7 @@
 import {mountAITextPanel} from './ai-text-ui.mjs';
 import {mountAvatarRenderer} from './vox-avatar.mjs';
-import {assertAvatarRenderer} from './avatar-renderer.mjs?build=biology-editor-r1';
-import {mountLessonCamera} from './lesson-camera.mjs?build=biology-editor-r1';
+import {assertAvatarRenderer} from './avatar-renderer.mjs?build=biology-editor-r2';
+import {mountLessonCamera} from './lesson-camera.mjs?build=biology-editor-r2';
 
 // Academy owns teacher identity and lesson placement. The replaceable renderer owns
 // only the browser face; a decoded live teacher video always takes precedence.

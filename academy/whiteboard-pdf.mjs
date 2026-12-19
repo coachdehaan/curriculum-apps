@@ -1,4 +1,4 @@
-import {markSvg} from './whiteboard-view.mjs?build=biology-editor-r1';
+import {markSvg} from './whiteboard-view.mjs?build=biology-editor-r2';
 let pdfjs;
 async function engine(){
   const base=new URL('./vendor/pdfjs/',import.meta.url).href;
