@@ -28,6 +28,15 @@ export function describeBoard(view,overlay){
   return {id:'empty',kind:'empty',title:'Whiteboard'};
 }
 
+// PDF positions are relative to the active page, so scrolling another page cannot move this page's saved position.
+export function pdfPageFraction(page,viewport){
+  const range=Math.max(0,page.height-viewport.height);
+  return range?Math.min(1,Math.max(0,(viewport.top-page.top)/range)):0;
+}
+export function pdfPageScrollTop(scrollTop,page,viewport,fraction){
+  return Math.max(0,scrollTop+page.top-viewport.top+Math.min(1,Math.max(0,Number(fraction)||0))*Math.max(0,page.height-viewport.height));
+}
+
 export function boardElementMatches(root,id){
   const el=root?.querySelector?.('[data-board-content]');
   return !!el&&el.dataset.boardId===id;

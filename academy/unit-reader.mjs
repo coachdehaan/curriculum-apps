@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r16';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r16';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r16';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r16';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r16';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r16';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r16';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r17';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r17';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r17';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r17';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r17';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r17';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r17';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -31,19 +31,26 @@ export function createUnitReader({request,getScope,escape:esc}){
   function saveBoard(){
     if(state.restoringBoard||!matchesBoard())return;
     state.restoredPosition=null;
-    const v=snapshot();persistence.change(displayed().id,{zoom:state.viewSettings.zoom||1,position:v.position,
+    const v=snapshot(),vp=boardRoot()?.querySelector('[data-board-viewport]'),page=boardRoot()?.querySelector('[data-board-pdf][data-active]');
+    if(state.overlay?.format==='library_excerpt'&&(!vp||!page||page.dataset.boardMediaState!=='rendered'))return;
+    const position=page&&vp?{x:v.position.x,y:pdfPageFraction(page.getBoundingClientRect(),vp.getBoundingClientRect())}:v.position;
+    persistence.change(displayed().id,{zoom:state.viewSettings.zoom||1,position,
       marks:state.marks,selected_block:state.selectedBoardBlock??null});
   }
   function restoreViewport(){
     const vp=boardRoot()?.querySelector?.('[data-board-viewport]'),p=state.restoredPosition;if(!vp||!p)return;
+    const page=boardRoot()?.querySelector('[data-board-pdf][data-active]');
+    if(state.overlay?.format==='library_excerpt'&&(!page||page.dataset.boardMediaState!=='rendered'))return;
     state.restoringBoard=true;
-    vp.scrollLeft=p.x*Math.max(0,vp.scrollWidth-vp.clientWidth);vp.scrollTop=p.y*Math.max(0,vp.scrollHeight-vp.clientHeight);
+    vp.scrollLeft=p.x*Math.max(0,vp.scrollWidth-vp.clientWidth);
+    vp.scrollTop=page?pdfPageScrollTop(vp.scrollTop,page.getBoundingClientRect(),vp.getBoundingClientRect(),p.y):p.y*Math.max(0,vp.scrollHeight-vp.clientHeight);
+    state.restoredPosition=null;if(page)state.pdfOpening=false;
     const current=state;setTimeout(()=>{current.restoringBoard=false},350);
   }
   function restoreBoard(saved){
     if(!matchesBoard())return;
     state.marks=saved.marks||[];state.markOwner=displayed().id;state.viewSettings.zoom=saved.zoom||1;
-    state.selectedBoardBlock=saved.selected_block??null;state.restoredPosition=saved.position;
+    state.selectedBoardBlock=saved.selected_block??null;state.restoredPosition=state.overlay?.format==='library_excerpt'&&!state.pdfOpening?null:saved.position;
     const root=boardRoot(),pdf=root?.querySelector('[data-board-pdf]'),host=activeMarkHost(root);
     if(pdf){setPdfZoom(root,state.viewSettings.zoom);const active=root?.querySelector('[data-board-pdf][data-active]');if(active)pdfMounts.get(active)?.setMarks?.(state.marks)}
     else root?.querySelectorAll('[data-board-mark-host]').forEach(el=>{el.style.width=(state.viewSettings.zoom*100)+'%'});
@@ -266,7 +273,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       if(r.item?.resource_id!==resource_id||r.item?.revision!==revision)return {ok:false,status:'source_mismatch',rendered:false};
       const prior=snapshotMediaBoard(current);current.mediaHistory.push(prior);
       current.overlay={format:'library_excerpt',resource_id,revision,title:r.item.title,locator:r.locator,text:r.text,blocks:r.blocks||[],page_image:r.page_image||null,source_figure:r.source_figure||null,parts:r.parts,part:r.part,documentIndex:{ok:true,status:'document_index',parts:r.parts,complete:r.parts<180,document_index:r.document_index||[]}};
-      current.status='';current.lastAnswer='';boardRequests.finish(ticket);publish();
+      current.pdfOpening=true;current.status='';current.lastAnswer='';boardRequests.finish(ticket);publish();
       if(!matchesBoard()||!document.querySelector('#unit-board [data-library-excerpt]')){
         current.overlay=prior.overlay;current.mediaHistory.pop();return {...receipt,ok:false,status:'render_unconfirmed',rendered:false};
       }
@@ -382,7 +389,7 @@ export function createUnitReader({request,getScope,escape:esc}){
         }
         function activate(entry){
           if(closed||!valid()||entry.page===activePage||entry.part===undefined)return;
-          saveBoard();
+          current.pdfOpening=false;current.restoredPosition=null;saveBoard();
           current.pageMarks??=new Map();current.pageMarks.set(o.part,current.marks);
           for(const item of entries)item.element.removeAttribute('data-active');
           entry.element.dataset.active='';activePage=entry.page;
@@ -845,7 +852,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     const showLocal=id=>{
       if(!valid())return {ok:false,status:'superseded'};
       current.mediaHistory.push(snapshotMediaBoard(current,typedQuestion));
-      current.overlay={format:'local_visual',visual_id:id,title:UNIT_VISUALS[id].title,description:UNIT_VISUALS[id].description};current.status='';current.lastAnswer='';boardRequests.finish(ticket);publish();
+      current.overlay={format:'local_visual',visual_id:id,title:UNIT_VISUALS[id].title,description:UNIT_VISUALS[id].description};current.pdfOpening=true;current.status='';current.lastAnswer='';boardRequests.finish(ticket);publish();
       const rendered=matchesBoard()&&!!document.querySelector('#unit-board .board-visual');
       return {ok:rendered,rendered,source:'library',visual_id:id,status:rendered?'displayed':'render_unconfirmed'};
     };
