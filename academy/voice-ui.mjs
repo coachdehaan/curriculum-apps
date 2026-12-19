@@ -1,12 +1,12 @@
-import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=whiteboard-v92-r18';
-import {assertConversationAdapter} from './conversation-adapter.mjs?build=whiteboard-v92-r18';
-import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=whiteboard-v92-r18';
-import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=whiteboard-v92-r18';
-import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=whiteboard-v92-r18';
-import {OWNER_MEMORY_TOOL_DEFINITIONS,OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=whiteboard-v92-r18';
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=whiteboard-v92-r18';
-import {normalizeVoiceDiagnostic} from './voice-diagnostics.mjs?build=whiteboard-v92-r18';
-import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=whiteboard-v92-r18';
+import {OpenAIRealtimeVoice} from './realtime-voice.mjs?build=whiteboard-v92-r19';
+import {assertConversationAdapter} from './conversation-adapter.mjs?build=whiteboard-v92-r19';
+import {normalizeProviderCatalog,providerStatusText,unavailableProviderCatalog,PROVIDERS} from './provider-catalog.mjs?build=whiteboard-v92-r19';
+import {createLiveAvatarAdapter} from './liveavatar-adapter.mjs?build=whiteboard-v92-r19';
+import {CLASSROOM_TOOL_DEFINITIONS} from './classroom-tools.mjs?build=whiteboard-v92-r19';
+import {OWNER_MEMORY_TOOL_DEFINITIONS,OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=whiteboard-v92-r19';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=whiteboard-v92-r19';
+import {normalizeVoiceDiagnostic} from './voice-diagnostics.mjs?build=whiteboard-v92-r19';
+import {mountProviderBenchmark} from './provider-benchmark-ui.mjs?build=whiteboard-v92-r19';
 
 // Stable controller; the existing Academy owns identity, state and timeline writes.
 export function mountVoicePanel({host=window.academyVoiceHost,panel=document.getElementById('vox-live-panel'),doc=document,win=window,media=navigator.mediaDevices,Peer=window.RTCPeerConnection,createVoice=options=>new OpenAIRealtimeVoice(options),providerAdapters={}}={}){
