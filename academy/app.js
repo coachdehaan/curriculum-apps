@@ -1,19 +1,19 @@
-import {createUnitReader} from './unit-reader.mjs?build=device-memory-r2';
-import {ownerSession} from './owner-session.mjs?build=device-memory-r2';
-import {createPhase3UI} from './phase3-ui.mjs?build=device-memory-r2';
-import {readLearnerRecall} from './learner-recall.mjs?build=device-memory-r2';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=device-memory-r2';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=device-memory-r2';
-import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=device-memory-r2';
-import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=device-memory-r2';
-import {createDeviceContinuity} from './device-continuity.mjs?build=device-memory-r2';
+import {createUnitReader} from './unit-reader.mjs?build=device-memory-r3';
+import {ownerSession} from './owner-session.mjs?build=device-memory-r3';
+import {createPhase3UI} from './phase3-ui.mjs?build=device-memory-r3';
+import {readLearnerRecall} from './learner-recall.mjs?build=device-memory-r3';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=device-memory-r3';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=device-memory-r3';
+import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=device-memory-r3';
+import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=device-memory-r3';
+import {createDeviceContinuity} from './device-continuity.mjs?build=device-memory-r3';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
 const continuity=createDeviceContinuity({request:(...args)=>api(...args),storage:localStorage,
   report:message=>{const node=document.getElementById('owner-summary-status');if(node)node.textContent=message}});
 const ownerDevice='mr_vox_owner';
-let loginContext=null;
+let loginContext=null,loginPromise=null;
 let deviceCatalog=null;
 async function preloadDeviceClass(user,id){
   if(!id)return;
@@ -43,16 +43,34 @@ function applyDeviceOwner(current,ctx){
   if(ownerConversation===current)render();
 }
 async function deviceReady(){
+  if(loginPromise)await loginPromise;
   if(ownerConversation){
     const current=ownerConversation;
     if(!continuity.get(ownerDevice,current.session_id))await openDeviceOwner(current);
     if(ownerConversation!==current)throw Error('Conversation changed.');
+    if(['timeout','error'].includes(continuity.get(ownerDevice,current.session_id)?.outcome)){
+      const ctx=await continuity.load(ownerDevice,current.session_id,{open:true});applyDeviceOwner(current,ctx);
+      if(['timeout','error'].includes(ctx.outcome))throw Error('Medulla context is unconfirmed. Try again when the Agent is connected.');
+    }
+    if(['pending','error'].includes(continuity.get(ownerDevice,current.session_id)?.persona_outcome)&&
+       (!loginContext||['pending','error'].includes(loginContext.persona_outcome))){
+      const ctx=await continuity.load(ownerDevice,current.session_id,{open:true});applyDeviceOwner(current,ctx);
+      if(['pending','error'].includes(ctx.persona_outcome))throw Error('The shared Vox identity is unconfirmed. Retry when Medulla is connected.');
+    }
     return;
   }
   if(!state||!sid)throw Error('Open the classroom first.');
   const id=sid,user=learner;
   if(!continuity.get(user,id))await preloadDeviceClass(user,id);
   if(!continuity.get(user,id))throw Error('Medulla context could not be checked.');
+  if(['timeout','error'].includes(continuity.get(user,id)?.outcome)){
+    const ctx=await continuity.load(user,id);
+    if(['timeout','error'].includes(ctx.outcome))throw Error('Medulla context is unconfirmed. Try again when the Agent is connected.');
+  }
+  if(!loginContext||['pending','error'].includes(loginContext.persona_outcome)){
+    await preloadDeviceOwner();
+    if(!loginContext||['pending','error'].includes(loginContext.persona_outcome))throw Error('The shared Vox identity is unconfirmed. Retry when Medulla is connected.');
+  }
   if(id!==sid||user!==learner)throw Error('Class changed.');
 }
 function deviceTurn(user,assistant){
@@ -704,7 +722,7 @@ window.academyVoiceHost={
       memory,curriculum:!ownerConversation&&deviceCatalog?.id===sid?deviceCatalog.topics:[],board:ownerConversation?undefined:unitReader.readBoard().view};
   },
   deviceReceipt:()=>{const ctx=ownerConversation?continuity.get(ownerDevice,ownerConversation.session_id):continuity.get(learner,sid);
-    return ctx?'Medulla '+ctx.outcome+' · '+ctx.elapsed_ms+' ms':'Checking Medulla context…'},
+    return ctx?'Medulla '+ctx.outcome+' · '+ctx.elapsed_ms+' ms · identity '+(ownerConversation?ctx.persona_outcome:loginContext?.persona_outcome||'pending'):'Checking Medulla context…'},
   deviceCommand:message=>unitReader.deviceCommand(message),
   deviceTopics:async()=>{
     const id=sid,user=learner;
@@ -861,20 +879,20 @@ snapshot:()=>entryMode==='home'?null:ownerConversation?{learner:'mr_vox_owner',s
   },
   post:async(action,body)=>{if(action.startsWith('conversation_'))return await api('/api/voice/'+action,{method:'POST',body});if(action!=='event'&&(busy||pending))throw Error('Resolve the pending Academy action first');const data=await api('/api/voice/'+action,{method:'POST',body});if(!busy&&!pending)applyVoiceReceipt({data,body,learner,sessionId:sid,update:next=>{state=next;controls()}});return data}
 };
-window.addEventListener('academy-owner-connected',async()=>{void preloadDeviceOwner();generation++;learner=$('#learner').value;sid='';state=null;pending=null;lastResult=null;drafts={};ownerConversation=null;entryMode='home';render();if(await reconnect())await openAuthorizedClassroom()});
-window.addEventListener('academy-owner-disconnected',()=>{continuity.clear();loginContext=null;window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
+window.addEventListener('academy-owner-connected',async()=>{loginPromise=preloadDeviceOwner();generation++;learner=$('#learner').value;sid='';state=null;pending=null;lastResult=null;drafts={};ownerConversation=null;entryMode='home';render();if(await reconnect())await openAuthorizedClassroom()});
+window.addEventListener('academy-owner-disconnected',()=>{continuity.clear();loginContext=null;loginPromise=null;window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 render();updateVoices();void ownerSession.restore();
 
-await import('./teacher-stage.mjs?build=device-memory-r2');
+await import('./teacher-stage.mjs?build=device-memory-r3');
 function installDeviceAI({mountDevice}){
   window.academyLiveVoice=mountDevice(window.academyVoiceHost,async()=>{
     cloudSelected=true;
-    try{await import('./voice-ui.mjs?build=device-memory-r2')}catch(error){cloudSelected=false;throw error}
+    try{await import('./voice-ui.mjs?build=device-memory-r3')}catch(error){cloudSelected=false;throw error}
   });
   controls();
 }
-if(cloudSelected)await import('./voice-ui.mjs?build=device-memory-r2');
-else await import('./device-ai.mjs?build=device-memory-r2').then(installDeviceAI);
+if(cloudSelected)await import('./voice-ui.mjs?build=device-memory-r3');
+else await import('./device-ai.mjs?build=device-memory-r3').then(installDeviceAI);
 
 if(new URLSearchParams(location.search).get('development')==='1'){
   const notice=document.createElement('p');notice.className='subtle';notice.setAttribute('role','status');

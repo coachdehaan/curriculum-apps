@@ -1,4 +1,4 @@
-import {summarizeLocally,createDeviceMemoryQueue} from './local-memory.mjs?build=device-memory-r2';
+import {summarizeLocally,createDeviceMemoryQueue} from './local-memory.mjs?build=device-memory-r3';
 
 export function createDeviceContinuity({request,storage,report=()=>{},now=()=>performance.now()}){
   const queue=createDeviceMemoryQueue({storage,request}),contexts=new Map(),loads=new Map(),timers=new Map();
@@ -10,17 +10,17 @@ export function createDeviceContinuity({request,storage,report=()=>{},now=()=>pe
     const task=(async()=>{
       const owner=learner==='mr_vox_owner',path=owner?'/api/voice/conversation_device_context':'/api/voice/learner_device_context';
       const body=owner?{conversation_id:id,open}:{learner,session_id:id};
-      let result=(await request(path,{method:'POST',body,timeoutMs:12000})).result;
+      let result=(await request(path,{method:'POST',body,timeoutMs:25000})).result;
       if(!result||!/^[a-f0-9]{64}$/.test(result.scope_key||''))throw Error('Device context was not confirmed.');
       if(queue.pending(result.scope_key)){
         const receipt=await queue.flush(result.scope_key);
-        if(receipt.saved)result=(await request(path,{method:'POST',body,timeoutMs:12000})).result;
+        if(receipt.saved)result=(await request(path,{method:'POST',body,timeoutMs:25000})).result;
         else report('A previous memory save is pending. It will be retried after reconnecting.');
       }
       const old=contexts.get(k),profile=result.automatic_profile;
       const session=profile?.sessions?.find(s=>s.session_id===id);
-      const ctx={...result,learner,id,revision:profile?.revision||0,generation:session?.generation||0,
-        turns:old?.turns||[],elapsed_ms:Math.round(now()-start)};
+      const ctx={...result,learner,id,revision:profile?.revision||old?.revision||0,generation:session?.generation||old?.generation||0,
+        turns:old?.turns||[],stagedCount:old?.stagedCount,finalStaged:old?.finalStaged,dirty:old?.dirty,elapsed_ms:Math.round(now()-start)};
       contexts.set(k,ctx);
       report(result.outcome==='included'?'Medulla context loaded on this device.':
         result.outcome==='absent'?'Medulla found no saved context.':'Medulla context is unconfirmed.');
