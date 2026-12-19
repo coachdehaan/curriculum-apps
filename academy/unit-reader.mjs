@@ -1,11 +1,11 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r22';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r22';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r22';
-import {createLearningDocument} from './learning-document.mjs?build=whiteboard-v92-r22';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r22';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r22';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r22';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r22';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r23';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r23';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r23';
+import {createLearningDocument} from './learning-document.mjs?build=whiteboard-v92-r23';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r23';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r23';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r23';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r23';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -27,6 +27,7 @@ export function createUnitReader({request,getScope,escape:esc}){
   let state=fresh('');
   const learning=createLearningDocument({escape:esc,
     ownerCall:(action,payload)=>pilotCall(action,payload),
+    contextChanged:()=>notifyBoard(),
     changed:()=>{state.overlay={format:'learning_document'};publish()}});
   const boardRequests=createBoardRequests();
   const beginBoard=(kind,query='')=>boardRequests.begin(kind,query);

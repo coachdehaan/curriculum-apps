@@ -3,8 +3,8 @@ const ORIGIN='https://mr-vox-academy.candychina16.chatgpt.site';
 const run=text=>[{text,bold:false,italic:false,underline:false,script:'normal'}];
 const plain=b=>(b.runs||[]).map(r=>r.text).join('');
 const clone=x=>structuredClone(x);
-export function createLearningDocument({ownerCall,escape:esc,changed}){
-  let doc=null,token='',timer=null,saving=null,dirty=false,epoch=0,pending=null,undo=[],drawing=false,stroke=null,message='',busy=false,preview=null;
+export function createLearningDocument({ownerCall,escape:esc,changed,contextChanged}){
+  let doc=null,token='',timer=null,saving=null,dirty=false,epoch=0,pending=null,undo=[],drawing=false,stroke=null,message='',busy=false,preview=null,metrics=null;
   const root=()=>document.querySelector('[data-learning-document]');
   const status=s=>{message=s;const el=root()?.querySelector('[data-learning-status]');if(el)el.textContent=s};
   async function call(action,payload){
@@ -28,18 +28,18 @@ export function createLearningDocument({ownerCall,escape:esc,changed}){
   function render(){
     if(!doc)return '';
     const blocks=doc.blocks.map((b,index)=>{
-      if(b.kind==='table')return '<table data-learning-block="'+b.id+'"><tbody>'+b.rows.map((row,i)=>'<tr>'+row.map((cell,j)=>
+      if(b.kind==='table')return '<table data-board-block="'+index+'" data-learning-block="'+b.id+'"><tbody>'+b.rows.map((row,i)=>'<tr>'+row.map((cell,j)=>
         '<td contenteditable="true" role="textbox" aria-label="Table row '+(i+1)+' cell '+(j+1)+'" data-learning-cell="'+i+':'+j+'">'+runsHtml(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
       const listed=b.kind==='list'||b.kind==='numbered';
       const tag=b.kind==='heading'?'h'+Math.min(6,Math.max(2,b.level+1)):listed?'li':'p';
-      const html='<'+tag+' data-learning-block="'+b.id+'" contenteditable="true" role="textbox" aria-label="'+b.kind+' '+b.id+'">'+runsHtml(b.runs)+'</'+tag+'>';
+      const html='<'+tag+' data-board-block="'+index+'" data-learning-block="'+b.id+'" contenteditable="true" role="textbox" aria-label="'+b.kind+' '+b.id+'">'+runsHtml(b.runs)+'</'+tag+'>';
       if(!listed)return html;
       const numbered=b.kind==='numbered',listTag=numbered?'ol':'ul';
       let n=1;for(let i=index-1;i>=0&&doc.blocks[i].kind===b.kind;i--)n++;
       return '<'+listTag+(numbered?' start="'+n+'"':'')+' style="margin-left:'+(b.level*.65)+'rem">'+html+'</'+listTag+'>';
     }).join('');
     return '<section data-learning-document><p class="eyebrow">BIOLOGY · '+esc(doc.kind==='notes'?'MY NOTES':'LABS')+
-      ' · '+esc(doc.learner)+' · V'+doc.base_version+'</p><p data-learning-status role="status">'+esc(message)+'</p>'+
+      ' · '+esc(doc.learner)+' · V'+doc.base_version+'</p><p data-learning-status role="status">'+esc(message)+'</p>'+(metrics?'<p class="subtle" data-learning-metrics>'+esc(metrics)+'</p>':'')+
       '<div class="form-actions"><button type="button" class="secondary" data-learning-action="draw">'+(drawing?'Finish drawing':'Draw')+
       '</button><button type="button" class="secondary" data-learning-action="undo">Undo</button>'+
       '<button type="button" class="secondary" data-learning-action="retry">Retry save</button>'+
@@ -70,7 +70,7 @@ export function createLearningDocument({ownerCall,escape:esc,changed}){
           save_id:packet.id,blocks:packet.blocks,ink:packet.ink,actor:packet.actor});
         if(!r.ok){status(r.status==='revision_conflict'?'Another session changed this copy. Your edits remain here.':'Save unconfirmed. Retry save.');return false}
         current.revision=r.revision;pending=null;dirty=epoch!==packet.epoch;
-        status(dirty?'Changes waiting to save…':'Saved to your private '+current.kind+'.');return true;
+        status(dirty?'Changes waiting to save…':'Saved to your private '+current.kind+'.');contextChanged?.();return true;
       }catch{status('Save unconfirmed. Retry save.');return false}
     })();
     const ok=await saving;saving=null;
@@ -79,13 +79,26 @@ export function createLearningDocument({ownerCall,escape:esc,changed}){
   async function open(kind,learner,version=null){
     if(busy)return false;
     if(dirty&&!await flush())return false;
-    busy=true;
+    busy=true;const started=performance.now();metrics=null;
     try{
       const issued=requireOk(await ownerCall('document.issue',{kind,learner}));
       const old=token;token=issued.token;
       let r;try{r=requireOk(await call('open',{kind,version}))}catch(e){token=old;throw e}
       doc={...r,learner};dirty=false;pending=null;undo=[];epoch=0;drawing=false;preview=null;message='Private copy opened · saved revision '+r.revision+'.';
-      changed();return true;
+      changed();
+      const opened=doc;
+      requestAnimationFrame(()=>{
+        if(doc!==opened)return;
+        const host=root(),readable=host?.querySelector('[data-learning-block]'),editable=host?.querySelector('[contenteditable=true]');
+        const readableMs=readable&&readable.getBoundingClientRect().height>0?Math.round(performance.now()-started):null;
+        const editableMs=editable&&editable.getBoundingClientRect().height>0?Math.round(performance.now()-started):null;
+        if(readableMs!==null&&editableMs!==null){
+          metrics='Open to rendered text: '+readableMs+' ms - Open to editable content: '+editableMs+' ms';
+          let label=host.querySelector('[data-learning-metrics]');
+          if(!label){label=document.createElement('p');label.className='subtle';label.dataset.learningMetrics='';host.querySelector('[data-learning-status]').after(label)}
+          label.textContent=metrics;
+        }
+      });return true;
     }catch(e){status('Could not open the private copy ('+e.message+').');return false}
     finally{busy=false}
   }
@@ -178,5 +191,5 @@ export function createLearningDocument({ownerCall,escape:esc,changed}){
   }
   function reset(){clearTimeout(timer);token='';doc=null;dirty=false;pending=null;undo=[];drawing=false;stroke=null;preview=null;epoch++}
   return {open,render,explain,flush,reset,active:()=>!!doc,context:()=>doc?{kind:doc.kind,learner:doc.learner,base_version:doc.base_version,revision:doc.revision,
-    text:doc.blocks.map(plain).join('\n').slice(0,3000)}:null};
+    text:doc.blocks.map(b=>b.kind==='table'?b.rows.map(row=>row.map(cell=>cell.map(r=>r.text).join('')).join(' | ')).join('\n'):plain(b)).join('\n').slice(0,3000)}:null};
 }
