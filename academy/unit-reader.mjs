@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r20';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r20';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r20';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r20';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r20';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r20';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r20';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r21';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r21';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r21';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r21';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r21';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r21';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r21';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -337,6 +337,11 @@ export function createUnitReader({request,getScope,escape:esc}){
     traceBoard('library_search',started,{status:found.status||'unknown',matches:found.items?.length||0});
     if(!isCurrent(ticket,current))return {ok:false,status:'superseded'};
     if(!found.items?.length){boardRequests.finish(ticket);current.status=found.ok?'No matching curriculum source was found.':'Curriculum connection unavailable ('+(found.status||'unconfirmed')+').';refreshStatus();return {ok:false,status:found.ok?'no_matches':found.status||'library_unavailable'}}
+    if(pilotRoute&&found.items.length>1){
+      boardRequests.finish(ticket);
+      current.status='Multiple sources: '+found.items.map(x=>x.title+' · '+(x.format||'source').toUpperCase()+' · revision '+x.revision).join('; ')+'. Specify the format or a more precise title.';
+      refreshStatus();return {ok:false,status:'ambiguous_source',items:found.items};
+    }
     let last;
     const ranked=[...found.items].sort((a,b)=>Number(exactLibraryTitle(b.title,query))-Number(exactLibraryTitle(a.title,query)));
     for(const item of ranked.slice(0,4)){

@@ -1,5 +1,5 @@
-import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=whiteboard-v92-r20';
-import {OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=whiteboard-v92-r20';
+import {CLASSROOM_TOOL_NAMES} from './classroom-tools.mjs?build=whiteboard-v92-r21';
+import {OWNER_MEMORY_TOOL_NAMES} from './owner-memory-tools.mjs?build=whiteboard-v92-r21';
 
 const VISUAL_FRAME_MIN_INTERVAL_MS=5000, VISUAL_FRAME_MAX_PER_SESSION=60, VISUAL_FRAME_MAX_BYTES_PER_SESSION=2*1024*1024, VISUAL_DATA_CHANNEL_MAX_BUFFERED_BYTES=256*1024;
 // Only the first response gets this direction. Keep the session persona and tools intact.
