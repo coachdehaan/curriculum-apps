@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r14';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r14';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r14';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r14';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r14';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r14';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r14';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r15';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r15';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r15';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r15';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r15';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r15';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r15';
 // Extract only explicitly numbered problems. Ambiguous drafts stay in full view.
 export function extractDraftProblem(content,number){
   const text=String(content||''),rows=[...text.matchAll(/(?:^|\n)\s*(?:\*\*)?(?:(\d+)[.)]|(?:question|problem)\s+(\d+)[:.)-])(?:\*\*)?\s+/gi)];
@@ -282,6 +282,10 @@ export function createUnitReader({request,getScope,escape:esc}){
     for(const item of found.items.slice(0,4)){
       const topic=String(query).replace(/\b(lab(?:oratory)?|activity|worksheet|handout|notes)\b/gi,' ').replace(/\s+/g,' ').trim();
       last=await readLibrary({resource_id:item.resource_id,revision:item.revision,part:item.part,display:true,query:topic},ticket);
+      // A title match may contain terms absent from the document body. Use the search-ranked part.
+      if(last.status==='part_unavailable'&&isCurrent(ticket,current)){
+        last=await readLibrary({resource_id:item.resource_id,revision:item.revision,part:item.part,display:true},ticket);
+      }
       traceBoard('library_display',started,{status:last.status||'unknown',rendered:last.rendered===true,resource_id:item.resource_id,revision:item.revision,part:last.part??item.part});
       if(!isCurrent(ticket,current))return {ok:false,status:'superseded'};
       if(last.ok&&last.rendered)return last;
