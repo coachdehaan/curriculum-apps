@@ -1,4 +1,4 @@
-import {markSvg} from './whiteboard-view.mjs?build=whiteboard-v92-r24';
+import {markSvg} from './whiteboard-view.mjs?build=device-memory-r1';
 let pdfjs;
 async function engine(){
   const base=new URL('./vendor/pdfjs/',import.meta.url).href;

@@ -9,7 +9,7 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
   const status=s=>{message=s;const el=root()?.querySelector('[data-learning-status]');if(el)el.textContent=s};
   async function call(action,payload){
     const response=await fetch(ORIGIN+'/api/learning-document',{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',
-      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,payload}),
+      headers:{...(new URLSearchParams(globalThis.location?.search||'').get('development')==='1'?{'X-Vox-Development':'1'}:{}),'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,payload}),
       signal:AbortSignal.timeout(30000)});
     const r=await response.json();if(!response.ok)throw Error(r.status||'connection_failed');return r;
   }
@@ -230,7 +230,7 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
       if(doc!==current||epoch!==at||dirty){status('The document changed. Reopen to reconcile.');return {ok:false,status:'revision_conflict'}}
       const index=doc.blocks.findIndex(b=>b.id===target.id);
       doc.blocks.splice(index+1,0,{id:'b'+proposal.proposal_id,kind:'paragraph',page:target.page,level:0,runs:run(proposal.text)});
-      undo.push(previous);doc.revision=applied.revision;message='Mr. Vox’s explanation saved to your private copy.';changed();
+      undo.push(previous);doc.revision=applied.revision;message=proposal.simulated?'Simulated Vox explanation saved to your private copy.':'Mr. Vox’s explanation saved to your private copy.';changed();
       return {ok:true,status:'saved'};
     }catch(e){status('Vox edit unconfirmed ('+e.message+').');return {ok:false,status:e.message}}
   }

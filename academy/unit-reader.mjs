@@ -1,11 +1,11 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r24';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r24';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r24';
-import {createLearningDocument} from './learning-document.mjs?build=device-r1';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r24';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r24';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r24';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r24';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=device-memory-r1';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=device-memory-r1';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=device-memory-r1';
+import {createLearningDocument} from './learning-document.mjs?build=device-memory-r1';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=device-memory-r1';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=device-memory-r1';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=device-memory-r1';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=device-memory-r1';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();

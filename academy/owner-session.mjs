@@ -1,5 +1,7 @@
 const API_ORIGIN='https://mr-vox-academy.candychina16.chatgpt.site';
 const STORAGE='academy-owner-session-v1';
+const development=new URLSearchParams(globalThis.location?.search||'').get('development')==='1';
+const devHeaders=()=>development?{'X-Vox-Development':'1'}:{};
 let token=null,expiresAt=0,pending=false,expiryTimer=null;
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('academy-owner-session'):null;
 const form=()=>document.getElementById('owner-login-form');
@@ -25,7 +27,7 @@ function activate(value,expiry){
   expiryTimer=setTimeout(()=>clearSession('Your owner session expired. Enter the code again.'),Math.min(2147483647,Math.max(0,expiry*1000-Date.now())));
 }
 async function verified(value){
-  const response=await fetch(new URL('/api/auth/session',API_ORIGIN),{headers:{Authorization:'Bearer '+value},mode:'cors',credentials:'omit',cache:'no-store'});
+  const response=await fetch(new URL('/api/auth/session',API_ORIGIN),{headers:{...devHeaders(),Authorization:'Bearer '+value},mode:'cors',credentials:'omit',cache:'no-store'});
   const result=await response.json();return{ok:response.ok&&result.authenticated===true&&result.role==='owner',status:response.status};
 }
 async function restore(){
@@ -40,7 +42,7 @@ async function restore(){
 }
 async function request(path,init={}){
   if(!token||Date.now()>=expiresAt*1000){clearSession('Your owner session expired. Enter the code again.');throw Object.assign(Error('Owner session expired.'),{status:401})}
-  const headers=new Headers(init.headers||{});headers.set('Authorization','Bearer '+token);
+  const headers=new Headers(init.headers||{});if(development)headers.set('X-Vox-Development','1');headers.set('Authorization','Bearer '+token);
   const response=await fetch(new URL(path,API_ORIGIN),{...init,headers,mode:'cors',credentials:'omit',cache:'no-store'});
   if(response.status===401)clearSession('Your owner session expired. Enter the code again.');
   return response;
@@ -48,7 +50,7 @@ async function request(path,init={}){
 async function login(code){
   if(pending)return;pending=true;render('Checking owner code…');
   try{
-    const response=await fetch(new URL('/api/auth/login',API_ORIGIN),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code}),mode:'cors',credentials:'omit',cache:'no-store'});
+    const response=await fetch(new URL('/api/auth/login',API_ORIGIN),{method:'POST',headers:{...devHeaders(),'Content-Type':'application/json'},body:JSON.stringify({code}),mode:'cors',credentials:'omit',cache:'no-store'});
     const data=await response.json();if(!response.ok)throw Error(data.error||'Owner sign-in failed.');
     if(typeof data.token!=='string'||!Number.isSafeInteger(data.expires_at)||data.role!=='owner')throw Error('The Academy did not return a valid owner session.');
     const check=await verified(data.token);if(!check.ok)throw Error('Owner session could not be verified.');

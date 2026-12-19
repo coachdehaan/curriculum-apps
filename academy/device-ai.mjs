@@ -42,6 +42,8 @@ export function deviceEngine({host,report,platform=globalThis}){
     let turn;
     try{
       const engine=await ready();
+      await host.deviceReady?.();
+      sync();
       if(token!==epoch)throw Error('Session changed.');
       report('Mr. Vox is thinking on this device…');
       turn=await engine.clone();
@@ -90,8 +92,8 @@ export async function deviceText(engine,path,body,catalog){
 export function mountDevice(host,backup){
   const panel=document.createElement('section');
   panel.className='voice-panel';
-  panel.innerHTML='<div class="voice-panel-heading"><h3>Mr. Vox · This device</h3><p role="status" aria-live="polite"></p></div><div class="voice-actions"><button type="button" class="primary">Start Live Class</button><button type="button" class="secondary" hidden>Stop voice</button><button type="button" class="secondary" hidden>Interrupt</button><button type="button" class="text-button">Use OpenAI backup</button></div><p data-device-answer></p>';
-  const [startButton,stopButton,interrupt,cloud]=panel.querySelectorAll('button');
+  panel.innerHTML='<div class="voice-panel-heading"><h3>Mr. Vox · This device</h3><p role="status" aria-live="polite"></p></div><div class="voice-actions"><button type="button" class="primary">Start Live Class</button><button type="button" class="secondary" hidden>Stop voice</button><button type="button" class="secondary" hidden>Interrupt</button><button type="button" class="text-button">Use OpenAI backup</button><button type="button" class="secondary">Prepare device AI</button></div><p data-device-answer></p>';
+  const [startButton,stopButton,interrupt,cloud,prepare]=panel.querySelectorAll('button');
   const label=panel.querySelector('[role=status]'),answer=panel.querySelector('[data-device-answer]');
   const report=text=>{label.textContent=text};
   const engine=deviceEngine({host,report});
@@ -143,7 +145,10 @@ export function mountDevice(host,backup){
             if(previous===played&&id===serial&&!recognizer&&!window.speechSynthesis?.speaking&&!requesting){
               if(result)play(result,id);else listen(id);
             }
-          }else play(await engine.ask(text),id);
+          }else{
+            const result=await engine.ask(text);
+            host.onDeviceTurn?.(text,result);play(result,id);
+          }
         }catch{if(id===serial){stop();report('Local reply failed. Try again or use OpenAI backup.')}}
       };
       mic.start();
@@ -178,8 +183,13 @@ export function mountDevice(host,backup){
       }
       if(id!==serial)return;
       interrupt.hidden=false;
+      await host.deviceReady?.();
+      if(id!==serial)return;
       const board=host.deviceContext().board;
-      if(board?.visible_text&&host.deviceVoice()){
+      if(host.snapshot()?.view==='conversation'&&host.deviceVoice()){
+        phase('responding');
+        play(await engine.ask('Open the conversation briefly. If saved context is available, naturally continue the most recent relevant topic. Otherwise greet the owner without claiming a memory.',{remember:false}),id);
+      }else if(board?.visible_text&&host.deviceVoice()){
         phase('responding');
         play(await engine.ask('Start the lesson with one concrete observation from the visible board and one short question. Use two sentences.',{remember:false}),id);
       }else listen(id);
@@ -197,6 +207,7 @@ export function mountDevice(host,backup){
     try{
       const reply=await deviceText(engine,path,body,host.deviceTopics);
       sync();if(id!==serial)return {status:'FAILED_DEFINITE'};
+      if(!path.endsWith('/practice-intent')&&!body.message.startsWith('PRIVATE_TEACHING_DRAFT_V1 '))host.onDeviceTurn?.(body.message,reply);
       report('Answered on this device.');
       if(active&&!path.endsWith('/practice-intent')&&!body.message.startsWith('PRIVATE_TEACHING_DRAFT_V1 ')){play(reply,id);spoken=true}
       return {status:'COMPLETED',result:{text:reply}};
@@ -205,7 +216,8 @@ export function mountDevice(host,backup){
       return {status:'FAILED_DEFINITE'};
     }finally{requesting=false;if(!spoken&&active&&id===serial)listen(id)}
   }
-  startButton.onclick=start;stopButton.onclick=stop;
+  startButton.onclick=start;stopButton.onclick=()=>{stop();void host.flushDeviceMemory?.()};
+  if(prepare)prepare.onclick=async()=>{prepare.disabled=true;try{await engine.ready();report('Device AI is ready.')}catch(error){report(error.message)}finally{prepare.disabled=false}};
   interrupt.onclick=()=>{if(active){serial++;window.speechSynthesis?.cancel();listen(serial)}};
   cloud.onclick=async()=>{
     if(requesting){report('Wait for the current reply before switching.');return}
@@ -216,7 +228,7 @@ export function mountDevice(host,backup){
     }catch{cloud.disabled=false;report('Backup could not load. Device mode is still selected.')}
   };
   window.addEventListener('academy-state',sync);sync();
-  return {sync,start,stop,text,
+  return {sync,start,stop,text,ask:async message=>{const reply=await engine.ask(message);host.onDeviceTurn?.(message,reply);return reply},
     explainHeading:async(heading,notes)=>{
       sync();
       try{
@@ -225,5 +237,5 @@ export function mountDevice(host,backup){
         return result;
       }catch(e){report('Local explanation unavailable.');throw e}
     },
-    stopAndDrain:async()=>{stop();return {drained:true}},whenIdle:async()=>{},isClassConnected:()=>false};
+    stopAndDrain:async()=>{stop();const result=await host.flushDeviceMemory?.();return {drained:!result||result.saved===true||result.skipped===true}},whenIdle:async()=>{},isClassConnected:()=>false};
 }
