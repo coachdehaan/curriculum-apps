@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r17';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r17';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r17';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r17';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r17';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r17';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r17';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r18';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r18';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r18';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r18';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r18';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r18';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r18';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -596,7 +596,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       return r;
     }
     if(action==='prepare'){
-      if(!args.title||!args.topic||!args.content)return {ok:false,status:'draft_content_required'};
+      if(!args.title||!args.topic||!args.content||typeof args.answer_key!=='string'||!args.answer_key.trim())return {ok:false,status:'draft_content_and_answers_required'};
       const priorRead=current.lastDocumentRead,source=args.source||(current.overlay?.format==='library_excerpt'?(priorRead?.resource_id===current.overlay.resource_id&&priorRead?.revision===current.overlay.revision?priorRead:{resource_id:current.overlay.resource_id,revision:current.overlay.revision,part:current.overlay.part}):null);
       const m=await save({id:crypto.randomUUID(),revision:0,title:String(args.title).slice(0,160),topic:String(args.topic).slice(0,120),
         content:String(args.content).slice(0,6000),answer_key:String(args.answer_key||'').slice(0,3000),source,anchor:'',status:'draft'});
