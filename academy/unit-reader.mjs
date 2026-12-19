@@ -1,10 +1,17 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r12';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r12';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r12';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r12';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r12';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r12';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r12';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r13';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r13';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r13';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks} from './whiteboard-state.mjs?build=whiteboard-v92-r13';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r13';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r13';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r13';
+// Extract only explicitly numbered problems. Ambiguous drafts stay in full view.
+export function extractDraftProblem(content,number){
+  const text=String(content||''),rows=[...text.matchAll(/(?:^|\n)\s*(?:\*\*)?(?:(\d+)[.)]|(?:question|problem)\s+(\d+)[:.)-])(?:\*\*)?\s+/gi)];
+  const matches=rows.map((m,i)=>({number:Number(m[1]||m[2]),start:m.index,end:rows[i+1]?.index??text.length}));
+  if(matches.length<2||new Set(matches.map(x=>x.number)).size!==matches.length)return null;
+  return matches.find(x=>x.number===number)?text.slice(matches.find(x=>x.number===number).start,matches.find(x=>x.number===number).end).trim():null;
+}
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
@@ -579,7 +586,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(!old)return {ok:false,status:'no_current_material'};
     if(action==='show'||action==='show_answers'){
       const prior=snapshotMediaBoard(current,'');current.mediaHistory.push(prior);
-      current.overlay={format:'teaching_material',material:old,showAnswers:action==='show_answers'};
+      current.overlay={format:'teaching_material',material:old,showAnswers:action==='show_answers',problemText:args.problemText||null,problemIndex:args.problemIndex||null};
       current.lastAnswer='';publish();return {ok:true,status:'displayed',id:old.id,revision:old.revision,content:old.content,...(action==='show_answers'?{answer_key:old.answer_key}:{})};
     }
     if(action==='add'){
@@ -592,7 +599,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(action==='save'){const m=await save({...old,...(args.title?{title:String(args.title).slice(0,160)}:{})},'saved');return m?{ok:true,status:'saved',id:m.id,revision:m.revision}:{ok:false,status:'save_unconfirmed'}}
     if(action==='revise'){
       const m=await save({...old,...(args.title?{title:String(args.title).slice(0,160)}:{}),
-        ...(args.content?{content:String(args.content).slice(0,6000)}:{}),...(args.answer_key?{answer_key:String(args.answer_key).slice(0,3000)}:{})});
+        ...(args.content?{content:String(args.content).slice(0,6000)}:{}),...(args.answer_key!==undefined?{answer_key:String(args.answer_key).slice(0,3000)}:{})});
       if(m){if(current.overlay?.format==='teaching_material')current.overlay.material=m;for(const [id,list] of current.inserts||[])current.inserts.set(id,list.map(x=>x.id===m.id?m:x));publish()}
       return m?{ok:true,status:'revised',revision:m.revision}:{ok:false,status:'revision_unconfirmed'};
     }
@@ -659,7 +666,7 @@ export function createUnitReader({request,getScope,escape:esc}){
       '<h3>'+esc(v.section_title)+'</h3><ol class="unit-outline">'+v.outline.map((x,i)=>'<li'+(i===a.cue_index?' aria-current="step"':'')+'>'+esc(x)+'</li>').join('')+'</ol>'+
       '<h3>'+esc(s.label)+'</h3><p>'+esc(s.note)+'</p><p><strong>Discuss</strong> '+esc(s.check)+'</p>'+(!activity?visualFigure(v.visual)+mediaControls(v.objective):'')+'<p class="subtle">'+esc(v.provenance.source_label)+(v.provenance.source_section?' · section '+v.provenance.source_section:'')+'</p>';
     let content=note;
-    if(activity?.format==='teaching_material'){content='<section class="board-answer"><h3>'+esc(activity.material.title)+'</h3><p>'+esc(activity.material.content)+'</p>'+(activity.showAnswers?'<h4>Answer key</h4><p>'+esc(activity.material.answer_key)+'</p>':'')+'</section>'}
+    if(activity?.format==='teaching_material'){content='<section class="board-answer"><h3>'+esc(activity.material.title)+'</h3><p>'+esc(activity.problemText||activity.material.content)+'</p>'+(activity.showAnswers?'<h4>Answer key</h4><p>'+esc(activity.material.answer_key)+'</p>':'')+'</section>'}
     else if(activity?.format==='teacher_media'){content=teacherMediaFigure(activity.item,esc)}else if(activity?.format==='local_visual'){content=visualFigure(activity.visual_id)}else if(activity?.format==='library_excerpt'){content=libraryContent(activity)}else if(activity?.format==='library'){content=libraryResults(activity)}else if(activity?.format==='media'){
       content='<h3>Curriculum media</h3>'+mediaFigure(activity.media);
     }else if(activity?.format==='catalog'){
@@ -1013,12 +1020,31 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(/\bprepare\b/i.test(t)&&/\b(?:quietly|draft|problems?|questions?|examples?|solutions?|lab|notes|warm-up)\b/i.test(t)){
       const r=await prepareQuietDraft(t);state.status=r.ok?'Draft prepared privately.':'Draft: '+r.status+'.';refreshStatus();return r;
     }
+    const single=t.match(/^(?:show|display) (?:draft )?(?:problem|question) (\d+)(?: from (?:the )?draft)?[.!]?$/i);
+    if(single&&state.material){
+      const problemText=extractDraftProblem(state.material.content,Number(single[1]));
+      if(!problemText){state.status='That draft does not have a uniquely numbered problem at that position.';refreshStatus();return {ok:false,status:'problem_unavailable'}}
+      return await workspaceAction({action:'show',problemText,problemIndex:Number(single[1])});
+    }
     const reopen=t.match(/^(?:reopen|find|show) (?:saved )?(?:teaching material|draft|warm-up) (?:called |named |about |on )?(.+?)[.!]?$/i);
     if(reopen){const r=await workspaceAction({action:'reopen',target:reopen[1]});if(r.ok)await workspaceAction({action:'show'});else{state.status='Teaching material: '+r.status+'.';refreshStatus()}return r}
     if(/^(?:cancel|stop) (?:the )?(?:draft|preparation|background work)[.!]?$/i.test(t)){state.draftGeneration=(state.draftGeneration||0)+1;state.workspaceGeneration=(state.workspaceGeneration||0)+1;state.status='Draft canceled.';refreshStatus();return}
     if(/^(?:show|display) (?:the )?answer key[.!]?$/i.test(t)&&state.material)return await workspaceAction({action:'show_answers'});
+    const editProblem=t.match(/^revise (?:draft )?problem (\d+)\s*:\s*(.+)$/i);
+    if(editProblem&&state.material){
+      const old=state.material.content,part=extractDraftProblem(old,Number(editProblem[1]));
+      if(!part){state.status='That problem cannot be revised safely.';refreshStatus();return {ok:false,status:'problem_unavailable'}}
+      const prefix=part.match(/^(?:\*\*)?(?:\d+[.)]|(?:question|problem)\s+\d+[:.)-])(?:\*\*)?\s+/i)?.[0]||'';
+      const content=old.replace(part,prefix+editProblem[2]);
+      if(content.length>6000){state.status='The revised draft is too long.';refreshStatus();return {ok:false,status:'draft_too_long'}}
+      const r=await workspaceAction({action:'revise',content,answer_key:''});
+      if(r.ok&&state.overlay?.format==='teaching_material'&&state.overlay.problemIndex===Number(editProblem[1])){state.overlay.problemText=extractDraftProblem(content,Number(editProblem[1]));publish()}
+      state.status=r.ok?'Draft revision saved. Review the answer key.':'Draft: '+r.status+'.';refreshStatus();return r;
+    }
+    const reviseKey=t.match(/^revise (?:the )?answer key\s*:\s*(.+)$/i);
+    if(reviseKey&&state.material){const r=await workspaceAction({action:'revise',answer_key:reviseKey[1]});state.status=r.ok?'Answer key revision saved.':'Draft: '+r.status+'.';refreshStatus();return r}
     const revise=t.match(/^revise (?:the |this )?draft\s*:\s*(.+)$/i);
-    if(revise&&state.material)return await workspaceAction({action:'revise',content:revise[1]});
+    if(revise&&state.material)return await workspaceAction({action:'revise',content:revise[1],answer_key:''});
     const addUnder=t.match(/^add (?:the |this )?(?:draft|material) under (.+?)[.!]?$/i);
     if(addUnder&&state.material)return await workspaceAction({action:'add',target:addUnder[1]});
     const saveNamed=t.match(/^save (?:the |this )?(?:draft|material) as (.+?)[.!]?$/i);
