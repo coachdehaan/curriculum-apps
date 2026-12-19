@@ -644,6 +644,49 @@ export function createUnitReader({request,getScope,escape:esc}){
       '<p contenteditable="plaintext-only" role="textbox" aria-label="Edit '+esc(m.title)+'" data-teaching-edit="'+esc(m.id)+'">'+
       esc(state.unsyncedInserts?.get(m.id)??m.content)+'</p></section>').join('');
   }
+  // Standalone copy of displayed material only. No network requests or session data.
+  function downloadBoard(){
+    const root=boardRoot(),board=root?.querySelector('[data-board-content]');
+    const status=root?.querySelector('[data-board-status]');
+    try{
+      if(!board)throw Error();
+      const title=(board.querySelector('h1,h2,h3')?.innerText||state.view?.title||'Whiteboard').trim().slice(0,100);
+      const text=board.innerText.trim();
+      let media='';
+      for(const src of board.querySelectorAll('canvas[data-board-page-canvas],img')){
+        if(!src.getClientRects().length)continue;
+        let canvas=src;
+        if(src.tagName==='IMG'){
+          canvas=document.createElement('canvas');
+          canvas.width=src.naturalWidth;canvas.height=src.naturalHeight;
+          canvas.getContext('2d').drawImage(src,0,0);
+        }
+        const url=canvas.toDataURL('image/png');
+        if(!url.startsWith('data:image/png;base64,'))throw Error();
+        const marks=src.closest('[data-board-mark-host]')?.querySelector('.board-mark-layer');
+        let svg='';
+        if(marks){
+          const layer=marks.cloneNode(true);
+          for(const node of [layer,...layer.querySelectorAll('*')]){
+            if(!['svg','circle','ellipse','rect','polyline'].includes(node.localName)){node.remove();continue}
+            for(const attr of [...node.attributes]){
+              if(!/^(viewBox|preserveAspectRatio|cx|cy|r|rx|ry|x|y|width|height|fill|stroke|stroke-width|opacity|points)$/.test(attr.name)||!/^[0-9., #a-f-]+$|^none$/i.test(attr.value))node.removeAttribute(attr.name);
+            }
+          }
+          svg=layer.outerHTML;
+        }
+        media+='<figure><img alt="Board image" src="'+url+'">'+svg+'</figure>';
+      }
+      if(!text&&!media)throw Error();
+      const html='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'"><title>'+esc(title)+'</title>'+
+        '<style>body{max-width:980px;margin:4% auto;padding:1em;font:18px/1.5 system-ui}figure{position:relative;margin:0}img{display:block;width:100%}svg{position:absolute;inset:0;width:100%;height:100%}article{white-space:pre-wrap;overflow-wrap:anywhere}</style>'+
+        '<h1>'+esc(title)+'</h1>'+media+'<article>'+esc(text)+'</article>';
+      const link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+      link.href=url;link.download='Vox - '+title.replace(/[^\p{L}\p{N} _-]/gu,'_')+' - '+new Date().toISOString().replace(/[:.]/g,'-')+'.html';
+      try{link.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),60000)}
+      if(status)status.textContent='Download requested for rendered board text and images only.';
+    }catch{if(status)status.textContent='Could not download the board. Wait for the page and images to finish loading and try again.'}
+  }
   function boardWrap(content){
     const id=displayed().id,additions=teachingInsertHtml(state.inserts?.get(id)||[]);
     return '<div class="board-viewport" data-board-viewport><div data-board-content data-board-id="'+esc(id)+'">'+content+
@@ -677,7 +720,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     const v=state.view;
     if(!v){
       const o=state.overlay,content=o?.format==='teaching_material'?teachingMaterialView(o):o?.format==='library_excerpt'?libraryContent(o):o?.format==='teacher_media'?teacherMediaFigure(o.item,esc):o?.format==='local_visual'?visualFigure(o.visual_id):o?.format==='library'?libraryResults(o):o?.format==='answer'?'<p>'+esc(o.text)+'</p>':'';
-      return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Whiteboard</h2>'+boardWrap(content)+
+      return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><h2>Whiteboard</h2>'+boardWrap(content)+button('Download','download-board','title="Save rendered board text and images as HTML"')+
         '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" required></label><button class="secondary" type="submit">Send</button></form>'+
         (state.pendingText?button('Check earlier response','check-text'):'')+'<p class="board-answer" data-board-answer role="status"'+(!state.lastAnswer?' hidden':'')+'>'+esc(state.lastAnswer||'')+'</p><p data-board-status role="status">'+esc(state.status||state.boardSaveStatus||'')+'</p></div></section></div>';
     }
@@ -721,7 +764,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     }
     return '<div id="unit-board"><section class="card lesson-board"><div class="card-body"><p class="eyebrow">'+esc(v.title)+' · CURRICULUM</p>'+
       (v.navigation?.mode==='review'?'<p role="status">Temporary review · saved position remains in place.</p>'+button('Return to saved position','return-saved'):'')+
-      (v.paused?'<p role="status">Lesson paused. Your place is saved. You can still speak.</p>':'')+boardWrap(content)+
+      (v.paused?'<p role="status">Lesson paused. Your place is saved. You can still speak.</p>':'')+boardWrap(content)+button('Download','download-board','title="Save rendered board text and images as HTML"')+
       (activity?button('Return to lesson notes','resume'):'')+
       '<form id="unit-message-form"><label class="form-label">Ask Mr. Vox<input class="standard" name="message" maxlength="1000" placeholder="Ask a question, request practice, or save a note" required></label><button type="submit" class="secondary">Send</button></form>'+
       (state.pendingText?button('Check earlier response','check-text'):'')+(state.pendingEvidence?button('Retry save','sync-evidence'):'')+
@@ -1228,6 +1271,7 @@ export function createUnitReader({request,getScope,escape:esc}){
     if(action==='more-notes'){await moreNotes();return}
     if(action==='review-evidence'){await notebookAction({action:'review',query:''},{origin:'learner_typed'});return}
     if(action==='sync-evidence'){await post('sync_evidence',{operation_id:state.pendingEvidence});return}
+    if(action==='download-board'){downloadBoard();return}
     if(action==='check-text'){await checkText();return}
     await navigateRelative(action);
   });
