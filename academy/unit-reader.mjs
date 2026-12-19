@@ -1,11 +1,11 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=biology-editor-r2';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=biology-editor-r2';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=biology-editor-r2';
-import {createLearningDocument} from './learning-document.mjs?build=biology-editor-r2';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=biology-editor-r2';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=biology-editor-r2';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=biology-editor-r2';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=biology-editor-r2';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=biology-editor-r3';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=biology-editor-r3';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=biology-editor-r3';
+import {createLearningDocument} from './learning-document.mjs?build=biology-editor-r3';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=biology-editor-r3';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=biology-editor-r3';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=biology-editor-r3';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=biology-editor-r3';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -19,7 +19,7 @@ export function extractDraftProblem(content,number){
   return matches.find(x=>x.number===number)?text.slice(matches.find(x=>x.number===number).start,matches.find(x=>x.number===number).end).trim():null;
 }
 // A single board and action dispatcher for spoken and typed classroom requests.
-export function createUnitReader({request,getScope,escape:esc,useDevice}){
+export function createUnitReader({request,getScope,escape:esc,useDevice,selectLearner}){
   const params=new URLSearchParams(globalThis.location?.search||'');
   const editablePilot=params.get('editablePilot')!=='0';
   const acceptanceClass=params.get('class')==='biology-acceptance';
@@ -29,8 +29,35 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
   let state=fresh('');
   const learning=createLearningDocument({escape:esc,useDevice,simulateVox:acceptanceClass&&params.get('development')==='1',
     ownerCall:(action,payload)=>pilotCall(action,acceptanceClass?{...payload,class_id:'biology-acceptance'}:payload),
-    contextChanged:()=>notifyBoard(),
-    changed:()=>{state.overlay={format:'learning_document'};publish()}});
+    contextChanged:()=>{notifyBoard();void refreshLearningContext()},
+    changed:()=>{state.overlay={format:'learning_document'};publish();void refreshLearningContext()}});
+  let contextRequest=0;
+  async function refreshLearningContext(){
+    const current=state,doc=learning.context(),scope=getScope(),serial=++contextRequest;
+    current.learningContext=null;
+    if(!doc||!scope.active||scope.learner!=='student_'+doc.learner||!scope.session_id)return;
+    try{
+      const r=await request('/api/medulla/learning-document-context',{method:'POST',body:{
+        learner:scope.learner,session_id:scope.session_id,kind:doc.kind,version:doc.base_version,
+        class_id:acceptanceClass?'biology-acceptance':null}});
+      const latest=learning.context(),s=getScope();
+      if(serial!==contextRequest||current!==state||!latest||s.learner!==scope.learner||s.session_id!==scope.session_id||
+        latest.kind!==doc.kind||latest.base_version!==doc.base_version||latest.revision!==doc.revision)return;
+      if(r.result?.ok&&r.result.revision===doc.revision){
+        current.learningContext=r.result;
+        window.academyLiveVoice?.updateLessonContext?.(board());
+      }
+    }catch{}
+  }
+  async function openLearning(kind,learner,version=null){
+    if(!['alpha','beta'].includes(learner))return false;
+    if(getScope().learner!=='student_'+learner){
+      if(!await learning.flush()||!selectLearner||!await selectLearner('student_'+learner))return false;
+      sync();
+    }
+    if(!getScope().active||getScope().learner!=='student_'+learner)return false;
+    return learning.open(kind,learner,version);
+  }
   const boardRequests=createBoardRequests();
   const beginBoard=(kind,query='')=>boardRequests.begin(kind,query);
   const isCurrent=(ticket,current)=>current===state&&boardRequests.current(ticket);
@@ -158,7 +185,9 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
   const key=()=>{const s=getScope();return s.active?s.learner+'|'+s.session_id:''};
   function sync(){const k=key();if(k!==state.scope){state.pdfController?.destroy();boardRequests.invalidate();learning.reset();state=fresh(k)}}
   function board(){sync();const whiteboard=snapshot();const o=state.overlay;
-    const learning_document=o?.format==='learning_document'?learning.context():null;
+    const doc=learning.context(),scope=getScope(),cached=state.learningContext;
+    const learning_document=o?.format==='learning_document'&&cached&&doc&&scope.learner==='student_'+doc.learner&&
+      cached.kind===doc.kind&&cached.learner===doc.learner&&cached.base_version===doc.base_version&&cached.revision===doc.revision?cached:null;
     const overlay=!o?null:o.format==='teacher_media'?{format:o.format,key:o.item.key,title:o.item.title,source:o.item.source_url,evidence:o.item.evidence,state:o.displayState}:
       o.format==='library_excerpt'?{format:o.format,resource_id:o.resource_id,revision:o.revision,title:o.title,locator:o.locator,part:o.part}:
       o.format==='catalog'?{format:'catalog'}:{format:o.format};
@@ -716,8 +745,8 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
   }
   function biologyEditorControls(){
     if(!editablePilot)return '';
-    return '<details class="biology-editor-controls"><summary>Biology notes and labs</summary>'+
-      '<div class="form-actions"><label>Private pilot copy <select data-biology-learner><option value="alpha">Learner Alpha</option><option value="beta">Learner Beta</option></select></label>'+
+      return '<details class="biology-editor-controls"><summary>Biology notes and labs</summary>'+
+        '<div class="form-actions"><label>Private pilot copy <select data-biology-learner><option value="alpha">Learner Alpha</option><option value="beta" '+(getScope().learner==='student_beta'?'selected':'')+'>Learner Beta</option></select></label>'+
       button('Open notes','biology-notes')+button('Open lab','biology-lab')+'</div></details>';
   }
   if(typeof document.addEventListener==='function'){
@@ -1091,7 +1120,7 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
     if(action==='open'){
       if(!['notes','lab'].includes(kind)||!['alpha','beta'].includes(learner)||!Number.isInteger(version)||version<0||version>100)
         return {ok:false,status:'invalid_request'};
-      return {ok:await learning.open(kind,learner,version||null)};
+      return {ok:await openLearning(kind,learner,version||null)};
     }
     if(state.overlay?.format!=='learning_document')return {ok:false,status:'open_a_private_copy_first'};
     if(action==='explain'&&typeof heading==='string'&&heading.length<=160)return learning.explain(heading);
@@ -1109,7 +1138,7 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
           const previous=learning.context(),kind=open[1].toLowerCase()==='notes'?'notes':'lab';
           const learner=open[2]?.toLowerCase()||previous?.learner;
           if(!learner){state.status='Choose pilot learner alpha or beta.';refreshStatus();return}
-          const ok=await learning.open(kind,learner,open[3]?Number(open[3]):null);
+          const ok=await openLearning(kind,learner,open[3]?Number(open[3]):null);
           if(!ok){state.status='The private copy could not be opened. Check the save status.';refreshStatus()}return;
         }
         const practice=t.match(/^practice (?:under |the )?(?:heading )?["\u201c](.+?)["\u201d][.!]?$/i);
@@ -1322,7 +1351,7 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
     const b=e.target.closest?.('[data-unit-action]');if(!b)return;e.preventDefault();sync();const action=b.dataset.unitAction;
     if(action==='biology-notes'||action==='biology-lab'){
       const learner=boardRoot()?.querySelector('[data-biology-learner]')?.value||'alpha';
-      const ok=await learning.open(action==='biology-notes'?'notes':'lab',learner);
+        const ok=await openLearning(action==='biology-notes'?'notes':'lab',learner);
       if(!ok){state.status='The private copy could not be opened. Check the save status.';refreshStatus()}return;
     }
     if(action==='open'){state.opened=true;await post('open');return}
@@ -1361,6 +1390,6 @@ export function createUnitReader({request,getScope,escape:esc,useDevice}){
     if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';publish();return}
     await checkAnswer(problem_id,value,unit);
   });
-  return{panel,deviceLearner:()=>learning.context()?.learner||'',learningAction,deviceCommand:async message=>{const before=state.lastAnswer;await typed(message);refreshStatus();return state.lastAnswer!==before?state.lastAnswer:null},readBoard,highlightBoard,setBoardView,markBoard,readDocument,workspaceAction,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
+  return{panel,flushLearning:()=>learning.flush(),deviceLearner:()=>{const d=learning.context();return d&&getScope().learner==='student_'+d.learner?d.learner:''},learningAction,deviceCommand:async message=>{const before=state.lastAnswer;await typed(message);refreshStatus();return state.lastAnswer!==before?state.lastAnswer:null},readBoard,highlightBoard,setBoardView,markBoard,readDocument,workspaceAction,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
     context:()=>{sync();return state.view||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
 }
