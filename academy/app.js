@@ -1,12 +1,12 @@
-import {createUnitReader} from './unit-reader.mjs?build=device-memory-r1';
-import {ownerSession} from './owner-session.mjs?build=device-memory-r1';
-import {createPhase3UI} from './phase3-ui.mjs?build=device-memory-r1';
-import {readLearnerRecall} from './learner-recall.mjs?build=device-memory-r1';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=device-memory-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=device-memory-r1';
-import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=device-memory-r1';
-import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=device-memory-r1';
-import {createDeviceContinuity} from './device-continuity.mjs?build=device-memory-r1';
+import {createUnitReader} from './unit-reader.mjs?build=device-memory-r2';
+import {ownerSession} from './owner-session.mjs?build=device-memory-r2';
+import {createPhase3UI} from './phase3-ui.mjs?build=device-memory-r2';
+import {readLearnerRecall} from './learner-recall.mjs?build=device-memory-r2';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=device-memory-r2';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=device-memory-r2';
+import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=device-memory-r2';
+import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=device-memory-r2';
+import {createDeviceContinuity} from './device-continuity.mjs?build=device-memory-r2';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
@@ -14,6 +14,19 @@ const continuity=createDeviceContinuity({request:(...args)=>api(...args),storage
   report:message=>{const node=document.getElementById('owner-summary-status');if(node)node.textContent=message}});
 const ownerDevice='mr_vox_owner';
 let loginContext=null;
+let deviceCatalog=null;
+async function preloadDeviceClass(user,id){
+  if(!id)return;
+  const catalog=async()=>{
+    if(deviceCatalog?.id===id&&deviceCatalog.user===user)return deviceCatalog.topics;
+    const r=await api('/api/unit/lesson',{method:'POST',body:{action:'catalog',query:'',learner:user,session_id:id}});
+    const topics=r.catalog.lessons.flatMap(l=>l.sections.map(s=>[s.objective_id,s.topic]));
+    if(id===sid&&user===learner)deviceCatalog={id,user,topics};
+    return topics;
+  };
+  await Promise.allSettled([continuity.load(user,id),catalog()]);
+  if(id===sid&&user===learner)window.dispatchEvent(new Event('academy-state'));
+}
 async function openDeviceOwner(current){
   const ctx=await continuity.load(ownerDevice,current.session_id,{open:true});
   if(ownerConversation!==current)return;
@@ -38,7 +51,8 @@ async function deviceReady(){
   }
   if(!state||!sid)throw Error('Open the classroom first.');
   const id=sid,user=learner;
-  if(!continuity.get(user,id))await continuity.load(user,id);
+  if(!continuity.get(user,id))await preloadDeviceClass(user,id);
+  if(!continuity.get(user,id))throw Error('Medulla context could not be checked.');
   if(id!==sid||user!==learner)throw Error('Class changed.');
 }
 function deviceTurn(user,assistant){
@@ -159,6 +173,7 @@ async function openAuthorizedClassroom(){
   window.history.replaceState(null,'','#lesson');
   if(!pending&&(!state||state.session.purpose!=='LEARNING'))await mutate('session',{purpose:'LEARNING'},true);
   render();window.academyLiveVoice?.sync?.();
+  if(sid)void preloadDeviceClass(learner,sid);
 }
 async function checkPending(){if(!pending)return;const operation=pending;try{
   const result=await api(`/api/operation?id=${encodeURIComponent(operation.body.operation_id)}&learner=${encodeURIComponent(operation.body.learner)}&session_id=${encodeURIComponent(operation.body.session_id||'')}`);
@@ -673,7 +688,7 @@ document.addEventListener('submit',async event=>{
 document.addEventListener('input',event=>{const target=event.target;
   if(target.dataset?.simulationCoefficient!==undefined){const card=target.closest('[data-simulation-id]'),key=simulationDraftKey(learner,sid,card?.dataset.simulationId);if(key){simulationDrafts.set(key,[...card.querySelectorAll('[data-simulation-coefficient]')].map(e=>e.value));updateSimulationCard(card,{canSave:!!window.academyLiveVoice?.runId?.()})}return}if(target.id&&target.closest('#owner-persona-panel')&&ownerConversation){if(target.id==='owner-persona-reason')ownerConversation.persona.change_reason=target.value;else{const key=target.id.replace('owner-persona-','');if(VOX_PERSONA_FIELDS.some(([field])=>field===key))ownerConversation.persona.draft[key]=target.value}return}if(target.id&&target.closest('#classroom'))drafts[target.id]=target.type==='checkbox'?target.checked:target.value});
 document.addEventListener('change',event=>{if(event.target.id==='follow-notes'){follow=event.target.checked;if(!follow)notesScroll=$('#notes-scroll')?.scrollTop??notesScroll;syncNotes({force:follow})}});
-$('#learner').addEventListener('change',async()=>{await stopVoice();generation++;learner=$('#learner').value;sid=oldSession();state=null;drafts={};lastResult=null;pending=recallPending();tab='lesson';render();await reconnect()});
+$('#learner').addEventListener('change',async()=>{await stopVoice();generation++;learner=$('#learner').value;sid=oldSession();state=null;drafts={};lastResult=null;pending=recallPending();tab='lesson';render();await reconnect();if(sid&&state)void preloadDeviceClass(learner,sid)});
 if(window.speechSynthesis)window.speechSynthesis.addEventListener('voiceschanged',updateVoices);
 window.academyVoiceHost={
   deviceLearner:()=>ownerConversation?'':unitReader.deviceLearner(),
@@ -684,13 +699,16 @@ window.academyVoiceHost={
   deviceContext:()=>{
     const ctx=ownerConversation?continuity.get(ownerDevice,ownerConversation.session_id):continuity.get(learner,sid);
     const profile=ctx?.automatic_profile||ownerConversation?.automatic_profile;
-    const memory=[...(profile?.entries||[]).slice(-8).map(e=>e.text),...(profile?.sessions||[]).slice(-3).map(s=>s.summary),...(ctx?.facts||[]).map(f=>f.text||f.summary||'')].filter(Boolean);
+    const memory=[...(profile?.entries||[]).slice(-8).map(e=>e.text),...(profile?.sessions||[]).slice(-3).map(s=>s.summary),...(ctx?.facts||[]).map(f=>f.text||f.summary||''),...(!ownerConversation?(state?.notes||[]).slice(-4).map(n=>n.text):[])].filter(Boolean);
     return {persona:ctx?.persona||ownerConversation?.persona?.record?.persona||loginContext?.persona||VOX_PERSONA_BASELINE,
-      memory,board:ownerConversation?undefined:unitReader.readBoard().view};
+      memory,curriculum:!ownerConversation&&deviceCatalog?.id===sid?deviceCatalog.topics:[],board:ownerConversation?undefined:unitReader.readBoard().view};
   },
+  deviceReceipt:()=>{const ctx=ownerConversation?continuity.get(ownerDevice,ownerConversation.session_id):continuity.get(learner,sid);
+    return ctx?'Medulla '+ctx.outcome+' · '+ctx.elapsed_ms+' ms':'Checking Medulla context…'},
   deviceCommand:message=>unitReader.deviceCommand(message),
   deviceTopics:async()=>{
     const id=sid,user=learner;
+    if(deviceCatalog?.id===id&&deviceCatalog.user===user)return deviceCatalog.topics;
     const r=await api('/api/unit/lesson',{method:'POST',body:{action:'catalog',query:'',learner:user,session_id:id}});
     if(id!==sid||user!==learner||entryMode!=='class')throw Error('Class changed.');
     return r.catalog.lessons.flatMap(l=>l.sections.map(s=>[s.objective_id,s.topic]));
@@ -847,16 +865,16 @@ window.addEventListener('academy-owner-connected',async()=>{void preloadDeviceOw
 window.addEventListener('academy-owner-disconnected',()=>{continuity.clear();loginContext=null;window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 render();updateVoices();void ownerSession.restore();
 
-await import('./teacher-stage.mjs?build=device-memory-r1');
+await import('./teacher-stage.mjs?build=device-memory-r2');
 function installDeviceAI({mountDevice}){
   window.academyLiveVoice=mountDevice(window.academyVoiceHost,async()=>{
     cloudSelected=true;
-    try{await import('./voice-ui.mjs?build=device-memory-r1')}catch(error){cloudSelected=false;throw error}
+    try{await import('./voice-ui.mjs?build=device-memory-r2')}catch(error){cloudSelected=false;throw error}
   });
   controls();
 }
-if(cloudSelected)await import('./voice-ui.mjs?build=device-memory-r1');
-else await import('./device-ai.mjs?build=device-memory-r1').then(installDeviceAI);
+if(cloudSelected)await import('./voice-ui.mjs?build=device-memory-r2');
+else await import('./device-ai.mjs?build=device-memory-r2').then(installDeviceAI);
 
 if(new URLSearchParams(location.search).get('development')==='1'){
   const notice=document.createElement('p');notice.className='subtle';notice.setAttribute('role','status');
