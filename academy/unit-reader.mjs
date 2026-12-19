@@ -1,10 +1,10 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r19';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r19';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r19';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r19';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r19';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r19';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r19';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=whiteboard-v92-r20';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=whiteboard-v92-r20';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=whiteboard-v92-r20';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=whiteboard-v92-r20';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=whiteboard-v92-r20';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=whiteboard-v92-r20';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=whiteboard-v92-r20';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -19,6 +19,8 @@ export function extractDraftProblem(content,number){
 }
 // A single board and action dispatcher for spoken and typed classroom requests.
 export function createUnitReader({request,getScope,escape:esc}){
+  const selectedPilot=new URLSearchParams(globalThis.location?.search||'').get('pilotDelivery');
+  const pilotRoute=['local','cloud'].includes(selectedPilot)?selectedPilot:null;
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
   let state=fresh('');
   const boardRequests=createBoardRequests();
@@ -232,12 +234,14 @@ export function createUnitReader({request,getScope,escape:esc}){
     sync();const current=state,scope=getScope();
     if(!current.scope)return {ok:false,status:'scope_unavailable',items:[]};
     const body={operation,session_id:scope.session_id,request_id:crypto.randomUUID(),payload};
+    const endpoint=pilotRoute?'/api/medulla/pilot':'/api/medulla/library';
+    const wire=pilotRoute?{action:operation,route:pilotRoute,session_id:body.session_id,request_id:body.request_id,payload}:body;
     const started=performance.now();
     try{
       let r;
       for(let attempt=0;attempt<2;attempt++){
         for(let n=0;n<10;n++){
-          try{r=await request('/api/medulla/library',{method:'POST',body,timeoutMs:18000})}
+          try{r=await request(endpoint,{method:'POST',body:wire,timeoutMs:18000})}
           catch(error){
             traceBoard('library_request_retry',started,{request_id:body.request_id,operation,attempt:n+1,status:'transport_error'});
             if(n>=2)throw error;
@@ -251,11 +255,54 @@ export function createUnitReader({request,getScope,escape:esc}){
           if(!['pending','claimed'].includes(r.status))break;
         }
         if(r.result?.status!=='scope_unavailable'||attempt===1)break;
-        await new Promise(resolve=>setTimeout(resolve,500));body.request_id=crypto.randomUUID();
+        await new Promise(resolve=>setTimeout(resolve,500));body.request_id=crypto.randomUUID();wire.request_id=body.request_id;
       }
       if(['pending','claimed'].includes(r?.status))return {ok:false,status:'lookup_timed_out',items:[]};
       return r?.result||{ok:false,status:r?.status||'library_unavailable',items:[]};
     }catch{return {ok:false,status:'library_unavailable',items:[]}}
+  }
+  async function pilotCall(action,payload){
+    const current=state,scope=getScope();
+    if(!current.scope)return {ok:false,status:'scope_unavailable'};
+    const r=await request('/api/medulla/pilot',{method:'POST',body:{action,payload,route:pilotRoute||'local',
+      request_id:crypto.randomUUID(),session_id:scope.session_id},timeoutMs:18000});
+    return current===state?r:{ok:false,status:'superseded'};
+  }
+  const courseKeys=value=>{
+    const parts=String(value||'').split('/').map(x=>x.trim().toLowerCase().replace(/\s+/g,'-'));
+    return parts.length===3&&parts.every(x=>/^[a-z0-9][a-z0-9_-]{0,63}$/.test(x))?
+      {class_key:parts[0],unit_key:parts[1],topic_key:parts[2]}:null;
+  };
+  async function courseCommand(t){
+    let match=t.match(/^open official (.+)$/i),action='open';
+    if(!match){match=t.match(/^keep as official for (.+)$/i);action='select'}
+    if(!match){match=t.match(/^revise course copy for ([^:]+):\s*(.+)$/is);action='draft'}
+    if(!match){match=t.match(/^restore course revision ([a-f0-9-]{36}) for (.+)$/i);action='restore'}
+    if(!match&&/^promote course draft[.!]?$/i.test(t))action='promote';
+    if(!match&&action!=='promote')return null;
+    const keys=action==='promote'?state.pilotDraft?.keys:courseKeys(action==='restore'?match[2]:match[1]);
+    if(!keys)return {ok:false,status:'course_and_unit_required'};
+    const opened=await pilotCall('course.open',keys),expected=opened.ok?opened.revision.revision_id:null;
+    if(action==='open'){
+      if(!opened.ok)return opened;
+      const rev=opened.revision;
+      if(rev.content!==null){state.overlay={format:'teaching_material',material:{title:rev.title,content:rev.content}};
+        state.status='Official revision '+rev.revision_id;publish();return opened}
+      return await readLibrary({resource_id:rev.resource_id,revision:rev.source_revision,display:true});
+    }
+    if(action==='select'||action==='draft'){
+      const o=state.overlay;if(o?.format!=='library_excerpt')return {ok:false,status:'select_source_first'};
+      const ref={resource_id:o.resource_id,revision:o.revision};
+      const r=action==='select'?await pilotCall('course.select',{...keys,...ref,confirm:true,expected_active:expected}):
+        await pilotCall('course.draft',{...keys,...ref,content:match[2].slice(0,6000),change_summary:'Owner revised the working copy'});
+      if(r.ok&&action==='draft')state.pilotDraft={keys,revision:r.revision};
+      state.status=r.ok?(action==='select'?'Official revision selected.':'Separate course draft saved. Say “promote course draft” to select it.'):'Course: '+r.status+'.';
+      refreshStatus();return r;
+    }
+    const revision_id=action==='restore'?match[1]:state.pilotDraft?.revision.revision_id;
+    if(!revision_id)return {ok:false,status:'draft_unavailable'};
+    const r=await pilotCall('course.'+action,{...keys,revision_id,confirm:true,expected_active:expected});
+    state.status=r.ok?'Official revision selected.':'Course: '+r.status+'.';refreshStatus();return r;
   }
   async function searchLibrary(input){
     const query=String(input||'').replace(/[^a-z0-9_ /-]/gi,' ').trim().slice(0,80);
@@ -302,7 +349,10 @@ export function createUnitReader({request,getScope,escape:esc}){
       }
       traceBoard('library_display',started,{status:last.status||'unknown',rendered:last.rendered===true,resource_id:item.resource_id,revision:item.revision,part:last.part??item.part});
       if(!isCurrent(ticket,current))return {ok:false,status:'superseded'};
-      if(last.ok&&last.rendered)return last;
+      if(last.ok&&last.rendered){
+        if(pilotRoute){current.status='Candidate: '+item.title+' · revision '+item.revision+'. Keep as official, revise a course copy, or create a draft.';refreshStatus()}
+        return last
+      }
     }
     boardRequests.finish(ticket);current.status='Curriculum source could not be displayed ('+(last?.status||'render_unconfirmed')+').';refreshStatus();
     return {ok:false,status:last?.status||'part_unavailable',rendered:false};
@@ -1016,6 +1066,8 @@ export function createUnitReader({request,getScope,escape:esc}){
   }
   async function typed(message){
     sync();const v=state.view;if(!state.scope||!message.trim())return;
+    const course=await courseCommand(message.trim());
+    if(course){if(!course.ok){state.status='Course: '+course.status+'.';refreshStatus()}return course}
     const boardCommand=parseWhiteboardCommand(message);
     if(boardCommand){
       const result=boardCommand.type==='view'?setBoardView(boardCommand.args):boardCommand.type==='text'?highlightBoard(boardCommand.args):markBoard(boardCommand.args);

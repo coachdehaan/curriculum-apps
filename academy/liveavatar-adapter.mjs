@@ -1,4 +1,4 @@
-import {loadLiveKit} from './livekit-sdk.mjs?build=whiteboard-v92-r19';
+import {loadLiveKit} from './livekit-sdk.mjs?build=whiteboard-v92-r20';
 
 const LIVEKIT_RATE=24000,OPEN=1;
 const uuid=()=>globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(16).slice(2)}`;
