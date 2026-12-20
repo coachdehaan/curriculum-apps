@@ -1,11 +1,11 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=teaching-candidate-r1';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=teaching-candidate-r1';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=teaching-candidate-r1';
-import {createLearningDocument} from './learning-document.mjs?build=teaching-candidate-r1';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=teaching-candidate-r1';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=teaching-candidate-r1';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=teaching-candidate-r1';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=teaching-candidate-r1';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=teaching-candidate-r2';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=teaching-candidate-r2';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=teaching-candidate-r2';
+import {createLearningDocument} from './learning-document.mjs?build=teaching-candidate-r2';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=teaching-candidate-r2';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=teaching-candidate-r2';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=teaching-candidate-r2';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=teaching-candidate-r2';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();

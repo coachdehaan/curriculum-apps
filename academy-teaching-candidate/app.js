@@ -1,12 +1,12 @@
-import {createUnitReader} from './unit-reader.mjs?build=teaching-candidate-r1';
-import {ownerSession} from './owner-session.mjs?build=teaching-candidate-r1';
-import {createPhase3UI} from './phase3-ui.mjs?build=teaching-candidate-r1';
-import {readLearnerRecall} from './learner-recall.mjs?build=teaching-candidate-r1';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=teaching-candidate-r1';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=teaching-candidate-r1';
-import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=teaching-candidate-r1';
-import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=teaching-candidate-r1';
-import {createDeviceContinuity} from './device-continuity.mjs?build=teaching-candidate-r1';
+import {createUnitReader} from './unit-reader.mjs?build=teaching-candidate-r2';
+import {ownerSession} from './owner-session.mjs?build=teaching-candidate-r2';
+import {createPhase3UI} from './phase3-ui.mjs?build=teaching-candidate-r2';
+import {readLearnerRecall} from './learner-recall.mjs?build=teaching-candidate-r2';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=teaching-candidate-r2';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=teaching-candidate-r2';
+import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=teaching-candidate-r2';
+import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=teaching-candidate-r2';
+import {createDeviceContinuity} from './device-continuity.mjs?build=teaching-candidate-r2';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
@@ -729,6 +729,8 @@ window.academyVoiceHost={
     const profile=ctx?.automatic_profile||ownerConversation?.automatic_profile;
     const memory=[...(profile?.entries||[]).slice(-8).map(e=>e.text),...(profile?.sessions||[]).slice(-3).map(s=>s.summary),...(ctx?.facts||[]).map(f=>f.text||f.summary||''),...(!ownerConversation?(state?.notes||[]).slice(-4).map(n=>n.text):[])].filter(Boolean);
     return {persona:ctx?.persona||ownerConversation?.persona?.record?.persona||loginContext?.persona||VOX_PERSONA_BASELINE,
+      persona_revision:ctx?.persona_revision||ownerConversation?.persona?.revision||loginContext?.persona_revision||0,
+      profile_revision:profile?.revision||0,evidence_sources:{profile,facts:ctx?.facts||[],notes:!ownerConversation?state?.notes||[]:[]},
       memory,curriculum:!ownerConversation&&deviceCatalog?.id===sid?deviceCatalog.topics:[],board:ownerConversation?undefined:unitReader.readBoard().view};
   },
   deviceReceipt:()=>{const ctx=ownerConversation?continuity.get(ownerDevice,ownerConversation.session_id):continuity.get(learner,sid);
@@ -893,16 +895,16 @@ window.addEventListener('academy-owner-connected',async()=>{loginPromise=preload
 window.addEventListener('academy-owner-disconnected',()=>{continuity.clear();loginContext=null;loginPromise=null;window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 render();updateVoices();void ownerSession.restore();
 
-await import('./teacher-stage.mjs?build=teaching-candidate-r1');
+await import('./teacher-stage.mjs?build=teaching-candidate-r2');
 function installDeviceAI({mountDevice}){
   window.academyLiveVoice=mountDevice(window.academyVoiceHost,async()=>{
     cloudSelected=true;
-    try{await import('./voice-ui.mjs?build=teaching-candidate-r1')}catch(error){cloudSelected=false;throw error}
+    try{await import('./voice-ui.mjs?build=teaching-candidate-r2')}catch(error){cloudSelected=false;throw error}
   });
   controls();
 }
-if(cloudSelected)await import('./voice-ui.mjs?build=teaching-candidate-r1');
-else await import('./device-ai.mjs?build=teaching-candidate-r1').then(installDeviceAI);
+if(cloudSelected)await import('./voice-ui.mjs?build=teaching-candidate-r2');
+else await import('./device-ai.mjs?build=teaching-candidate-r2').then(installDeviceAI);
 
 if(new URLSearchParams(location.search).get('development')==='1'){
   const notice=document.createElement('p');notice.className='subtle';notice.setAttribute('role','status');

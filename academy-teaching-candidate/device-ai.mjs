@@ -1,20 +1,26 @@
-import {teachingPrompt,trialSettings,createTrialMetrics} from './device-trial.mjs?build=teaching-candidate-r1';
+import {teachingPrompt,trialSettings,createTrialMetrics,selectTeachingEvidence,teachingSelectionReceipt,isDistinctBargeIn} from './device-trial.mjs?build=teaching-candidate-r2';
 
 const options={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
 const unavailable='On-device AI is unavailable here. Try a compatible desktop Chrome browser or select OpenAI backup.';
 const clean=x=>String(x||'').replace(/^\s*```(?:json)?\s*|\s*```\s*$/gi,'').trim();
 const identity=s=>s?.connected&&s.session_id&&['lesson','conversation'].includes(s.view)?JSON.stringify([s.learner,s.session_id,s.view]):'';
 export function deviceEngine({host,report,platform=globalThis,limits={clone:60000,prompt:360000},
-  variant='v136',metrics,now=()=>performance.now()}){
-  let session,loading,scope='',epoch=0,running=false,history=[],modelOpen={};
-  async function bounded(work,ms,label,onLate){
-    let timer,expired=false;
+  variant='v136',metrics,onEvidence,now=()=>performance.now()}){
+  let session,loading,scope='',epoch=0,running=false,history=[],modelOpen={},activeTurn;
+  async function bounded(work,ms,label,onLate,signal){
+    let timer,expired=false,abort;
     const operation=Promise.resolve().then(work).then(value=>{if(expired)onLate?.(value);return value});
-    const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;reject(Error(label+' timed out. Your notes are unchanged. Try again.'))},ms)});
-    try{return await Promise.race([operation,timeout])}finally{clearTimeout(timer)}
+    const timeout=new Promise((_,reject)=>{
+      abort=()=>{expired=true;reject(Error('Turn interrupted.'))};
+      if(signal?.aborted){abort();return}
+      signal?.addEventListener('abort',abort,{once:true});
+      if(ms)timer=setTimeout(()=>{expired=true;reject(Error(label+' timed out. Your notes are unchanged. Try again.'))},ms);
+    });
+    try{return await Promise.race([operation,timeout])}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
   }
+  function cancel(){activeTurn?.abort();activeTurn=null;running=false}
   function reset(){
-    epoch++;session?.destroy();session=null;loading=null;history=[];running=false;scope='';modelOpen={};
+    epoch++;cancel();session?.destroy();session=null;loading=null;history=[];scope='';modelOpen={};
   }
   function sync(){
     const id=identity(host.snapshot()),next=id?id+'|'+(host.deviceLearner?.()||''):'';
@@ -46,27 +52,38 @@ export function deviceEngine({host,report,platform=globalThis,limits={clone:6000
   async function ask(message,{board,source,task='',remember=true,onPartial}={}){
     sync();
     if(running)throw Error('Wait for the current device response.');
-    const token=epoch,started=now(),measurement={variant,reused:!!session,status:'error'};running=true;
+    const token=epoch,started=now(),measurement={variant,reused:!!session,status:'error'};
+    const controller=new AbortController();activeTurn=controller;running=true;
     let turn,visiblePromise;
     try{
-      const engine=await ready();
+      const engine=await bounded(()=>ready(),null,'Opening the device model',null,controller.signal);
       measurement.ready_wait_ms=now()-started;Object.assign(measurement,modelOpen);
-      let stage=now();await host.deviceReady?.();measurement.context_ms=now()-stage;
+      let stage=now();await bounded(()=>host.deviceReady?.(),null,'Loading context',null,controller.signal);measurement.context_ms=now()-stage;
       sync();
       if(token!==epoch)throw Error('Session changed.');
       report('Opening a local teaching turn…');
-      stage=now();turn=await bounded(()=>engine.clone(),limits.clone,'Opening the local turn',late=>late?.destroy());
+      stage=now();turn=await bounded(()=>engine.clone(),limits.clone,'Opening the local turn',late=>late?.destroy(),controller.signal);
       measurement.clone_ms=now()-stage;
       if(token!==epoch)throw Error('Session changed.');
       report('Mr. Vox is thinking on this device…');
-      stage=now();const context=host.deviceContext();
+      stage=now();let context=host.deviceContext();
+      if(variant==='concise'){
+        const currentBoard=board||context.board,section=currentBoard?.learning_document?.section_context;
+        if(context.evidence_sources)context={...context,teaching_evidence:selectTeachingEvidence(context.evidence_sources,
+          [message,section?.heading,section?.text,currentBoard?.section,JSON.stringify(history.slice(-2))].filter(Boolean).join(' ').slice(0,4000))};
+        const selected=teachingSelectionReceipt(context,currentBoard);
+        measurement.memory_count=selected.memory.length;measurement.section_block_count=selected.document?.block_ids.length||0;
+        if(Number.isSafeInteger(selected.document?.revision))measurement.document_revision=selected.document.revision;
+        if(Number.isSafeInteger(selected.profile_revision))measurement.profile_revision=selected.profile_revision;
+        if(Number.isSafeInteger(selected.persona_revision))measurement.persona_revision=selected.persona_revision;
+        onEvidence?.(selected);
+      }
       const prompt=teachingPrompt(message,{context,board,source,task,variant,history});
       measurement.build_ms=now()-stage;measurement.prompt_chars=prompt.length;
-      const controller=new AbortController();
       let answer;
       const promptStart=now();
       const visible=text=>{
-        if(!onPartial||!text.trim()||token!==epoch)return;
+        if(!onPartial||!text.trim()||token!==epoch||controller.signal.aborted)return;
         const rendered=onPartial(text);
         if(!visiblePromise)visiblePromise=Promise.resolve(rendered).then(painted=>{if(painted!==false&&token===epoch)measurement.first_visible_ms=now()-started});
       };
@@ -75,29 +92,29 @@ export function deviceEngine({host,report,platform=globalThis,limits={clone:6000
           measurement.streamed=true;
           answer=await bounded(async()=>{
             let text='';for await(const chunk of turn.promptStreaming(prompt,{signal:controller.signal})){
-              sync();if(token!==epoch)throw Error('Session changed.');
+              sync();if(token!==epoch||controller.signal.aborted)throw Error('Session changed.');
               if(chunk&&measurement.first_chunk_ms===undefined)measurement.first_chunk_ms=now()-promptStart;
               text+=chunk;visible(text);
             }return text;
-          },limits.prompt,'The local response');
+          },limits.prompt,'The local response',null,controller.signal);
         }else{
-          answer=await bounded(()=>turn.prompt(prompt,{signal:controller.signal}),limits.prompt,'The local response');
+          answer=await bounded(()=>turn.prompt(prompt,{signal:controller.signal}),limits.prompt,'The local response',null,controller.signal);
           sync();if(token!==epoch)throw Error('No current device response.');
           visible(answer);
         }
         answer=answer.trim();measurement.output_chars=answer.length;
         if(visiblePromise)await visiblePromise;
-      }catch(error){measurement.status=/timed out/i.test(error.message)?'timeout':/changed/i.test(error.message)?'changed':'error';throw error}
-      finally{controller.abort()}
+      }catch(error){measurement.status=controller.signal.aborted?'interrupted':/timed out/i.test(error.message)?'timeout':/changed/i.test(error.message)?'changed':'error';throw error}
       sync();
-      if(token!==epoch||!answer)throw Error('No current device response.');
+      if(token!==epoch||controller.signal.aborted||!answer)throw Error('No current device response.');
       measurement.status='ok';
       if(remember)history=[...history.slice(-2),[message.slice(0,650),answer.slice(0,1100)]];
       return answer;
-    }catch(error){if(/timed out/i.test(error.message))measurement.status='timeout';else if(token!==epoch)measurement.status='changed';throw error}
-    finally{turn?.destroy();if(token===epoch)running=false;measurement.total_ms=now()-started;metrics?.record(measurement)}
+    }catch(error){if(token!==epoch){measurement.status='changed';throw Error('No current device response. Session changed.')}
+      if(/timed out/i.test(error.message))measurement.status='timeout';else if(controller.signal.aborted)measurement.status='interrupted';throw error}
+    finally{turn?.destroy();controller.abort();if(activeTurn===controller){activeTurn=null;running=false}measurement.total_ms=now()-started;metrics?.record(measurement)} 
   }
-  return {ready,ask,sync,reset};
+  return {ready,ask,sync,reset,cancel};
 }
 
 export async function deviceText(engine,path,body,catalog,{onPartial}={}){
@@ -135,13 +152,22 @@ export function mountDevice(host,backup){
   if(enabled)cloud.hidden=true;
   const label=panel.querySelector('[role=status]'),answer=panel.querySelector('[data-device-answer]');
   const report=text=>{label.textContent=text};
-  const engine=deviceEngine({host,report,variant:trial.variant,metrics});
+  let evidenceReceipt;
+  const engine=deviceEngine({host,report,variant:trial.variant,metrics,onEvidence:selected=>{
+    if(evidenceReceipt)evidenceReceipt.textContent=JSON.stringify(selected,null,2);
+  }});
   let receipt;
   if(enabled){
     const details=document.createElement('details');details.className='subtle';
     const summary=document.createElement('summary');summary.textContent='Local timing diagnostics · '+trial.variant;
     receipt=document.createElement('pre');receipt.textContent='No completed turns yet. Timings stay on this device.';
     details.append(summary,receipt);panel.append(details);
+    if(trial.variant==='concise'){
+      const selection=document.createElement('details');selection.className='subtle';
+      const heading=document.createElement('summary');heading.textContent='Selected evidence references · current session';
+      evidenceReceipt=document.createElement('pre');evidenceReceipt.textContent='No selection yet.';
+      selection.append(heading,evidenceReceipt);panel.append(selection);
+    }
   }
   function showReceipt(){if(receipt){const row=metrics.read().at(-1);if(row)receipt.textContent=JSON.stringify(row,null,2)}}
   const partial=text=>{
@@ -160,7 +186,7 @@ export function mountDevice(host,backup){
     const old=recognizer;recognizer=null;old?.abort();
   }
   function stop(){
-    serial++;active=false;haltMic();window.speechSynthesis?.cancel();
+    serial++;active=false;engine.cancel();haltMic();window.speechSynthesis?.cancel();
     startButton.disabled=false;stopButton.hidden=interrupt.hidden=true;
     phase('disconnected');
     report('Voice stopped. You can still type.');
@@ -172,6 +198,7 @@ export function mountDevice(host,backup){
     panel.hidden=!identity(s);
     const receipt=panel.querySelector('[data-device-context]');if(receipt&&host.deviceReceipt)receipt.textContent=host.deviceReceipt();
     if(engine.sync()){
+      if(evidenceReceipt)evidenceReceipt.textContent='No selection yet.';
       stop();answer.textContent='';
       startButton.textContent=s?.view==='conversation'?'Start conversation':'Start Live Class';
       report(window.LanguageModel?'Device AI · First use may download a model.':unavailable);
@@ -190,34 +217,59 @@ export function mountDevice(host,backup){
         stop();report('Local microphone unavailable. Check microphone access or type your question.');
       };
       mic.onend=()=>{if(mic===recognizer){recognizer=null;timer=setTimeout(()=>listen(id),350)}};
-      mic.onresult=async e=>{
+      mic.onresult=e=>{
         if(mic!==recognizer)return;
         const text=e.results[0][0].transcript.trim();if(!text)return;
-        haltMic();phase('responding');
-        try{
-          if(host.snapshot()?.view==='lesson'){
-            const previous=played;
-            const result=await host.deviceCommand(text);
-            if(previous===played&&id===serial&&!recognizer&&!window.speechSynthesis?.speaking&&!requesting){
-              if(result)play(result,id);else listen(id);
-            }
-          }else{
-            const result=await engine.ask(text);
-            host.onDeviceTurn?.(text,result);play(result,id);
-          }
-        }catch{if(id===serial){stop();report('Local reply failed. Try again or use OpenAI backup.')}}
+        void respond(text,id);
       };
       mic.start();
     }catch{stop();report('On-device dictation is unavailable. You can still type.')}
   }
+  async function respond(text,id){
+    if(id!==serial||!active)return;
+    haltMic();phase('responding');
+    try{
+      if(host.snapshot()?.view==='lesson'){
+        const previous=played,result=await host.deviceCommand(text);
+        if(previous===played&&id===serial&&!recognizer&&!window.speechSynthesis?.speaking&&!requesting){
+          if(result)play(result,id);else listen(id);
+        }
+      }else{
+        const result=await engine.ask(text);
+        if(id!==serial||!active)return;
+        host.onDeviceTurn?.(text,result);play(result,id);
+      }
+    }catch{if(id===serial){stop();report('Local reply failed. Try again or use OpenAI backup.')}}
+  }
+  function listenForBarge(id,text,playId){
+    if(trial.variant!=='concise'||id!==serial||!active||played!==playId)return;
+    haltMic();
+    try{
+      const mic=recognizer=new Recognition();
+      mic.lang='en-US';mic.processLocally=true;mic.continuous=false;mic.interimResults=false;
+      if(mic.processLocally!==true)throw Error();
+      mic.onresult=e=>{
+        if(mic!==recognizer||id!==serial||played!==playId)return;
+        const phrase=e.results[e.resultIndex||0]?.[0]?.transcript?.trim()||'';
+        if(!isDistinctBargeIn(phrase,text))return;
+        const next=++serial;haltMic();engine.cancel();window.speechSynthesis?.cancel();
+        void respond(phrase,next);
+      };
+      mic.onerror=()=>{if(mic===recognizer)recognizer=null};
+      mic.onend=()=>{if(mic===recognizer){recognizer=null;
+        timer=setTimeout(()=>listenForBarge(id,text,playId),350)}};
+      mic.start();
+    }catch{recognizer=null}
+  }
   function play(text,id){
     if(id!==serial||!active)return;
-    haltMic();played++;answer.textContent=text;
+    haltMic();const playId=++played;answer.textContent=text;
     const voice=host.deviceVoice();
     if(!voice){stop();report('No local English voice found. Read the response below.');return}
     const u=new SpeechSynthesisUtterance(text);
     u.voice=voice;u.lang=voice.lang;
-    u.onend=()=>listen(id);
+    u.onstart=()=>listenForBarge(id,text,playId);
+    u.onend=()=>{if(id===serial&&played===playId)listen(id)};
     u.onerror=()=>{if(id===serial){stop();report('Local playback failed. You can still type.')}};
     phase('speaking');report('Speaking on this device…');window.speechSynthesis.speak(u);
   }
@@ -277,7 +329,7 @@ export function mountDevice(host,backup){
   }
   startButton.onclick=start;stopButton.onclick=()=>{stop();void host.flushDeviceMemory?.()};
   if(prepare)prepare.onclick=async()=>{prepare.disabled=true;try{await engine.ready();report('Device AI is ready.')}catch(error){report(error.message)}finally{prepare.disabled=false}};
-  interrupt.onclick=()=>{if(active){serial++;window.speechSynthesis?.cancel();listen(serial)}};
+  interrupt.onclick=()=>{if(active){serial++;engine.cancel();window.speechSynthesis?.cancel();listen(serial)}};
   cloud.onclick=async()=>{
     if(enabled)return;
     if(requesting){report('Wait for the current reply before switching.');return}
