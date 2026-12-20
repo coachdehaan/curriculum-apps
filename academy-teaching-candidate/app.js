@@ -1,12 +1,12 @@
-import {createUnitReader} from './unit-reader.mjs?build=teaching-candidate-r6';
-import {ownerSession} from './owner-session.mjs?build=teaching-candidate-r4';
-import {createPhase3UI} from './phase3-ui.mjs?build=teaching-candidate-r4';
-import {readLearnerRecall} from './learner-recall.mjs?build=teaching-candidate-r4';
-import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=teaching-candidate-r4';
-import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=teaching-candidate-r4';
-import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=teaching-candidate-r4';
-import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=teaching-candidate-r4';
-import {createDeviceContinuity} from './device-continuity.mjs?build=teaching-candidate-r4';
+import {createUnitReader} from './unit-reader.mjs?build=teaching-candidate-r7';
+import {ownerSession} from './owner-session.mjs?build=teaching-candidate-r7';
+import {createPhase3UI} from './phase3-ui.mjs?build=teaching-candidate-r7';
+import {readLearnerRecall} from './learner-recall.mjs?build=teaching-candidate-r7';
+import {applyVoiceReceipt,chooseLocalNarrationVoice,syncNotesScroll} from './live-view.mjs?build=teaching-candidate-r7';
+import {CLASSROOM_DIAGRAMS,CLASSROOM_SIMULATIONS,calculateSimulationCounts,simulationDraftKey,simulationAttemptFromValues,updateSimulationCard} from './classroom-tools.mjs?build=teaching-candidate-r7';
+import {completedOwnerMemoryTurns,ownerMemoryEvaluationInput,ownerMemoryFinalBatches,ownerMemoryTopicRegistry} from './owner-memory-client.mjs?build=teaching-candidate-r7';
+import {VOX_PERSONA_BASELINE,VOX_PERSONA_FIELDS} from './vox-persona.mjs?build=teaching-candidate-r7';
+import {createDeviceContinuity} from './device-continuity.mjs?build=teaching-candidate-r7';
 'use strict';
 const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID();
@@ -24,8 +24,13 @@ async function preloadDeviceClass(user,id){
     if(id===sid&&user===learner)deviceCatalog={id,user,topics};
     return topics;
   };
-  await Promise.allSettled([continuity.load(user,id),catalog()]);
-  if(id===sid&&user===learner)window.dispatchEvent(new Event('academy-state'));
+  const continuityAndResume=continuity.load(user,id).then(async ctx=>{
+    if(id===sid&&user===learner&&ctx.scope_key)await unitReader.resumeLearning(ctx.scope_key);
+  });
+  await Promise.allSettled([continuityAndResume,catalog()]);
+  if(id===sid&&user===learner){
+    window.dispatchEvent(new Event('academy-state'));
+  }
 }
 async function openDeviceOwner(current){
   const ctx=await continuity.load(ownerDevice,current.session_id,{open:true});
@@ -62,6 +67,8 @@ async function deviceReady(){
   if(!state||!sid)throw Error('Open the classroom first.');
   const id=sid,user=learner;
   if(!continuity.get(user,id))await preloadDeviceClass(user,id);
+  const scopeKey=continuity.get(user,id)?.scope_key;
+  if(scopeKey)await unitReader.resumeLearning(scopeKey);
   if(!continuity.get(user,id))throw Error('Medulla context could not be checked.');
   if(['timeout','error'].includes(continuity.get(user,id)?.outcome)){
     const ctx=await continuity.load(user,id);
@@ -87,7 +94,7 @@ let bootstrap=null,state=null,ownerConversation=null,entryMode='home',learner='s
 const boundNotesBoxes=new WeakSet();
 let learnerRecall={scope:'',status:'idle',evidence:[]};const confirmedLearnerSaves=new Set();
 const phase3UI=createPhase3UI({request:api,escape:esc,getScope:()=>({active:!!state&&state.session.purpose==='LEARNING',learner,session_id:sid,ownerSession:ownerConversation?.session_id||''})});
-const unitReader=createUnitReader({useDevice:()=>!cloudSelected,request:api,escape:esc,selectLearner:switchClassLearner,getScope:()=>({active:entryMode==='class'&&!!state&&state.session.purpose==='LEARNING',learner,session_id:sid})});
+const unitReader=createUnitReader({useDevice:()=>!cloudSelected,request:api,escape:esc,selectLearner:switchClassLearner,getScope:()=>({active:entryMode==='class'&&!!state&&state.session.purpose==='LEARNING',learner,session_id:sid,scope_key:continuity.get(learner,sid)?.scope_key})});
 let catalogBrowser={scope:'',status:'Not connected yet.',items:[],selected:null,busy:false};
 function catalogPanel(){
   const c=catalogBrowser;
@@ -895,16 +902,16 @@ window.addEventListener('academy-owner-connected',async()=>{loginPromise=preload
 window.addEventListener('academy-owner-disconnected',()=>{continuity.clear();loginContext=null;loginPromise=null;window.academyLiveVoice?.stop();window.speechSynthesis?.cancel();location.reload()});
 render();updateVoices();void ownerSession.restore();
 
-await import('./teacher-stage.mjs?build=teaching-candidate-r4');
+await import('./teacher-stage.mjs?build=teaching-candidate-r7');
 function installDeviceAI({mountDevice}){
   window.academyLiveVoice=mountDevice(window.academyVoiceHost,async()=>{
     cloudSelected=true;
-    try{await import('./voice-ui.mjs?build=teaching-candidate-r4')}catch(error){cloudSelected=false;throw error}
+    try{await import('./voice-ui.mjs?build=teaching-candidate-r7')}catch(error){cloudSelected=false;throw error}
   });
   controls();
 }
-if(cloudSelected)await import('./voice-ui.mjs?build=teaching-candidate-r4');
-else await import('./device-ai.mjs?build=teaching-candidate-r5').then(installDeviceAI);
+if(cloudSelected)await import('./voice-ui.mjs?build=teaching-candidate-r7');
+else await import('./device-ai.mjs?build=teaching-candidate-r7').then(installDeviceAI);
 
 if(new URLSearchParams(location.search).get('development')==='1'){
   const notice=document.createElement('p');notice.className='subtle';notice.setAttribute('role','status');

@@ -1,4 +1,4 @@
-import {loadLiveKit} from './livekit-sdk.mjs?build=teaching-candidate-r4';
+import {loadLiveKit} from './livekit-sdk.mjs?build=teaching-candidate-r7';
 
 const LIVEKIT_RATE=24000,OPEN=1;
 const uuid=()=>globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(16).slice(2)}`;

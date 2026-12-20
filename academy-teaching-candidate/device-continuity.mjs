@@ -1,22 +1,25 @@
-import {summarizeLocally,createDeviceMemoryQueue} from './local-memory.mjs?build=teaching-candidate-r4';
+import {summarizeLocally,createDeviceMemoryQueue} from './local-memory.mjs?build=teaching-candidate-r7';
 
 export function createDeviceContinuity({request,storage,report=()=>{},now=()=>performance.now()}){
   const queue=createDeviceMemoryQueue({storage,request}),contexts=new Map(),loads=new Map(),timers=new Map();
+  let epoch=0;
   const key=(learner,id)=>learner+'|'+id;
   async function load(learner,id,{open=false}={}){
     const k=key(learner,id);
     if(loads.has(k))return loads.get(k);
-    const start=now();
+    const start=now(),generation=epoch;
     const task=(async()=>{
       const owner=learner==='mr_vox_owner',path=owner?'/api/voice/conversation_device_context':'/api/voice/learner_device_context';
       const body=owner?{conversation_id:id,open}:{learner,session_id:id};
       let result=(await request(path,{method:'POST',body,timeoutMs:25000})).result;
+      if(generation!==epoch)throw Error('Account changed.');
       if(!result||!/^[a-f0-9]{64}$/.test(result.scope_key||''))throw Error('Device context was not confirmed.');
       if(queue.pending(result.scope_key)){
         const receipt=await queue.flush(result.scope_key);
         if(receipt.saved)result=(await request(path,{method:'POST',body,timeoutMs:25000})).result;
         else report('A previous memory save is pending. It will be retried after reconnecting.');
       }
+      if(generation!==epoch)throw Error('Account changed.');
       const old=contexts.get(k),profile=result.automatic_profile;
       const session=profile?.sessions?.find(s=>s.session_id===id);
       const ctx={...result,learner,id,revision:profile?.revision||old?.revision||0,generation:session?.generation||old?.generation||0,
@@ -25,7 +28,7 @@ export function createDeviceContinuity({request,storage,report=()=>{},now=()=>pe
       report(result.outcome==='included'?'Medulla context loaded on this device.':
         result.outcome==='absent'?'Medulla found no saved context.':'Medulla context is unconfirmed.');
       return ctx;
-    })().finally(()=>loads.delete(k));
+    })().finally(()=>{if(loads.get(k)===task)loads.delete(k)});
     loads.set(k,task);return task;
   }
   function get(learner,id){return contexts.get(key(learner,id))}
@@ -60,6 +63,6 @@ export function createDeviceContinuity({request,storage,report=()=>{},now=()=>pe
   function syncTurns(learner,id,turns){
     const ctx=get(learner,id);if(ctx&&turns.length>ctx.turns.length)ctx.turns=turns;
   }
-  function clear(){for(const timer of timers.values())clearTimeout(timer);timers.clear();contexts.clear();loads.clear()}
+  function clear(){epoch++;for(const timer of timers.values())clearTimeout(timer);timers.clear();contexts.clear();loads.clear()}
   return {load,get,record,checkpoint,syncTurns,clear};
 }

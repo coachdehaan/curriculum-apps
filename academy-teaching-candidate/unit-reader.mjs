@@ -1,11 +1,11 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=teaching-candidate-r4';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=teaching-candidate-r4';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=teaching-candidate-r4';
-import {createLearningDocument} from './learning-document.mjs?build=teaching-candidate-r6';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=teaching-candidate-r4';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=teaching-candidate-r4';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=teaching-candidate-r4';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=teaching-candidate-r4';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=teaching-candidate-r7';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=teaching-candidate-r7';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=teaching-candidate-r7';
+import {createLearningDocument} from './learning-document.mjs?build=teaching-candidate-r7';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=teaching-candidate-r7';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=teaching-candidate-r7';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=teaching-candidate-r7';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=teaching-candidate-r7';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -49,14 +49,47 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
       }
     }catch{}
   }
+  let openIntent=0,resumeTask=null,explicitOpening=false;
+  const resumeKey=s=>acceptanceClass&&params.get('deviceCandidate')==='1'&&/^[a-f0-9]{64}$/.test(s.scope_key||'')?
+    'vox-biology-resume:'+s.scope_key:'';
+  function rememberLearning(scope){
+    const key=resumeKey(scope),doc=learning.context();
+    if(!key||!doc||scope.learner!=='student_'+doc.learner||state.overlay?.format!=='learning_document')return;
+    try{localStorage.setItem(key,JSON.stringify({kind:doc.kind,version:doc.base_version}))}catch{}
+  }
+  function resumeLearning(scopeKey){
+    sync();const scope=getScope(),key=resumeKey(scope),current=state;
+    if(!key||scope.scope_key!==scopeKey||!scope.active||!['student_alpha','student_beta'].includes(scope.learner))return Promise.resolve(false);
+    if(learning.active()){rememberLearning(scope);return Promise.resolve(false)}
+    if(current.resumeAttempted||current.overlay||resumeTask||explicitOpening)return resumeTask||Promise.resolve(false);
+    current.resumeAttempted=true;
+    let saved;try{saved=JSON.parse(localStorage.getItem(key)||'null')}catch{return Promise.resolve(false)}
+    if(!saved||!['notes','lab'].includes(saved.kind)||!Number.isInteger(saved.version)||saved.version<1||saved.version>100)return Promise.resolve(false);
+    const intent=openIntent,view=current.view,learner=scope.learner.slice(8);
+    const stillCurrent=()=>{const s=getScope();return current===state&&intent===openIntent&&s.active&&
+      s.learner===scope.learner&&s.session_id===scope.session_id&&s.scope_key===scopeKey&&!current.overlay&&current.view===view};
+    const task=learning.open(saved.kind,learner,saved.version,{stillCurrent}).then(ok=>{if(ok)rememberLearning(getScope());return ok});
+    resumeTask=task;void task.finally(()=>{
+      if(resumeTask===task)resumeTask=null;
+      const s=getScope();if(s.active&&s.scope_key&&s.scope_key!==scopeKey)void resumeLearning(s.scope_key);
+    });return task;
+  }
   async function openLearning(kind,learner,version=null){
     if(!['alpha','beta'].includes(learner))return false;
-    if(getScope().learner!=='student_'+learner){
-      if(!await learning.flush()||!selectLearner||!await selectLearner('student_'+learner))return false;
-      sync();
-    }
-    if(!getScope().active||getScope().learner!=='student_'+learner)return false;
-    return learning.open(kind,learner,version);
+    const intent=++openIntent;explicitOpening=true;
+    try{
+      if(resumeTask)await resumeTask;
+      if(intent!==openIntent)return false;
+      if(getScope().learner!=='student_'+learner){
+        if(!await learning.flush()||!selectLearner||!await selectLearner('student_'+learner))return false;
+        sync();
+      }
+      if(!getScope().active||getScope().learner!=='student_'+learner)return false;
+      const scope=getScope(),current=state;
+      const ok=await learning.open(kind,learner,version,{stillCurrent:()=>current===state&&intent===openIntent&&
+        getScope().active&&getScope().learner===scope.learner&&getScope().session_id===scope.session_id});
+      if(ok)rememberLearning(getScope());return ok;
+    }finally{if(intent===openIntent)explicitOpening=false}
   }
   const boardRequests=createBoardRequests();
   const beginBoard=(kind,query='')=>boardRequests.begin(kind,query);
@@ -203,9 +236,9 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
   }
   function board(){sync();const whiteboard=snapshot();const o=state.overlay;
     const doc=learning.context(),scope=getScope(),cached=state.learningContext;
-    const learning_document=o?.format==='learning_document'&&cached&&doc&&scope.learner==='student_'+doc.learner&&
-      cached.kind===doc.kind&&cached.learner===doc.learner&&cached.base_version===doc.base_version&&cached.revision===doc.revision?
-      {...cached,section_context:learning.sectionContext(whiteboard)}:null;
+    const learning_document=o?.format==='learning_document'&&doc&&scope.active&&scope.learner==='student_'+doc.learner?
+      {...(cached&&cached.kind===doc.kind&&cached.learner===doc.learner&&cached.base_version===doc.base_version&&cached.revision===doc.revision?cached:doc),
+        section_context:learning.sectionContext(whiteboard)}:null;
     const overlay=!o?null:o.format==='teacher_media'?{format:o.format,key:o.item.key,title:o.item.title,source:o.item.source_url,evidence:o.item.evidence,state:o.displayState}:
       o.format==='library_excerpt'?{format:o.format,resource_id:o.resource_id,revision:o.revision,title:o.title,locator:o.locator,part:o.part}:
       o.format==='catalog'?{format:'catalog'}:{format:o.format};
@@ -1423,6 +1456,6 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
     if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';publish();return}
     await checkAnswer(problem_id,value,unit);
   });
-  return{panel,flushLearning:()=>learning.flush(),deviceLearner:()=>{const d=learning.context();return d&&getScope().learner==='student_'+d.learner?d.learner:''},learningAction,deviceCommand:async message=>{const before=state.lastAnswer,origin=state,result=await typed(message);if(origin!==state)return null;refreshStatus();if(result?.practiceReply!==undefined)return result.practiceReply;return state.lastAnswer!==before?state.lastAnswer:null},readBoard,highlightBoard,setBoardView,markBoard,readDocument,workspaceAction,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
+  return{panel,resumeLearning,flushLearning:()=>learning.flush(),deviceLearner:()=>{const d=learning.context();return d&&getScope().learner==='student_'+d.learner?d.learner:''},learningAction,deviceCommand:async message=>{const before=state.lastAnswer,origin=state,result=await typed(message);if(origin!==state)return null;refreshStatus();if(result?.practiceReply!==undefined)return result.practiceReply;return state.lastAnswer!==before?state.lastAnswer:null},readBoard,highlightBoard,setBoardView,markBoard,readDocument,workspaceAction,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
     context:()=>{sync();return state.view||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
 }

@@ -1,4 +1,4 @@
-import {teachingPrompt,trialSettings,selectTeachingEvidence,teachingSelectionReceipt,isDistinctBargeIn} from './device-trial.mjs?build=teaching-candidate-r4';
+import {teachingPrompt,trialSettings,selectTeachingEvidence,teachingSelectionReceipt,isDistinctBargeIn} from './device-trial.mjs?build=teaching-candidate-r7';
 
 const options={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
 const unavailable='On-device AI is unavailable here. Try a compatible desktop Chrome browser or select OpenAI backup.';
@@ -196,17 +196,43 @@ export function mountDevice(host,backup){
       mic.start();
     }catch{stop();report('On-device dictation is unavailable. You can still type.')}
   }
+  function listenDuringTurn(id,work){
+    if(!enabled||id!==serial||!active)return;
+    let finished=false;
+    void work.then(()=>{finished=true},()=>{finished=true});
+    function begin(){
+      if(finished||id!==serial||!active)return;
+      haltMic();
+      try{
+        const mic=recognizer=new Recognition();
+        mic.lang='en-US';mic.processLocally=true;mic.continuous=false;mic.interimResults=false;
+        if(mic.processLocally!==true)throw Error();
+        mic.onresult=e=>{
+          if(mic!==recognizer||id!==serial||finished)return;
+          const phrase=e.results[e.resultIndex||0]?.[0]?.transcript?.trim()||'';if(!phrase)return;
+          const next=++serial;haltMic();engine.cancel();
+          void work.catch(()=>{}).then(()=>{if(active&&serial===next)void respond(phrase,next)});
+        };
+        mic.onerror=()=>{if(mic===recognizer)recognizer=null};
+        mic.onend=()=>{if(mic===recognizer){recognizer=null;timer=setTimeout(begin,350)}};
+        mic.start();
+      }catch{recognizer=null}
+    }
+    begin();
+  }
   async function respond(text,id){
     if(id!==serial||!active)return;
     haltMic();phase('responding');
     try{
       if(host.snapshot()?.view==='lesson'){
-        const previous=played,result=await host.deviceCommand(text);
+        const previous=played,work=Promise.resolve(host.deviceCommand(text));listenDuringTurn(id,work);
+        const result=await work;if(id!==serial)return;haltMic();
         if(previous===played&&id===serial&&!recognizer&&!window.speechSynthesis?.speaking&&!requesting){
           if(result)play(result,id);else listen(id);
         }
       }else{
-        const result=await engine.ask(text);
+        const work=engine.ask(text);listenDuringTurn(id,work);
+        const result=await work;if(id===serial)haltMic();
         if(id!==serial||!active)return;
         host.onDeviceTurn?.(text,result);play(result,id);
       }
@@ -268,7 +294,7 @@ export function mountDevice(host,backup){
       if(host.snapshot()?.view==='conversation'&&host.deviceVoice()){
         phase('responding');
         play(await engine.ask('Open the conversation briefly. If saved context is available, naturally continue the most recent relevant topic. Otherwise greet the owner without claiming a memory.',{remember:false}),id);
-      }else if(board?.visible_text&&host.deviceVoice()){
+      }else if((board?.visible_text||board?.learning_document?.section_context)&&host.deviceVoice()){
         phase('responding');
         play(await engine.ask('Start the lesson with one concrete observation from the visible board and one short question. Use two sentences.',{remember:false}),id);
       }else listen(id);

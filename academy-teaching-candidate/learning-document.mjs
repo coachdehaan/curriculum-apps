@@ -1,5 +1,5 @@
-import {mergeLearningDraft} from './learning-merge.mjs?build=teaching-candidate-r4';
-import {selectLearningSection} from './device-trial.mjs?build=teaching-candidate-r4';
+import {mergeLearningDraft} from './learning-merge.mjs?build=teaching-candidate-r7';
+import {selectLearningSection} from './device-trial.mjs?build=teaching-candidate-r7';
 // Shared editor for the isolated Biology pilot. The learner token stays in memory.
 const ORIGIN='https://mr-vox-academy.candychina16.chatgpt.site';
 const run=text=>[{text,bold:false,italic:false,underline:false,script:'normal'}];
@@ -166,14 +166,16 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
     const ok=await saving;saving=null;
     if(ok&&dirty)return flush();return ok&&!dirty;
   }
-  async function open(kind,learner,version=null){
+  async function open(kind,learner,version=null,{stillCurrent=()=>true}={}){
     if(busy)return false;
     if(dirty&&!await flush())return false;
     busy=true;
     try{
       const issued=requireOk(await ownerCall('document.issue',{kind,learner}));
+      if(!stillCurrent())return false;
       const old=token;token=issued.token;
-      let r;try{r=requireOk(await call('open',{kind,version}))}catch(e){token=old;throw e}
+      let r;try{r=requireOk(await call('open',{kind,version}))}catch(e){if(token===issued.token)token=old;throw e}
+      if(!stillCurrent()){if(token===issued.token)token=old;return false}
       doc={...r,learner};practiceState=null;practicePosition=null;practiceDrafts.clear();chosenHeading='';practicePending=null;restorePractice();dirty=false;pending=null;undo=[];epoch=0;drawing=false;preview=null;conflict=false;storageWarning=false;
       openedRevision=r.revision;base=snapshot();message='Private copy opened · saved revision '+r.revision+'.';restoreDraft();
       changed();restorePosition();
@@ -473,11 +475,20 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
     }catch(e){status('Vox edit unconfirmed ('+e.message+').');return {ok:false,status:e.message}}
   }
   function reset(){clearTimeout(timer);clearTimeout(positionTimer);if(dirty)persistDraft();token='';doc=null;dirty=false;pending=null;undo=[];drawing=false;stroke=null;preview=null;practiceState=null;practicePosition=null;practicePending=null;chosenHeading='';practiceDrafts.clear();base=null;conflict=false;epoch++}
-  return {open,render,explain,practice,practiceCommand,returnFromPractice,flush,reset,active:()=>!!doc,
-    sectionContext:view=>{
-      if(practiceState)return {heading:practiceState.title,block_ids:[practiceState.id],
-        text:'Current practice question: '+practiceState.question+'\nLearner attempt: '+(practiceState.response||'').slice(0,800),unsaved:dirty};
-      const section=doc&&selectLearningSection(doc.blocks,view);return section?{...section,unsaved:dirty}:null},
+  function sectionContext(view){
+    if(!doc)return null;
+    if(practiceState)return {heading:practiceState.title,block_ids:[practiceState.id],source:'practice',
+      text:'Current practice question: '+practiceState.question+'\nLearner attempt: '+(practiceState.response||'').slice(0,800),unsaved:dirty};
+    const section=selectLearningSection(doc.blocks,view);
+    if(section)return {...section,source:'visible',unsaved:dirty};
+    try{
+      const saved=JSON.parse(localStorage.getItem(positionKey())||'null'),index=doc.blocks.findIndex(b=>b.id===saved?.id);
+      if(index<0)return null;
+      const restored=selectLearningSection(doc.blocks,{rendered:true,in_view:true,blocks:[{index}],selected_block:index});
+      return restored?{...restored,source:'saved_position',unsaved:dirty}:null;
+    }catch{return null}
+  }
+  return {open,render,explain,practice,practiceCommand,returnFromPractice,flush,reset,sectionContext,active:()=>!!doc,
     context:()=>doc?{kind:doc.kind,learner:doc.learner,base_version:doc.base_version,revision:doc.revision,
     text:doc.blocks.map(b=>b.kind==='table'?b.rows.map(row=>row.map(cell=>cell.map(r=>r.text).join('')).join(' | ')).join('\n'):plain(b)).join('\n').slice(0,3000)}:null};
 }

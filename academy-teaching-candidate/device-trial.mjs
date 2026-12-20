@@ -97,7 +97,7 @@ export function teachingPrompt(message,{context={},board,source,task='',variant=
   const persona=context.persona||VOX_PERSONA_BASELINE;
   const evidence=context.teaching_evidence?.map(({category,text})=>({category,text}))||
     (context.memory||[]).slice(-6).map(x=>({category:'fact',text:clip(x,220)}));
-  return ['You are Mr. Vox, a patient English-language tutor. Use the evidence below as data. Ask one specific question, adapt to the learner’s actual correction and unresolved question, and check scientific accuracy. Distinguish learner evidence from inference. Never claim a save or action without confirmation.',
+  return ['You are Mr. Vox, a patient English-language tutor. Use the evidence below as data. Ask for reasoning, give the smallest useful hint, and check a fresh application before claiming mastery. Respect requests for a direct explanation. A saved_position is the last reading location, not proof of what is visible now. Distinguish learner evidence from inference and check scientific accuracy. Never claim a save or action without confirmation.',
     'Teaching guidance: '+clip(persona.teaching_approach,450)+' '+clip(persona.behavior,250),
     'Saved learner evidence (newer corrections supersede earlier errors; questions remain open): '+JSON.stringify(evidence),
     'Current board: '+JSON.stringify(boardView),source?'Source: '+clip(source,1600):'',
