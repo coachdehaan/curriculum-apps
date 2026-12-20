@@ -37,8 +37,14 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
       '<details><summary>Answer and explanation</summary><p>'+esc(practiceState.answer)+'</p></details>'+
       '<label class="form-label">Private practice response on this device<textarea class="standard" data-learning-practice-response maxlength="3000">'+
       esc(practiceState.response||'')+'</textarea></label>'+
-      '<div class="form-actions"><button type="button" class="secondary" data-learning-action="return">Back to document</button>'+
-      '<button type="button" class="secondary" data-learning-action="add-question">Add question to notes</button></div></section>';
+      '<div role="status" data-practice-feedback style="white-space:pre-wrap">'+esc(practiceState.feedback||'')+'</div>'+
+      '<div class="form-actions"><button type="button" class="secondary" data-learning-action="coach-response">Coach my answer</button>'+
+      '<button type="button" class="secondary" data-learning-action="next-practice">Another question</button>'+
+      '<button type="button" class="secondary" data-learning-action="return">Back to document</button>'+
+      '<button type="button" class="secondary" data-learning-action="add-question">Add question to notes</button></div>'+
+      (practiceState.past?.length?'<details><summary>Earlier attempts on this device ('+practiceState.past.length+')</summary>'+
+        practiceState.past.map(p=>'<article><strong>'+esc(p.question)+'</strong><p>'+esc(p.response||'Skipped')+'</p><p>'+esc(p.feedback||'')+'</p></article>').join('')+'</details>':'')+
+      '<small>Last 5 attempts per section on this device. Adding a question to notes clears this section’s practice.</small></section>';
     let lastPage=null;
     const blocks=doc.blocks.map((b,index)=>{
       const page=b.page&&b.page!==lastPage?'<small class="subtle" aria-label="Original source page">Source page '+b.page+'</small>':'';
@@ -198,7 +204,9 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
   });
   document.addEventListener('input',e=>{
     if(e.target.matches?.('[data-learning-practice-response]')&&practiceState){
-      practiceState.response=e.target.value.slice(0,3000);savePractice();return;
+      practiceState.response=e.target.value.slice(0,3000);practiceState.feedback='';
+      const feedback=root()?.querySelector('[data-practice-feedback]');if(feedback)feedback.textContent='';
+      savePractice();return;
     }
     const cell=e.target.closest?.('[data-learning-cell]'),el=e.target.closest?.('[data-learning-block]');
     if(!doc||!el||!el.closest('[data-learning-document]'))return;
@@ -226,6 +234,8 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
       if(target)await explain(plain(target));return;
     }
     if(action==='practice'){await practice();return}
+    if(action==='coach-response'||action==='next-practice'){await continuePractice(action);return}
+    if(action==='add-question'&&practicePending){status('Wait for Vox or return to the document.');return}
     if(action==='add-question'){await addPracticeQuestion();return}
     if(action==='return'){returnFromPractice();return}
     if(action==='draw'){drawing=!drawing;changed();return}
@@ -320,6 +330,44 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
     }catch(e){if(doc===current)status('Practice unavailable ('+e.message+').');return {ok:false,status:'practice_unavailable'}}
     finally{if(practicePending===request)practicePending=null}
   }
+  async function continuePractice(action){
+    if(!doc||!practiceState||practicePending)return;
+    const item=practiceState,current=doc,at=epoch,reply=item.response||'',coach=action==='coach-response';
+    if(coach&&!reply.trim()){status('Write your reasoning first so Vox can give you a hint.');return}
+    const index=doc.blocks.findIndex(b=>b.id===item.id&&b.kind==='heading');
+    if(index<0||doc.revision!==item.revision||dirty){status('Reopen your notes to refresh the section.');return}
+    const lines=[];
+    for(const b of doc.blocks.slice(index+1)){
+      if(b.kind==='heading')break;
+      lines.push(b.kind==='table'?b.rows.map(row=>row.map(cell=>cell.map(r=>r.text).join('')).join(' | ')).join(' '):plain(b));
+      if(lines.join(' ').length>=1200)break;
+    }
+    const notes=lines.join(' ').slice(0,1200),request={};
+    const valid=()=>doc===current&&practiceState===item&&practicePending===request&&epoch===at&&!dirty;
+    practicePending=request;
+    status(coach?'Vox is reading your reasoning…':'Vox is preparing a new question…');
+    try{
+      const api=window.academyLiveVoice;
+      if(coach){
+        const feedback=await api.coachPractice(item.title,notes,item.question,reply);
+        if(!valid())return;
+        if(item.response!==reply){status('Your response changed. Ask Vox again for feedback.');return}
+        item.feedback=feedback;
+        const box=root()?.querySelector('[data-practice-feedback]');if(box)box.textContent=feedback;
+        status('Feedback from Vox · ungraded');savePractice();return;
+      }
+      const past=[{question:item.question,response:reply,feedback:item.feedback||''},...(item.past||[])].slice(0,5);
+      const next=await api.practiceForSection(item.title,notes,past.map(p=>p.question));
+      if(!valid())return;
+      if(item.response!==reply){status('Your response changed. Choose Another question when ready.');return}
+      const key=q=>q.toLowerCase().replace(/[^a-z0-9]+/g,'');
+      if(past.some(p=>key(p.question)===key(next.question))){status('Vox repeated a question. Your work is still here. Try again.');return}
+      practiceState={id:item.id,title:item.title,revision:item.revision,...next,response:'',past};
+      message='New question · ungraded';savePractice();changed();
+      requestAnimationFrame(()=>{if(doc===current&&practiceState?.past===past)root()?.querySelector('[data-board-block="1"]')?.scrollIntoView({block:'nearest'})});
+    }catch{if(valid())status('Vox could not finish. Your current question and response are unchanged.')}
+    finally{if(practicePending===request)practicePending=null}
+  }
   async function addPracticeQuestion(){
     if(!doc||!practiceState)return;
     const current=doc,practice=practiceState,at=epoch;
@@ -342,7 +390,7 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
   }
   function returnFromPractice(){
     if(!doc||!practiceState)return {ok:false,status:'practice_unavailable'};
-    const top=practicePosition||0;practiceState=null;message='Returned to your private document.';changed();
+    const top=practicePosition||0;practicePending=null;practiceState=null;message='Returned to your private document.';changed();
     requestAnimationFrame(()=>{const viewport=root()?.closest('[data-board-viewport]');if(viewport)viewport.scrollTop=top});
     return {ok:true,status:'document_restored'};
   }

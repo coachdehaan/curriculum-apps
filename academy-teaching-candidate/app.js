@@ -1,4 +1,4 @@
-import {createUnitReader} from './unit-reader.mjs?build=teaching-candidate-r4';
+import {createUnitReader} from './unit-reader.mjs?build=teaching-candidate-r5';
 import {ownerSession} from './owner-session.mjs?build=teaching-candidate-r4';
 import {createPhase3UI} from './phase3-ui.mjs?build=teaching-candidate-r4';
 import {readLearnerRecall} from './learner-recall.mjs?build=teaching-candidate-r4';
@@ -904,7 +904,7 @@ function installDeviceAI({mountDevice}){
   controls();
 }
 if(cloudSelected)await import('./voice-ui.mjs?build=teaching-candidate-r4');
-else await import('./device-ai.mjs?build=teaching-candidate-r4').then(installDeviceAI);
+else await import('./device-ai.mjs?build=teaching-candidate-r5').then(installDeviceAI);
 
 if(new URLSearchParams(location.search).get('development')==='1'){
   const notice=document.createElement('p');notice.className='subtle';notice.setAttribute('role','status');

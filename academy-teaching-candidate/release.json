@@ -1,6 +1,6 @@
 {
   "edition": "isolated-teaching-candidate",
-  "built": "2026-12-20T01:33:38.624Z",
+  "built": "2026-12-20T02:07:04.727Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy-teaching-candidate/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -15,7 +15,7 @@
     {
       "path": "app.js",
       "bytes": 131948,
-      "sha256": "1d3d5e0c3d19305c93352a597b20998c426c95200a51514dc3b0498ee468bee7"
+      "sha256": "a68a146ff1f873cb642345a5095fbf5adc674063d73fd046c71c9834cd014ae5"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -39,8 +39,8 @@
     },
     {
       "path": "device-ai.mjs",
-      "bytes": 19812,
-      "sha256": "f923dabb88097f6a3507a1d3238917ccce97aba9254efef76b1451ea34a10606"
+      "bytes": 20446,
+      "sha256": "93a5a264973b8eb8091c25badc2ade2b7b0a4413cfeadc10ff7f37e074cc64a3"
     },
     {
       "path": "device-continuity.mjs",
@@ -55,7 +55,7 @@
     {
       "path": "index.html",
       "bytes": 15204,
-      "sha256": "083d76cae9468205aaa0b92b18919a7dfca38fd4c20765e0e70c44808331fb3d"
+      "sha256": "ffbf011f1276832545fd3b7d3d6b24d13d4c5f4232fc2bee41944d0793b46bf7"
     },
     {
       "path": "learner-recall.mjs",
@@ -64,8 +64,8 @@
     },
     {
       "path": "learning-document.mjs",
-      "bytes": 29285,
-      "sha256": "1016089c089f6786df7ef3feacb6823f2bdb8befba5ef736d82d6e14f5332e0d"
+      "bytes": 33043,
+      "sha256": "24b6f98071d311d3e827a30d2a9225a53f09161dcdbe54a14eea5ef0a5dff91a"
     },
     {
       "path": "learning-merge.mjs",
@@ -165,7 +165,7 @@
     {
       "path": "unit-reader.mjs",
       "bytes": 115511,
-      "sha256": "c86fbeeffb765a0aacd600358b71ae544f08fb0516111adc90f2e892ab9f67a3"
+      "sha256": "28b54fe99d03b118dc130abf5099b07fa99e6463e9695098b61b0412b7f00792"
     },
     {
       "path": "unit-visuals.mjs",
