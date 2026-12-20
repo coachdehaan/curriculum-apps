@@ -1,0 +1,261 @@
+{
+  "edition": "isolated-teaching-candidate",
+  "built": "2026-12-20T00:27:50.246Z",
+  "candidate": "https://coachdehaan.github.io/curriculum-apps/academy-teaching-candidate/",
+  "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
+  "authentication": "server-validated four-digit PIN with expiring revocable owner session",
+  "static_page_audience": "public",
+  "interactive_api_audience": "public API with owner-session guards on every non-login route",
+  "files": [
+    {
+      "path": "ai-text-ui.mjs",
+      "bytes": 12267,
+      "sha256": "29f48c9eb4efb0fd9bf28816242e4164589fcdf22196762cb1cb68870425fa2a"
+    },
+    {
+      "path": "app.js",
+      "bytes": 131691,
+      "sha256": "2dbc335e3bfdad194d905316daa3d28cfabbe53133762b73097a7ca5946f3c80"
+    },
+    {
+      "path": "avatar-renderer.mjs",
+      "bytes": 824,
+      "sha256": "75e99e508f717f022a2c010339c51ad554f40c5cd2ac9e9bc86f1e20ec62b339"
+    },
+    {
+      "path": "camera-frame.mjs",
+      "bytes": 696,
+      "sha256": "e73581f3a1898e8a1d27c1974c2b1991c103f17d229e5ee14d4ed8a9bb8ac020"
+    },
+    {
+      "path": "classroom-tools.mjs",
+      "bytes": 24850,
+      "sha256": "da1a022abb5a68af5313c1b7b66de8ad65230aa9e7bc913b9cada389a6fdb908"
+    },
+    {
+      "path": "conversation-adapter.mjs",
+      "bytes": 1910,
+      "sha256": "4b54208977af48167bf1d563b334b7550ca929f8e16be990d455fdea86b2a507"
+    },
+    {
+      "path": "device-ai.mjs",
+      "bytes": 18162,
+      "sha256": "c7e670185e82e43eb2d7517bb38b5799b463075f3f2a94aea4b62b28948d3c97"
+    },
+    {
+      "path": "device-continuity.mjs",
+      "bytes": 4095,
+      "sha256": "4ea104b6ed638179974c1dd71d89c29a9dcf6a03eaf85a12492f0132636691d4"
+    },
+    {
+      "path": "device-trial.mjs",
+      "bytes": 5240,
+      "sha256": "99366249ece3bb99c3fc19d42bba5eef3a293b6b1d32367124d11582728335a0"
+    },
+    {
+      "path": "index.html",
+      "bytes": 15200,
+      "sha256": "a197a4209be48b203abd48ae8b48cf022642d7828d8f4dbb9b6c17f2b9cc942f"
+    },
+    {
+      "path": "learner-recall.mjs",
+      "bytes": 484,
+      "sha256": "1038b0ce885d66ae23c9dce474ab69bbedefb7873b57a76d9a3bab35c9cf0787"
+    },
+    {
+      "path": "learning-document.mjs",
+      "bytes": 23994,
+      "sha256": "7bbc775abb77d78a6592528b625f7ffbcd350d2f37d6ae1c1ffeb7eec1d5e99d"
+    },
+    {
+      "path": "learning-merge.mjs",
+      "bytes": 1301,
+      "sha256": "77c4e79d227ae41a010bb109be5e4f8e046f049dfe0473b9d76fe1c959922a82"
+    },
+    {
+      "path": "lesson-camera.mjs",
+      "bytes": 5273,
+      "sha256": "7654b4e647ede590b214fc5c296a013bcc1ebdccc74683b2d76c1b744183dc93"
+    },
+    {
+      "path": "live-view.mjs",
+      "bytes": 1285,
+      "sha256": "96c21424dc0f6ff1336f93226f7be0982c8425e7d4a10b40bf17131cf2e997c3"
+    },
+    {
+      "path": "liveavatar-adapter.mjs",
+      "bytes": 10613,
+      "sha256": "7ceb571261ed0603bb38bf919cab6f08b52821bf652fbeeab7b48475fd32f06f"
+    },
+    {
+      "path": "livekit-sdk.mjs",
+      "bytes": 811,
+      "sha256": "1294c31132c12d8d4b186b178d8764967be7df7c939a7611f34b67c5278af875"
+    },
+    {
+      "path": "local-memory.mjs",
+      "bytes": 5174,
+      "sha256": "fafd84f33d816b6b7118231c982d22a82610b4dfcbcbf8c1a1b8090bd159e3ef"
+    },
+    {
+      "path": "owner-memory-client.mjs",
+      "bytes": 4568,
+      "sha256": "f870c8454196793fa62af87c41fe4aee626adb030e7b91666824cc04d638744c"
+    },
+    {
+      "path": "owner-memory-tools.mjs",
+      "bytes": 2332,
+      "sha256": "5174189923adbd6abb9cc2c869d066518b2f9fedcad13219158183b8039b9290"
+    },
+    {
+      "path": "owner-session.mjs",
+      "bytes": 6040,
+      "sha256": "37686d72679c6056dde5fc85d3ebd247e63fa2c8e113e2993274ea4960c01900"
+    },
+    {
+      "path": "phase3-ui.mjs",
+      "bytes": 14107,
+      "sha256": "145d8e91826f2f2583d7b84d5cc187e1483e7f067c2070a230ef7fc4898e5316"
+    },
+    {
+      "path": "provider-benchmark-ui.mjs",
+      "bytes": 9516,
+      "sha256": "39a821ac047aa4d1f7b2601e2c9d6dab6796a7a7a3ea04f11dffae5f8a671d32"
+    },
+    {
+      "path": "provider-benchmark.mjs",
+      "bytes": 6526,
+      "sha256": "fc33da1b3e690f889665a0edd5bbfbdc903abac9983b34edc4dc5414cb169203"
+    },
+    {
+      "path": "provider-catalog.mjs",
+      "bytes": 5943,
+      "sha256": "050bd63589b8a18dc879333e3f89a418306668aedb3e2978a8caeb8e95487f6a"
+    },
+    {
+      "path": "realtime-voice.mjs",
+      "bytes": 33768,
+      "sha256": "7a643e76ba410c1f5bdd3278015d79ea876172e6095e31471b82e5ec73538c41"
+    },
+    {
+      "path": "styles.css",
+      "bytes": 53839,
+      "sha256": "b2d50d40d4e3e5d4054f1c0290c6f84ba1e33796cb10d7bc34e65e4bee57d790"
+    },
+    {
+      "path": "teacher-floor.mjs",
+      "bytes": 2091,
+      "sha256": "fc3b32f9d50c5fe42f8a6f96e4c8f860554ea240d5c890a4bf8511a72501e41c"
+    },
+    {
+      "path": "teacher-media-ui.mjs",
+      "bytes": 5705,
+      "sha256": "9f28b215171fe2873e520042de0ff6da220f7d382f4cc717a5722c0e11d57861"
+    },
+    {
+      "path": "teacher-stage.mjs",
+      "bytes": 4976,
+      "sha256": "40d37c5b7e3b14ad7fd6587a6c8056075639be39d2cb2c40655b90f4e009adcd"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "bytes": 2410,
+      "sha256": "72d400f0a0c9d86e22fd94a49178ea3ee521b919c1e9b150ec6885eb91a0c395"
+    },
+    {
+      "path": "unit-reader.mjs",
+      "bytes": 113484,
+      "sha256": "ecf723a4732c73b3df18cd1287f9d0b1eb300830b21319a963eae2cdb1a13a53"
+    },
+    {
+      "path": "unit-visuals.mjs",
+      "bytes": 7368,
+      "sha256": "78e67a323a73e2bbe5c3bac6265f2729f491a305ce26d50d50536504bdfdc7ea"
+    },
+    {
+      "path": "vendor/LICENSE.livekit-client.txt",
+      "bytes": 10142,
+      "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b"
+    },
+    {
+      "path": "vendor/livekit-client.umd.js",
+      "bytes": 655696,
+      "sha256": "d82d9d2075fd0b0dfb28d3f00f2e6149932f2f04289f00c29f0bbb18cc246eac"
+    },
+    {
+      "path": "vendor/pdfjs/LICENSE",
+      "bytes": 10174,
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    {
+      "path": "vendor/pdfjs/pdf.min.mjs",
+      "bytes": 352645,
+      "sha256": "27fc2a057a00f92a4334ad06e17dbd7259912954e9fb7f76400bcca5fd190a9c"
+    },
+    {
+      "path": "vendor/pdfjs/pdf.worker.min.mjs",
+      "bytes": 1375838,
+      "sha256": "1baa1844c89c80a5b2797c916e75ab29254be46d8e9cb53cb6364d7aad84be36"
+    },
+    {
+      "path": "vendor/three/GLTFLoader.js",
+      "bytes": 110285,
+      "sha256": "29448b873756f8559e983b11e67a9872da3e887d1e833d86f39b6d06986b1da5"
+    },
+    {
+      "path": "vendor/three/LICENSE",
+      "bytes": 1081,
+      "sha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454"
+    },
+    {
+      "path": "vendor/three/three.module.js",
+      "bytes": 1314681,
+      "sha256": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb"
+    },
+    {
+      "path": "vendor/utils/BufferGeometryUtils.js",
+      "bytes": 31787,
+      "sha256": "26d481afbc1f996f0b172b7e348008ddcef5a817cbbb5b095c858030fe6cb846"
+    },
+    {
+      "path": "voice-diagnostics.mjs",
+      "bytes": 841,
+      "sha256": "72e257306c624e5b6ea67979db5836ccb2703cf100a17785d557320181afc458"
+    },
+    {
+      "path": "voice-ui.mjs",
+      "bytes": 35821,
+      "sha256": "695109b734962431faec515bb9464f78f475b9744517f2b4bb6727e522b0bb10"
+    },
+    {
+      "path": "vox-avatar.mjs",
+      "bytes": 14748,
+      "sha256": "4d9a55dfcd23be708e1337146dc7a2f22aaf4577cd15b9fb3a58da8ab51c3f19"
+    },
+    {
+      "path": "vox-persona.mjs",
+      "bytes": 1831,
+      "sha256": "b8f9d35dee894c7f7c578e72b83bf7ba6287056409787ac33c40d0d1f2e1bdcc"
+    },
+    {
+      "path": "whiteboard-pdf.mjs",
+      "bytes": 4833,
+      "sha256": "07d3be39336eb0747af0a56c1385c2cd41edbbe512a8135d161294f7f2abfa56"
+    },
+    {
+      "path": "whiteboard-persistence.mjs",
+      "bytes": 4136,
+      "sha256": "4c3d185813955d33753fb966b704d2afced36d5812ab2872a66604ff1a0f0684"
+    },
+    {
+      "path": "whiteboard-state.mjs",
+      "bytes": 3838,
+      "sha256": "e4fb2f77ae7c4f9a47b0fe5c272364d97a59d54f6ed1972e8ae0f44c6af54893"
+    },
+    {
+      "path": "whiteboard-view.mjs",
+      "bytes": 9721,
+      "sha256": "86228bcb7d7d73fef4ff53dad330a7fa6b75682e28d4db800c081205bbbdadfa"
+    }
+  ]
+}
