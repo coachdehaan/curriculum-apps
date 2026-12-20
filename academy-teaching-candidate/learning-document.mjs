@@ -1,12 +1,13 @@
-import {mergeLearningDraft} from './learning-merge.mjs?build=teaching-candidate-r2';
-import {selectLearningSection} from './device-trial.mjs?build=teaching-candidate-r2';
+import {mergeLearningDraft} from './learning-merge.mjs?build=teaching-candidate-r4';
+import {selectLearningSection} from './device-trial.mjs?build=teaching-candidate-r4';
 // Shared editor for the isolated Biology pilot. The learner token stays in memory.
 const ORIGIN='https://mr-vox-academy.candychina16.chatgpt.site';
 const run=text=>[{text,bold:false,italic:false,underline:false,script:'normal'}];
 const plain=b=>(b.runs||[]).map(r=>r.text).join('');
 const clone=x=>structuredClone(x);
-export function createLearningDocument({ownerCall,escape:esc,changed,contextChanged,useDevice,simulateVox=false}){
-  let doc=null,token='',timer=null,saving=null,dirty=false,epoch=0,pending=null,undo=[],drawing=false,stroke=null,message='',busy=false,preview=null,metrics=null,practiceState=null,practicePosition=null,practiceDrafts=new Map(),base=null,conflict=false,storageWarning=false;
+export function createLearningDocument({ownerCall,escape:esc,changed,contextChanged,useDevice,getBoardView,simulateVox=false}){
+  let doc=null,token='',timer=null,saving=null,dirty=false,epoch=0,pending=null,undo=[],drawing=false,stroke=null,message='',busy=false,preview=null,practiceState=null,practicePosition=null,practiceDrafts=new Map(),base=null,conflict=false,storageWarning=false;
+  let chosenHeading='',practicePending=null;
   const root=()=>document.querySelector('[data-learning-document]');
   const status=s=>{message=s;const el=root()?.querySelector('[data-learning-status]');if(el)el.textContent=s};
   async function call(action,payload){
@@ -31,10 +32,13 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
     if(!doc)return '';
     if(practiceState)return '<section data-learning-document><p class="eyebrow">BIOLOGY - SECTION PRACTICE</p>'+
       '<p data-learning-status role="status">'+esc(message)+'</p><h3 data-board-block="0">'+esc(practiceState.title)+'</h3>'+
-      '<p data-board-block="1">Explain this section in your own words. What example or evidence supports your explanation?</p>'+
-      '<label class="form-label">Practice response (this session only)<textarea class="standard" data-learning-practice-response>'+
-      esc(practiceDrafts.get(practiceState.id)||'')+'</textarea></label>'+
-      '<button type="button" class="secondary" data-learning-action="return">Back to document</button></section>';
+      '<p data-board-block="1">'+esc(practiceState.question)+'</p>'+
+      '<details><summary>Hint</summary><p>'+esc(practiceState.hint)+'</p></details>'+
+      '<details><summary>Answer and explanation</summary><p>'+esc(practiceState.answer)+'</p></details>'+
+      '<label class="form-label">Private practice response on this device<textarea class="standard" data-learning-practice-response maxlength="3000">'+
+      esc(practiceState.response||'')+'</textarea></label>'+
+      '<div class="form-actions"><button type="button" class="secondary" data-learning-action="return">Back to document</button>'+
+      '<button type="button" class="secondary" data-learning-action="add-question">Add question to notes</button></div></section>';
     let lastPage=null;
     const blocks=doc.blocks.map((b,index)=>{
       const page=b.page&&b.page!==lastPage?'<small class="subtle" aria-label="Original source page">Source page '+b.page+'</small>':'';
@@ -51,7 +55,7 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
       return page+'<'+listTag+(numbered?' start="'+n+'"':'')+' style="margin-left:'+(b.level*.65)+'rem">'+html+'</'+listTag+'>';
     }).join('');
     return '<section data-learning-document><p class="eyebrow">BIOLOGY · '+esc(doc.kind==='notes'?'MY NOTES':'LABS')+
-      ' · '+esc(doc.learner)+' · V'+doc.base_version+'</p><p data-learning-status role="status">'+esc(message)+'</p>'+(metrics?'<p class="subtle" data-learning-metrics>'+esc(metrics)+'</p>':'')+
+      ' · '+esc(doc.learner)+' · V'+doc.base_version+'</p><p data-learning-status role="status">'+esc(message)+'</p>'+
       '<div class="form-actions"><button type="button" class="secondary" data-learning-action="draw">'+(drawing?'Finish drawing':'Draw')+
       '</button><button type="button" class="secondary" data-learning-action="undo">Undo</button>'+
       ['bold','italic','underline','subscript','superscript'].map(command=>'<button type="button" class="secondary" data-learning-format="'+command+'">'+command+'</button>').join('')+
@@ -73,6 +77,41 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
   }
   function snapshot(){return doc?{blocks:clone(doc.blocks),ink:clone(doc.ink)}:null}
   const draftKey=()=>doc?.recovery_key?'vox-biology-draft:'+doc.recovery_key:'';
+  const practiceKey=()=>doc?.recovery_key?'vox-biology-practice:'+doc.recovery_key:'';
+  const positionKey=()=>doc?.recovery_key?'vox-biology-position:'+doc.recovery_key:'';
+  let positionTimer=null;
+  document.addEventListener('scroll',e=>{
+    const viewport=e.target,section=root();
+    if(!doc||practiceState||!section||!viewport?.matches?.('[data-board-viewport]')||!viewport.contains(section))return;
+    clearTimeout(positionTimer);positionTimer=setTimeout(()=>{
+      if(!doc||practiceState||!viewport.contains(root()))return;
+      const top=viewport.getBoundingClientRect().top;
+      const block=[...root().querySelectorAll('[data-learning-block]')].find(el=>el.getBoundingClientRect().bottom>top);
+      if(block)try{localStorage.setItem(positionKey(),JSON.stringify({id:block.dataset.learningBlock,offset:block.getBoundingClientRect().top-top}))}catch{}
+    },200);
+  },true);
+  function restorePosition(){
+    const current=doc;
+    try{
+      const saved=JSON.parse(localStorage.getItem(positionKey())||'null');if(!saved?.id)return;
+      requestAnimationFrame(()=>{
+        if(doc!==current||practiceState)return;
+        const section=root(),viewport=section?.closest('[data-board-viewport]');
+        const block=[...(section?.querySelectorAll('[data-learning-block]')||[])].find(el=>el.dataset.learningBlock===saved.id);
+        if(viewport&&block)viewport.scrollTop+=block.getBoundingClientRect().top-viewport.getBoundingClientRect().top-(Number(saved.offset)||0);
+      });
+    }catch{}
+  }
+  function savePractice(){
+    const key=practiceKey();if(!key||!practiceState)return;
+    practiceDrafts.set(practiceState.id,practiceState);
+    try{localStorage.setItem(key,JSON.stringify([...practiceDrafts.values()].slice(-12)))}catch{status('Practice stays open here. Device storage is unavailable.')}
+  }
+  function restorePractice(){
+    try{const saved=JSON.parse(localStorage.getItem(practiceKey())||'[]');
+      for(const item of Array.isArray(saved)?saved.slice(-12):[])if(item?.id&&item?.question)practiceDrafts.set(item.id,item);
+    }catch{}
+  }
   function persistDraft(){
     const key=draftKey();if(!key)return;
     try{
@@ -123,28 +162,16 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
   async function open(kind,learner,version=null){
     if(busy)return false;
     if(dirty&&!await flush())return false;
-    busy=true;const started=performance.now();metrics=null;
+    busy=true;
     try{
       const issued=requireOk(await ownerCall('document.issue',{kind,learner}));
       const old=token;token=issued.token;
       let r;try{r=requireOk(await call('open',{kind,version}))}catch(e){token=old;throw e}
-      doc={...r,learner};practiceState=null;practicePosition=null;practiceDrafts.clear();dirty=false;pending=null;undo=[];epoch=0;drawing=false;preview=null;conflict=false;storageWarning=false;
+      doc={...r,learner};practiceState=null;practicePosition=null;practiceDrafts.clear();chosenHeading='';practicePending=null;restorePractice();dirty=false;pending=null;undo=[];epoch=0;drawing=false;preview=null;conflict=false;storageWarning=false;
       openedRevision=r.revision;base=snapshot();message='Private copy opened · saved revision '+r.revision+'.';restoreDraft();
-      changed();
+      changed();restorePosition();
       if(dirty&&!conflict)void flush();
-      const opened=doc;
-      requestAnimationFrame(()=>{
-        if(doc!==opened)return;
-        const host=root(),readable=host?.querySelector('[data-learning-block]'),editable=host?.querySelector('[contenteditable=true]');
-        const readableMs=readable&&readable.getBoundingClientRect().height>0?Math.round(performance.now()-started):null;
-        const editableMs=editable&&editable.getBoundingClientRect().height>0?Math.round(performance.now()-started):null;
-        if(readableMs!==null&&editableMs!==null){
-          metrics='Open to rendered text: '+readableMs+' ms - Open to editable content: '+editableMs+' ms';
-          let label=host.querySelector('[data-learning-metrics]');
-          if(!label){label=document.createElement('p');label.className='subtle';label.dataset.learningMetrics='';host.querySelector('[data-learning-status]').after(label)}
-          label.textContent=metrics;
-        }
-      });return true;
+      return true;
     }catch(e){status('Could not open the private copy ('+e.message+').');return false}
     finally{busy=false}
   }
@@ -171,7 +198,7 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
   });
   document.addEventListener('input',e=>{
     if(e.target.matches?.('[data-learning-practice-response]')&&practiceState){
-      practiceDrafts.set(practiceState.id,e.target.value);return;
+      practiceState.response=e.target.value.slice(0,3000);savePractice();return;
     }
     const cell=e.target.closest?.('[data-learning-cell]'),el=e.target.closest?.('[data-learning-block]');
     if(!doc||!el||!el.closest('[data-learning-document]'))return;
@@ -185,6 +212,7 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
     if(!e.target.closest?.('[data-learning-document] [contenteditable=true]'))return;
     e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));
   });
+  document.addEventListener('change',e=>{if(e.target.matches?.('[data-learning-heading]')&&root()?.contains(e.target))chosenHeading=e.target.value});
   document.addEventListener('click',async e=>{
     const format=e.target.closest?.('[data-learning-format]')?.dataset.learningFormat;
     if(format&&['bold','italic','underline','subscript','superscript'].includes(format)){
@@ -193,10 +221,12 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
     }
     const action=e.target.closest?.('[data-learning-action]')?.dataset.learningAction;if(!action||!doc)return;
     if(action==='explain'){
-      const id=root()?.querySelector('[data-learning-heading]')?.value,target=doc.blocks.find(b=>b.id===id);
+      const section=selectLearningSection(doc.blocks,getBoardView?.());
+      const id=chosenHeading||section?.block_ids[0]||root()?.querySelector('[data-learning-heading]')?.value,target=doc.blocks.find(b=>b.id===id);
       if(target)await explain(plain(target));return;
     }
     if(action==='practice'){await practice();return}
+    if(action==='add-question'){await addPracticeQuestion();return}
     if(action==='return'){returnFromPractice();return}
     if(action==='draw'){drawing=!drawing;changed();return}
     if(action==='retry'){await flush();return}
@@ -262,14 +292,53 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
   async function practice(heading=''){
-    if(!doc||practiceState)return {ok:false,status:'document_unavailable'};
-    const selected=root()?.querySelector('[data-learning-heading]')?.value;
-    const target=doc.blocks.find(b=>b.kind==='heading'&&(heading?plain(b).trim().toLowerCase()===heading.trim().toLowerCase():b.id===selected));
-    if(!target)return {ok:false,status:'heading_not_found'};
+    if(!doc||practiceState||practicePending)return {ok:false,status:'document_unavailable'};
     if(!await flush())return {ok:false,status:'save_unconfirmed'};
-    practicePosition=root()?.closest('[data-board-viewport]')?.scrollTop||0;
-    practiceState={id:target.id,title:plain(target)};message='Ungraded practice. Your document remains saved.';
-    changed();return {ok:true,status:'practice_open'};
+    const view=getBoardView?.(),section=selectLearningSection(doc.blocks,view);
+    const id=heading?doc.blocks.find(b=>b.kind==='heading'&&plain(b).trim().toLowerCase()===heading.trim().toLowerCase())?.id:
+      chosenHeading||section?.block_ids[0]||root()?.querySelector('[data-learning-heading]')?.value;
+    const index=doc.blocks.findIndex(b=>b.id===id&&b.kind==='heading'),target=doc.blocks[index];
+    if(!target)return {ok:false,status:'heading_not_found'};
+    const existing=practiceDrafts.get(id);
+    if(existing?.revision===doc.revision){
+      practicePosition=root()?.closest('[data-board-viewport]')?.scrollTop||0;practiceState=existing;
+      message='Private practice restored. Your document remains saved.';changed();return {ok:true,status:'practice_open'};
+    }
+    if(existing?.response){status('A practice response for this section is saved on this device. Keep the section revision to reopen it.');return {ok:false,status:'prior_practice_saved'}}
+    const end=doc.blocks.findIndex((b,i)=>i>index&&b.kind==='heading');
+    const blocks=doc.blocks.slice(index+1,end<0?undefined:end);
+    const text=b=>b.kind==='table'?b.rows.map(row=>row.map(cell=>cell.map(r=>r.text).join('')).join(' | ')).join('\n'):plain(b);
+    const notes=(!chosenHeading&&!heading&&section?.heading===plain(target)?section.text:blocks.map(text).join('\n')).slice(0,1600);
+    const current=doc,at=epoch,request={};practicePending=request;status('Mr. Vox is preparing a private practice question…');
+    try{
+      if(!window.academyLiveVoice?.practiceForSection)throw Error('Local Vox is unavailable.');
+      const result=await window.academyLiveVoice.practiceForSection(plain(target),notes);
+      if(doc!==current||epoch!==at||dirty||practicePending!==request)return {ok:false,status:'target_changed'};
+      practicePosition=root()?.closest('[data-board-viewport]')?.scrollTop||0;
+      practiceState={id,title:plain(target),revision:doc.revision,...result,response:''};savePractice();
+      message='Ungraded practice. Your document remains saved.';changed();return {ok:true,status:'practice_open'};
+    }catch(e){if(doc===current)status('Practice unavailable ('+e.message+').');return {ok:false,status:'practice_unavailable'}}
+    finally{if(practicePending===request)practicePending=null}
+  }
+  async function addPracticeQuestion(){
+    if(!doc||!practiceState)return;
+    const current=doc,practice=practiceState,at=epoch;
+    if(!await flush())return;
+    if(practice.revision!==doc.revision){status('The section changed. Reopen the document before adding this question.');return}
+    const target=doc.blocks.find(b=>b.id===practice.id&&b.kind==='heading');
+    if(!target||!window.confirm('Add this question to your private notes?\n\n'+practice.question))return;
+    try{
+      const proposal=requireOk(await call('propose_device',{kind:doc.kind,base_version:doc.base_version,block_id:target.id,
+        expected_revision:doc.revision,text:'Practice question: '+practice.question}));
+      if(doc!==current||epoch!==at||dirty||practiceState!==practice)return;
+      const applied=requireOk(await call('apply',{kind:doc.kind,base_version:doc.base_version,proposal_id:proposal.proposal_id}));
+      if(doc!==current||epoch!==at||dirty){status('The document changed. Reopen to reconcile.');return}
+      const previous=snapshot(),index=doc.blocks.findIndex(b=>b.id===target.id),id='b'+proposal.proposal_id;
+      doc.blocks.splice(index+1,0,{id,kind:'paragraph',page:target.page,level:0,runs:run(proposal.text)});
+      (doc.attributions??={})[id]='device';undo.push(previous);doc.revision=applied.revision;base=snapshot();
+      practiceDrafts.delete(practice.id);try{localStorage.setItem(practiceKey(),JSON.stringify([...practiceDrafts.values()].slice(-12)))}catch{}
+      returnFromPractice();message='Question saved to your private document.';changed();
+    }catch(e){status('Question save unconfirmed ('+e.message+'). Reopen the document to review.')}
   }
   function returnFromPractice(){
     if(!doc||!practiceState)return {ok:false,status:'practice_unavailable'};
@@ -310,7 +379,7 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
       return {ok:true,status:'saved'};
     }catch(e){status('Vox edit unconfirmed ('+e.message+').');return {ok:false,status:e.message}}
   }
-  function reset(){clearTimeout(timer);if(dirty)persistDraft();token='';doc=null;dirty=false;pending=null;undo=[];drawing=false;stroke=null;preview=null;practiceState=null;practicePosition=null;practiceDrafts.clear();metrics=null;base=null;conflict=false;epoch++}
+  function reset(){clearTimeout(timer);clearTimeout(positionTimer);if(dirty)persistDraft();token='';doc=null;dirty=false;pending=null;undo=[];drawing=false;stroke=null;preview=null;practiceState=null;practicePosition=null;practicePending=null;chosenHeading='';practiceDrafts.clear();base=null;conflict=false;epoch++}
   return {open,render,explain,practice,returnFromPractice,flush,reset,active:()=>!!doc,
     sectionContext:view=>{const section=doc&&selectLearningSection(doc.blocks,view);return section?{...section,unsaved:dirty}:null},
     context:()=>doc?{kind:doc.kind,learner:doc.learner,base_version:doc.base_version,revision:doc.revision,

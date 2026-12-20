@@ -1,12 +1,12 @@
-import {teachingPrompt,trialSettings,createTrialMetrics,selectTeachingEvidence,teachingSelectionReceipt,isDistinctBargeIn} from './device-trial.mjs?build=teaching-candidate-r2';
+import {teachingPrompt,trialSettings,selectTeachingEvidence,teachingSelectionReceipt,isDistinctBargeIn} from './device-trial.mjs?build=teaching-candidate-r4';
 
 const options={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
 const unavailable='On-device AI is unavailable here. Try a compatible desktop Chrome browser or select OpenAI backup.';
 const clean=x=>String(x||'').replace(/^\s*```(?:json)?\s*|\s*```\s*$/gi,'').trim();
 const identity=s=>s?.connected&&s.session_id&&['lesson','conversation'].includes(s.view)?JSON.stringify([s.learner,s.session_id,s.view]):'';
 export function deviceEngine({host,report,platform=globalThis,limits={clone:60000,prompt:360000},
-  variant='v136',metrics,onEvidence,now=()=>performance.now()}){
-  let session,loading,scope='',epoch=0,running=false,history=[],modelOpen={},activeTurn;
+  variant='v136',onEvidence}){
+  let session,loading,scope='',epoch=0,running=false,history=[],activeTurn;
   async function bounded(work,ms,label,onLate,signal){
     let timer,expired=false,abort;
     const operation=Promise.resolve().then(work).then(value=>{if(expired)onLate?.(value);return value});
@@ -20,7 +20,7 @@ export function deviceEngine({host,report,platform=globalThis,limits={clone:6000
   }
   function cancel(){activeTurn?.abort();activeTurn=null;running=false}
   function reset(){
-    epoch++;cancel();session?.destroy();session=null;loading=null;history=[];scope='';modelOpen={};
+    epoch++;cancel();session?.destroy();session=null;loading=null;history=[];scope='';
   }
   function sync(){
     const id=identity(host.snapshot()),next=id?id+'|'+(host.deviceLearner?.()||''):'';
@@ -32,7 +32,7 @@ export function deviceEngine({host,report,platform=globalThis,limits={clone:6000
     if(!scope)throw Error('Open the classroom first.');
     if(session)return session;
     if(loading)return loading;
-    const token=epoch,model=platform.LanguageModel,started=now();
+    const token=epoch,model=platform.LanguageModel;
     if(!model?.availability)throw Error(unavailable);
     loading=(async()=>{
       const status=await model.availability(options);
@@ -44,7 +44,6 @@ export function deviceEngine({host,report,platform=globalThis,limits={clone:6000
       }});
       sync();
       if(token!==epoch){engine.destroy();throw Error('Session changed.')}
-      modelOpen={model_state:status,model_open_ms:Math.round(now()-started)};
       session=engine;return session;
     })();
     try{return await loading}finally{if(token===epoch)loading=null}
@@ -52,48 +51,39 @@ export function deviceEngine({host,report,platform=globalThis,limits={clone:6000
   async function ask(message,{board,source,task='',remember=true,onPartial}={}){
     sync();
     if(running)throw Error('Wait for the current device response.');
-    const token=epoch,started=now(),measurement={variant,reused:!!session,status:'error'};
+    const mode=variant;
+    const token=epoch;
     const controller=new AbortController();activeTurn=controller;running=true;
     let turn,visiblePromise;
     try{
       const engine=await bounded(()=>ready(),null,'Opening the device model',null,controller.signal);
-      measurement.ready_wait_ms=now()-started;Object.assign(measurement,modelOpen);
-      let stage=now();await bounded(()=>host.deviceReady?.(),null,'Loading context',null,controller.signal);measurement.context_ms=now()-stage;
+      await bounded(()=>host.deviceReady?.(),null,'Loading context',null,controller.signal);
       sync();
       if(token!==epoch)throw Error('Session changed.');
       report('Opening a local teaching turn…');
-      stage=now();turn=await bounded(()=>engine.clone(),limits.clone,'Opening the local turn',late=>late?.destroy(),controller.signal);
-      measurement.clone_ms=now()-stage;
+      turn=await bounded(()=>engine.clone(),limits.clone,'Opening the local turn',late=>late?.destroy(),controller.signal);
       if(token!==epoch)throw Error('Session changed.');
       report('Mr. Vox is thinking on this device…');
-      stage=now();let context=host.deviceContext();
-      if(variant==='concise'){
+      let context=host.deviceContext();
+      if(mode==='concise'){
         const currentBoard=board||context.board,section=currentBoard?.learning_document?.section_context;
         if(context.evidence_sources)context={...context,teaching_evidence:selectTeachingEvidence(context.evidence_sources,
           [message,section?.heading,section?.text,currentBoard?.section,JSON.stringify(history.slice(-2))].filter(Boolean).join(' ').slice(0,4000))};
         const selected=teachingSelectionReceipt(context,currentBoard);
-        measurement.memory_count=selected.memory.length;measurement.section_block_count=selected.document?.block_ids.length||0;
-        if(Number.isSafeInteger(selected.document?.revision))measurement.document_revision=selected.document.revision;
-        if(Number.isSafeInteger(selected.profile_revision))measurement.profile_revision=selected.profile_revision;
-        if(Number.isSafeInteger(selected.persona_revision))measurement.persona_revision=selected.persona_revision;
         onEvidence?.(selected);
       }
-      const prompt=teachingPrompt(message,{context,board,source,task,variant,history});
-      measurement.build_ms=now()-stage;measurement.prompt_chars=prompt.length;
+      const prompt=teachingPrompt(message,{context,board,source,task,variant:mode,history});
       let answer;
-      const promptStart=now();
       const visible=text=>{
         if(!onPartial||!text.trim()||token!==epoch||controller.signal.aborted)return;
-        const rendered=onPartial(text);
-        if(!visiblePromise)visiblePromise=Promise.resolve(rendered).then(painted=>{if(painted!==false&&token===epoch)measurement.first_visible_ms=now()-started});
+        const rendered=onPartial(text,!visiblePromise);
+        if(!visiblePromise)visiblePromise=Promise.resolve(rendered);
       };
       try{
-        if(variant==='concise'&&typeof turn.promptStreaming==='function'&&!task){
-          measurement.streamed=true;
+        if(mode==='concise'&&typeof turn.promptStreaming==='function'&&!task){
           answer=await bounded(async()=>{
             let text='';for await(const chunk of turn.promptStreaming(prompt,{signal:controller.signal})){
               sync();if(token!==epoch||controller.signal.aborted)throw Error('Session changed.');
-              if(chunk&&measurement.first_chunk_ms===undefined)measurement.first_chunk_ms=now()-promptStart;
               text+=chunk;visible(text);
             }return text;
           },limits.prompt,'The local response',null,controller.signal);
@@ -102,17 +92,15 @@ export function deviceEngine({host,report,platform=globalThis,limits={clone:6000
           sync();if(token!==epoch)throw Error('No current device response.');
           visible(answer);
         }
-        answer=answer.trim();measurement.output_chars=answer.length;
+        answer=answer.trim();
         if(visiblePromise)await visiblePromise;
-      }catch(error){measurement.status=controller.signal.aborted?'interrupted':/timed out/i.test(error.message)?'timeout':/changed/i.test(error.message)?'changed':'error';throw error}
+      }catch(error){throw error}
       sync();
       if(token!==epoch||controller.signal.aborted||!answer)throw Error('No current device response.');
-      measurement.status='ok';
       if(remember)history=[...history.slice(-2),[message.slice(0,650),answer.slice(0,1100)]];
       return answer;
-    }catch(error){if(token!==epoch){measurement.status='changed';throw Error('No current device response. Session changed.')}
-      if(/timed out/i.test(error.message))measurement.status='timeout';else if(controller.signal.aborted)measurement.status='interrupted';throw error}
-    finally{turn?.destroy();controller.abort();if(activeTurn===controller){activeTurn=null;running=false}measurement.total_ms=now()-started;metrics?.record(measurement)} 
+    }catch(error){if(token!==epoch)throw Error('No current device response. Session changed.');throw error}
+    finally{turn?.destroy();controller.abort();if(activeTurn===controller){activeTurn=null;running=false}}
   }
   return {ready,ask,sync,reset,cancel};
 }
@@ -142,9 +130,7 @@ export async function deviceText(engine,path,body,catalog,{onPartial}={}){
 
 export function mountDevice(host,backup){
   const trial=trialSettings(globalThis.location?.search||'');
-  const enabled=trial.diagnosticOnly||trial.variant==='concise';
-  let storage;try{storage=globalThis.localStorage}catch{}
-  const metrics=enabled?createTrialMetrics(storage):null;
+  const enabled=trial.variant==='concise';
   const panel=document.createElement('section');
   panel.className='voice-panel';
   panel.innerHTML='<div class="voice-panel-heading"><h3>Mr. Vox · This device</h3><p role="status" aria-live="polite"></p><p class="subtle" data-device-context></p></div><div class="voice-actions"><button type="button" class="primary">Start Live Class</button><button type="button" class="secondary" hidden>Stop voice</button><button type="button" class="secondary" hidden>Interrupt</button><button type="button" class="text-button">Use OpenAI backup</button><button type="button" class="secondary">Prepare device AI</button></div><p data-device-answer></p>';
@@ -153,31 +139,16 @@ export function mountDevice(host,backup){
   const label=panel.querySelector('[role=status]'),answer=panel.querySelector('[data-device-answer]');
   const report=text=>{label.textContent=text};
   let evidenceReceipt;
-  const engine=deviceEngine({host,report,variant:trial.variant,metrics,onEvidence:selected=>{
+  const engine=deviceEngine({host,report,variant:trial.variant,onEvidence:selected=>{
     if(evidenceReceipt)evidenceReceipt.textContent=JSON.stringify(selected,null,2);
   }});
-  let receipt;
   if(enabled){
-    const details=document.createElement('details');details.className='subtle';
-    const summary=document.createElement('summary');summary.textContent='Local timing diagnostics · '+trial.variant;
-    receipt=document.createElement('pre');receipt.textContent='No completed turns yet. Timings stay on this device.';
-    details.append(summary,receipt);panel.append(details);
-    if(trial.variant==='concise'){
       const selection=document.createElement('details');selection.className='subtle';
-      const heading=document.createElement('summary');heading.textContent='Selected evidence references · current session';
-      evidenceReceipt=document.createElement('pre');evidenceReceipt.textContent='No selection yet.';
+      const heading=document.createElement('summary');heading.textContent='Teaching context';
+      evidenceReceipt=document.createElement('pre');evidenceReceipt.textContent='No context selected yet.';
       selection.append(heading,evidenceReceipt);panel.append(selection);
-    }
   }
-  function showReceipt(){if(receipt){const row=metrics.read().at(-1);if(row)receipt.textContent=JSON.stringify(row,null,2)}}
-  const partial=text=>{
-    answer.textContent=text;
-    return new Promise(resolve=>{
-      if(typeof requestAnimationFrame!=='function'||document.visibilityState==='hidden'){resolve(false);return}
-      const fallback=setTimeout(()=>resolve(false),250);
-      requestAnimationFrame(()=>{clearTimeout(fallback);resolve(document.visibilityState!=='hidden'&&answer.isConnected!==false)});
-    });
-  };
+  const partial=text=>{answer.textContent=text;return true};
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   let active=false,recognizer,serial=0,timer,requesting=false,disposed=false,played=0;
   const phase=value=>host.onVoiceState(value);
@@ -275,7 +246,6 @@ export function mountDevice(host,backup){
   }
   async function start(){
     sync();if(panel.hidden||active||requesting||disposed)return;
-    if(trial.diagnosticOnly){report('Timing comparison is text-only and does not save learner memory.');return}
     const id=++serial;
     active=true;startButton.disabled=true;stopButton.hidden=false;phase('connecting');
     try{
@@ -311,19 +281,18 @@ export function mountDevice(host,backup){
     sync();
     const id=serial;
     if(panel.hidden||requesting||body.learner!==host.snapshot()?.learner||body.session_id!==host.snapshot()?.session_id)return {status:'FAILED_DEFINITE'};
-    if(trial.diagnosticOnly&&(path.endsWith('/practice-intent')||body.message.startsWith('PRIVATE_TEACHING_DRAFT_V1 ')))return {status:'FAILED_DEFINITE'};
     requesting=true;haltMic();
     let spoken=false;
     try{
       const reply=await deviceText(engine,path,body,host.deviceTopics,{onPartial:enabled?partial:undefined});
       sync();if(id!==serial)return {status:'FAILED_DEFINITE'};
-      if(!trial.diagnosticOnly&&!path.endsWith('/practice-intent')&&!body.message.startsWith('PRIVATE_TEACHING_DRAFT_V1 '))host.onDeviceTurn?.(body.message,reply);
-      answer.textContent='';showReceipt();
+      if(!path.endsWith('/practice-intent')&&!body.message.startsWith('PRIVATE_TEACHING_DRAFT_V1 '))host.onDeviceTurn?.(body.message,reply);
+      answer.textContent='';
       report('Answered on this device.');
       if(active&&!path.endsWith('/practice-intent')&&!body.message.startsWith('PRIVATE_TEACHING_DRAFT_V1 ')){play(reply,id);spoken=true}
       return {status:'COMPLETED',result:{text:reply}};
     }catch(e){
-      if(id===serial){answer.textContent='';showReceipt();report(e.message===unavailable||e.message?.includes('timed out')?e.message:'Local response failed. Try again or choose OpenAI backup.')}
+      if(id===serial){answer.textContent='';report(e.message===unavailable||e.message?.includes('timed out')?e.message:'Local response failed. Try again or choose OpenAI backup.')}
       return {status:'FAILED_DEFINITE'};
     }finally{requesting=false;if(!spoken&&active&&id===serial)listen(id)}
   }
@@ -340,15 +309,25 @@ export function mountDevice(host,backup){
     }catch{cloud.disabled=false;report('Backup could not load. Device mode is still selected.')}
   };
   window.addEventListener('academy-state',sync);sync();
-  return {sync,start,stop,text,ask:async message=>{const reply=await engine.ask(message);if(!trial.diagnosticOnly)host.onDeviceTurn?.(message,reply);showReceipt();return reply},
+  return {sync,start,stop,text,ask:async message=>{const reply=await engine.ask(message);host.onDeviceTurn?.(message,reply);return reply},
+    prepareDraft:async(command,source)=>engine.ask('Prepare a private teaching draft for this request: '+command,
+      {source,task:'Return only JSON with exactly four nonempty string fields: title, topic, content, answer_key. Keep answers separate from problems.',remember:false}),
+    practiceForSection:async(heading,notes)=>{
+      const raw=await engine.ask('Create one new Biology practice question from the supplied section. Return only JSON with exactly question, hint and answer as strings. Keep the question under 450 characters, the hint under 300 and the answer under 500. The hint should guide reasoning without giving the answer.',
+        {board:{heading,notes},task:'Return JSON only.',remember:false});
+      let value;try{value=JSON.parse(clean(raw))}catch{throw Error('Practice format unavailable.')};
+      if(!value||Object.keys(value).sort().join('|')!=='answer|hint|question'||
+        !['question','hint','answer'].every(k=>typeof value[k]==='string'&&value[k].trim())||
+        value.question.length>450||value.hint.length>300||value.answer.length>500)throw Error('Practice format unavailable.');
+      return {question:value.question.trim(),hint:value.hint.trim(),answer:value.answer.trim()};
+    },
     explainHeading:async(heading,notes)=>{
       sync();
-      if(trial.diagnosticOnly)throw Error('Timing comparisons cannot edit the document.');
       try{
         const result=await engine.ask('Explain this Biology heading in one paragraph under 450 characters. Plain text only.',{board:{heading,notes},remember:false});
         report('Explanation ready for review.');
         return result;
-      }catch(e){report('Local explanation unavailable.');throw e}finally{showReceipt()}
+      }catch(e){report('Local explanation unavailable.');throw e}
     },
     stopAndDrain:async()=>{stop();const result=await host.flushDeviceMemory?.();return {drained:!result||result.saved===true||result.skipped===true}},whenIdle:async()=>{},isClassConnected:()=>false};
 }

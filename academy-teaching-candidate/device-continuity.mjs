@@ -1,4 +1,4 @@
-import {summarizeLocally,createDeviceMemoryQueue} from './local-memory.mjs?build=teaching-candidate-r2';
+import {summarizeLocally,createDeviceMemoryQueue} from './local-memory.mjs?build=teaching-candidate-r4';
 
 export function createDeviceContinuity({request,storage,report=()=>{},now=()=>performance.now()}){
   const queue=createDeviceMemoryQueue({storage,request}),contexts=new Map(),loads=new Map(),timers=new Map();

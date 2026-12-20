@@ -1,11 +1,11 @@
-import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=teaching-candidate-r2';
-import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=teaching-candidate-r2';
-import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=teaching-candidate-r2';
-import {createLearningDocument} from './learning-document.mjs?build=teaching-candidate-r2';
-import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=teaching-candidate-r2';
-import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=teaching-candidate-r2';
-import {UNIT_VISUALS} from './unit-visuals.mjs?build=teaching-candidate-r2';
-import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=teaching-candidate-r2';
+import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=teaching-candidate-r4';
+import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=teaching-candidate-r4';
+import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=teaching-candidate-r4';
+import {createLearningDocument} from './learning-document.mjs?build=teaching-candidate-r4';
+import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=teaching-candidate-r4';
+import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=teaching-candidate-r4';
+import {UNIT_VISUALS} from './unit-visuals.mjs?build=teaching-candidate-r4';
+import {teacherMediaFigure,activateTeacherMedia,pauseTeacherMedia,prepareTeacherMedia} from './teacher-media-ui.mjs?build=teaching-candidate-r4';
 // Exact document titles open at the first indexed part, even when a later page matches the title.
 export function exactLibraryTitle(title,query){
   const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -27,7 +27,7 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
   const pilotRoute=['local','cloud'].includes(selectedPilot)?selectedPilot:null;
   const fresh=scope=>({scope,view:null,overlay:null,status:'',opened:false,openingPromise:null,busy:false,operations:new Map(),pendingText:null,help:{},lastPractice:null,mediaGeneration:0,mediaHistory:[],mediaReceipt:null,mediaExplanation:'',mediaStart:0,viewRevision:0,viewSettings:{zoom:1},marks:[],markOwner:'',pageAssets:new Map()});
   let state=fresh('');
-  const learning=createLearningDocument({escape:esc,useDevice,simulateVox:acceptanceClass&&params.get('development')==='1'&&params.get('localVox')!=='1',
+  const learning=createLearningDocument({escape:esc,useDevice,getBoardView:()=>snapshot(),simulateVox:acceptanceClass&&params.get('development')==='1'&&params.get('localVox')!=='1',
     ownerCall:(action,payload)=>pilotCall(action,acceptanceClass?{...payload,class_id:'biology-acceptance'}:payload),
     contextChanged:()=>{notifyBoard();void refreshLearningContext()},
     changed:()=>{state.overlay={format:'learning_document'};publish();void refreshLearningContext()}});
@@ -185,7 +185,22 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
     if(status)status.textContent=state.status||state.boardSaveStatus||'';
   }
   const key=()=>{const s=getScope();return s.active?s.learner+'|'+s.session_id:''};
-  function sync(){const k=key();if(k!==state.scope){state.pdfController?.destroy();boardRequests.invalidate();learning.reset();state=fresh(k)}}
+  function sync(){const k=key();if(k!==state.scope){state.pdfController?.destroy();boardRequests.invalidate();learning.reset();state=fresh(k);
+    if(k&&acceptanceClass&&params.get('deviceCandidate')==='1'){const current=state;queueMicrotask(()=>void restoreQuietDraft(current))}}}
+  async function restoreQuietDraft(current){
+    const s=getScope(),anchor='draft-scope:'+s.learner,generation=current.workspaceGeneration||0;
+    if(current!==state||!s.active||!s.session_id)return;
+    try{
+      const found=await workspaceRequest('workspace.search',{query:'@anchor:'+anchor});
+      if(!found.ok||current!==state)return;
+      const candidates=(found.items||[]).filter(x=>x.anchor===anchor&&x.status==='draft');
+      const loaded=await Promise.all(candidates.map(x=>workspaceRequest('workspace.get',{id:x.id,revision:0})));
+      if(current!==state||current.material||(current.workspaceGeneration||0)!==generation)return;
+      const draft=loaded.filter(x=>x.ok&&x.material?.anchor===anchor&&x.material.status==='draft').map(x=>x.material)
+        .sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at)))[0];
+      if(draft){current.material=draft;current.status='Private draft restored. Say “show draft” when ready.';refreshStatus()}
+    }catch{}
+  }
   function board(){sync();const whiteboard=snapshot();const o=state.overlay;
     const doc=learning.context(),scope=getScope(),cached=state.learningContext;
     const learning_document=o?.format==='learning_document'&&cached&&doc&&scope.learner==='student_'+doc.learner&&
@@ -620,6 +635,16 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
     }
     if(current!==state||current.draftGeneration!==generation)return {ok:false,status:'superseded'};
     const s=getScope(),operation_id=crypto.randomUUID(),message='PRIVATE_TEACHING_DRAFT_V1 '+String(command).slice(0,260);
+    if(acceptanceClass&&params.get('deviceCandidate')==='1'){
+      try{
+        if(!window.academyLiveVoice?.prepareDraft)return {ok:false,status:'local_vox_unavailable'};
+        const raw=await window.academyLiveVoice.prepareDraft(command,excerpt);
+        if(current!==state||current.draftGeneration!==generation||
+          (source&&(current.overlay?.resource_id!==source.resource_id||current.overlay?.revision!==source.revision)))return {ok:false,status:'superseded'};
+        const draft=JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g,''));
+        return await workspaceAction({action:'prepare',title:draft.title,topic:draft.topic,content:draft.content,answer_key:draft.answer_key,source});
+      }catch{return {ok:false,status:'local_draft_unconfirmed'}}
+    }
     try{
       const r=await request('/api/ai-text/send',{method:'POST',body:{learner:s.learner,session_id:s.session_id,operation_id,message,board_context:aiBoard(),...(source?{draft_source:{source,text:excerpt,locator}}:{})},timeoutMs:60000});
       if(current!==state||current.draftGeneration!==generation)return {ok:false,status:'superseded'};
@@ -696,7 +721,8 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
       if(!args.title||!args.topic||!args.content||typeof args.answer_key!=='string'||!args.answer_key.trim())return {ok:false,status:'draft_content_and_answers_required'};
       const priorRead=current.lastDocumentRead,source=args.source||(current.overlay?.format==='library_excerpt'?(priorRead?.resource_id===current.overlay.resource_id&&priorRead?.revision===current.overlay.revision?priorRead:{resource_id:current.overlay.resource_id,revision:current.overlay.revision,part:current.overlay.part}):null);
       const m=await save({id:crypto.randomUUID(),revision:0,title:String(args.title).slice(0,160),topic:String(args.topic).slice(0,120),
-        content:String(args.content).slice(0,6000),answer_key:String(args.answer_key||'').slice(0,3000),source,anchor:'',status:'draft'});
+        content:String(args.content).slice(0,6000),answer_key:String(args.answer_key||'').slice(0,3000),source,
+        anchor:acceptanceClass&&params.get('deviceCandidate')==='1'?'draft-scope:'+getScope().learner:'',status:'draft'});
       return m?{ok:true,id:m.id,revision:m.revision,status:'draft_saved'}:{ok:false,status:'draft_unconfirmed'};
     }
     if(!old)return {ok:false,status:'no_current_material'};

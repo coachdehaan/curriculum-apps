@@ -1,4 +1,4 @@
-import {markSvg} from './whiteboard-view.mjs?build=teaching-candidate-r2';
+import {markSvg} from './whiteboard-view.mjs?build=teaching-candidate-r4';
 let pdfjs;
 async function engine(){
   const base=new URL('./vendor/pdfjs/',import.meta.url).href;
