@@ -33,7 +33,8 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
     if(practiceState)return '<section data-learning-document><p class="eyebrow">BIOLOGY - SECTION PRACTICE</p>'+
       '<p data-learning-status role="status">'+esc(message)+'</p><h3 data-board-block="0">'+esc(practiceState.title)+'</h3>'+
       '<p data-board-block="1">'+esc(practiceState.question)+'</p>'+
-      '<details><summary>Hint</summary><p>'+esc(practiceState.hint)+'</p></details>'+
+      '<p class="subtle">Say or type “My answer is …”, “Give me a hint”, “Another question” or “Back to notes”.</p>'+
+      '<details data-practice-hint><summary>Hint</summary><p>'+esc(practiceState.hint)+'</p></details>'+
       '<details><summary>Answer and explanation</summary><p>'+esc(practiceState.answer)+'</p></details>'+
       '<label class="form-label">Private practice response on this device<textarea class="standard" data-learning-practice-response maxlength="3000">'+
       esc(practiceState.response||'')+'</textarea></label>'+
@@ -72,7 +73,7 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
       '<label class="form-label">Practice section <select data-learning-heading>'+doc.blocks.filter(b=>b.kind==='heading').map(b=>
         '<option value="'+b.id+'">'+esc(plain(b))+'</option>').join('')+'</select></label>'+
       '<button type="button" class="secondary" data-learning-action="explain">Ask Vox to explain</button>'+
-      '<button type="button" class="secondary" data-learning-action="practice">Practice section</button>'+
+      '<button type="button" class="secondary" data-learning-action="practice">Practice section</button><small>Or say “Quiz me on this section”.</small>'+
       (doc.latest_version>doc.base_version?'<button type="button" class="secondary" data-learning-action="review">Review latest version</button>':'')+
       (preview?'<button type="button" class="secondary" data-learning-action="upgrade">Confirm upgrade to V'+preview.version+'</button>':'')+
       '</div><div class="learning-paper'+(drawing?' drawing':'')+'" data-learning-paper>'+
@@ -330,6 +331,50 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
     }catch(e){if(doc===current)status('Practice unavailable ('+e.message+').');return {ok:false,status:'practice_unavailable'}}
     finally{if(practicePending===request)practicePending=null}
   }
+  // Only explicit practice requests take over the board. Other questions stay conversational.
+  async function practiceCommand(input){
+    if(!doc)return null;
+    const current=doc;
+    const t=input.trim().replace(/^(?:mr\.?\s+)?vox[,:\s]+/i,'').replace(/^(?:please|can you|could you)\s+/i,'').replace(/[.!?]+$/,'').trim();
+    const start=/^(?:quiz me|practice|let['’]s practice|give me (?:a |one )?(?:practice )?(?:question|problem))(?: (?:on |from |about )?(?:this|that|the current)(?: section| passage| topic)?)?$/i.test(t);
+    const next=/^(?:(?:give me |ask me )?(?:another|next|one more)(?: practice)?(?: question| problem| one)?|try another)$/i.test(t);
+    const say=practiceReply=>({practiceReply:current===doc?practiceReply:''});
+    if(!practiceState){
+      if(!start)return null;
+      if(practicePending)return say('I’m still preparing the question.');
+      const opened=await practice();
+      if(current!==doc)return say('');
+      if(!opened.ok){if(opened.status==='heading_not_found')status('Choose a section heading before practice.');return say(message||'I could not open practice.')}
+      return say(practiceState?.question||'');
+    }
+    const item=practiceState;
+    if(/^(?:back to|return to|go back to|resume) (?:my |the )?(?:notes|document|lesson|lab)$/i.test(t)){
+      returnFromPractice();return say('Back to your notes.');
+    }
+    if(start||/^(?:repeat|read)(?: the| that)? question$/i.test(t))return say(item.question);
+    if(/^(?:(?:give me|show me|read|tell me)(?: a| the)? )?hint$/i.test(t)){
+      const hint=root()?.querySelector('[data-practice-hint]');if(hint)hint.open=true;
+      return say(item.hint);
+    }
+    const attempt=t.match(/^(?:my answer is|my response is|i think the answer is|my answer:)\s+(.+)$/i);
+    if(!next&&!attempt&&!/^(?:coach|check|review|help me with) my (?:answer|response|reasoning)$/i.test(t))return null;
+    if(practicePending)return say('I’m still working on the last request.');
+    if(attempt){
+      const response=attempt[1].trim();
+      if(response.length>3000)return say('Please shorten your answer to 3,000 characters.');
+      item.response=response;item.feedback='';
+      const box=root()?.querySelector('[data-learning-practice-response]');
+      if(box)box.value=response;
+      const feedback=root()?.querySelector('[data-practice-feedback]');if(feedback)feedback.textContent='';
+      savePractice();
+    }
+    const response=item.response;
+    await continuePractice(next?'next-practice':'coach-response');
+    if(doc!==current||!practiceState)return say('');
+    if(next&&practiceState!==item)return say(practiceState.question);
+    if(practiceState!==item||item.response!==response)return say('');
+    return say(!next&&item.feedback?item.feedback:message);
+  }
   async function continuePractice(action){
     if(!doc||!practiceState||practicePending)return;
     const item=practiceState,current=doc,at=epoch,reply=item.response||'',coach=action==='coach-response';
@@ -428,8 +473,11 @@ export function createLearningDocument({ownerCall,escape:esc,changed,contextChan
     }catch(e){status('Vox edit unconfirmed ('+e.message+').');return {ok:false,status:e.message}}
   }
   function reset(){clearTimeout(timer);clearTimeout(positionTimer);if(dirty)persistDraft();token='';doc=null;dirty=false;pending=null;undo=[];drawing=false;stroke=null;preview=null;practiceState=null;practicePosition=null;practicePending=null;chosenHeading='';practiceDrafts.clear();base=null;conflict=false;epoch++}
-  return {open,render,explain,practice,returnFromPractice,flush,reset,active:()=>!!doc,
-    sectionContext:view=>{const section=doc&&selectLearningSection(doc.blocks,view);return section?{...section,unsaved:dirty}:null},
+  return {open,render,explain,practice,practiceCommand,returnFromPractice,flush,reset,active:()=>!!doc,
+    sectionContext:view=>{
+      if(practiceState)return {heading:practiceState.title,block_ids:[practiceState.id],
+        text:'Current practice question: '+practiceState.question+'\nLearner attempt: '+(practiceState.response||'').slice(0,800),unsaved:dirty};
+      const section=doc&&selectLearningSection(doc.blocks,view);return section?{...section,unsaved:dirty}:null},
     context:()=>doc?{kind:doc.kind,learner:doc.learner,base_version:doc.base_version,revision:doc.revision,
     text:doc.blocks.map(b=>b.kind==='table'?b.rows.map(row=>row.map(cell=>cell.map(r=>r.text).join('')).join(' | ')).join('\n'):plain(b)).join('\n').slice(0,3000)}:null};
 }

@@ -1,6 +1,6 @@
 {
   "edition": "isolated-teaching-candidate",
-  "built": "2026-12-20T02:07:04.727Z",
+  "built": "2026-12-20T02:12:28.491Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy-teaching-candidate/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -15,7 +15,7 @@
     {
       "path": "app.js",
       "bytes": 131948,
-      "sha256": "a68a146ff1f873cb642345a5095fbf5adc674063d73fd046c71c9834cd014ae5"
+      "sha256": "a5e6bac9fa83fc49814e60666b7c731c95d4ce2d53f0e1736a518058ea3f84d7"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -55,7 +55,7 @@
     {
       "path": "index.html",
       "bytes": 15204,
-      "sha256": "ffbf011f1276832545fd3b7d3d6b24d13d4c5f4232fc2bee41944d0793b46bf7"
+      "sha256": "2ddafb904d1c8900ca8e9e56aaf43cc4b5f9e48158bc4528e3502724e830ffaf"
     },
     {
       "path": "learner-recall.mjs",
@@ -64,8 +64,8 @@
     },
     {
       "path": "learning-document.mjs",
-      "bytes": 33043,
-      "sha256": "24b6f98071d311d3e827a30d2a9225a53f09161dcdbe54a14eea5ef0a5dff91a"
+      "bytes": 36276,
+      "sha256": "dc50e0a994bd6bf13941702880869cb63f873cf37c284b67408b88304b0873d3"
     },
     {
       "path": "learning-merge.mjs",
@@ -164,8 +164,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 115511,
-      "sha256": "28b54fe99d03b118dc130abf5099b07fa99e6463e9695098b61b0412b7f00792"
+      "bytes": 115826,
+      "sha256": "827123b394427380774ce63d93da244f156d69f9cca4710e135faaa93dcd89db"
     },
     {
       "path": "unit-visuals.mjs",

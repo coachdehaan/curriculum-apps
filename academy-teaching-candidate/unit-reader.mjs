@@ -1,7 +1,7 @@
 import {captureBoardView,captureBoardImage,validMark,markSvg,parseWhiteboardCommand,findPdfTextMark} from './whiteboard-view.mjs?build=teaching-candidate-r4';
 import {readBoardPdf,mountBoardPdf} from './whiteboard-pdf.mjs?build=teaching-candidate-r4';
 import {createWhiteboardPersistence} from './whiteboard-persistence.mjs?build=teaching-candidate-r4';
-import {createLearningDocument} from './learning-document.mjs?build=teaching-candidate-r5';
+import {createLearningDocument} from './learning-document.mjs?build=teaching-candidate-r6';
 import {createBoardRequests,describeBoard,boardElementMatches,renderSourceBlocks,pdfPageFraction,pdfPageScrollTop} from './whiteboard-state.mjs?build=teaching-candidate-r4';
 import {CLASSROOM_DIAGRAMS} from './classroom-tools.mjs?build=teaching-candidate-r4';
 import {UNIT_VISUALS} from './unit-visuals.mjs?build=teaching-candidate-r4';
@@ -1170,6 +1170,10 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
           const ok=await openLearning(kind,learner,open[3]?Number(open[3]):null);
           if(!ok){state.status='The private copy could not be opened. Check the save status.';refreshStatus()}return;
         }
+        if(state.overlay?.format==='learning_document'&&params.get('deviceCandidate')==='1'){
+          const command=await learning.practiceCommand(t);
+          if(command)return command;
+        }
         const practice=t.match(/^practice (?:under |the )?(?:heading )?["\u201c](.+?)["\u201d][.!]?$/i);
         if(practice&&state.overlay?.format==='learning_document')return learning.practice(practice[1]);
         if(/^(?:return to (?:my |the )?(?:notes|document)|back to (?:my |the )?document)[.!]?$/i.test(t)){
@@ -1419,6 +1423,6 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
     if(!Number.isFinite(value)||value<0){state.status='Enter a valid number.';publish();return}
     await checkAnswer(problem_id,value,unit);
   });
-  return{panel,flushLearning:()=>learning.flush(),deviceLearner:()=>{const d=learning.context();return d&&getScope().learner==='student_'+d.learner?d.learner:''},learningAction,deviceCommand:async message=>{const before=state.lastAnswer;await typed(message);refreshStatus();return state.lastAnswer!==before?state.lastAnswer:null},readBoard,highlightBoard,setBoardView,markBoard,readDocument,workspaceAction,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
+  return{panel,flushLearning:()=>learning.flush(),deviceLearner:()=>{const d=learning.context();return d&&getScope().learner==='student_'+d.learner?d.learner:''},learningAction,deviceCommand:async message=>{const before=state.lastAnswer,origin=state,result=await typed(message);if(origin!==state)return null;refreshStatus();if(result?.practiceReply!==undefined)return result.practiceReply;return state.lastAnswer!==before?state.lastAnswer:null},readBoard,highlightBoard,setBoardView,markBoard,readDocument,workspaceAction,captureImage:()=>captureBoardImage(boardRoot()),recallPath,searchLibrary,readLibrary,showLibrary,hasPath:()=>{sync();return !!state.path},ensureOpen,navigateRelative,navigateTo,catalog,voiceCatalog,preview,requestPractice,generatePractice,problemHelp,checkCoefficients,showMedia,showTeacherMedia,returnFromMedia,mediaFeedback,showNotes,findExcerpts,saveExcerpt,getContext,notebookAction,showDiagram,checkAnswer,board,
     context:()=>{sync();return state.view||null},preparationScope:()=>{sync();return state.view?.teacher_scope||''}};
 }
