@@ -1,7 +1,7 @@
-import {summarizeLocally,createDeviceMemoryQueue} from './local-memory.mjs?build=teaching-candidate-r7';
+import {summarizeLocally,createDeviceMemoryQueue} from './local-memory.mjs?build=teaching-candidate-r8';
 
 export function createDeviceContinuity({request,storage,report=()=>{},now=()=>performance.now()}){
-  const queue=createDeviceMemoryQueue({storage,request}),contexts=new Map(),loads=new Map(),timers=new Map();
+  const queue=createDeviceMemoryQueue({storage,request}),contexts=new Map(),loads=new Map(),timers=new Map(),pendingTurns=new Map();
   let epoch=0;
   const key=(learner,id)=>learner+'|'+id;
   async function load(learner,id,{open=false}={}){
@@ -14,6 +14,7 @@ export function createDeviceContinuity({request,storage,report=()=>{},now=()=>pe
       let result=(await request(path,{method:'POST',body,timeoutMs:25000})).result;
       if(generation!==epoch)throw Error('Account changed.');
       if(!result||!/^[a-f0-9]{64}$/.test(result.scope_key||''))throw Error('Device context was not confirmed.');
+      if(!['included','absent'].includes(result.outcome))return {outcome:result.outcome||'error',elapsed_ms:Math.round(now()-start)};
       if(queue.pending(result.scope_key)){
         const receipt=await queue.flush(result.scope_key);
         if(receipt.saved)result=(await request(path,{method:'POST',body,timeoutMs:25000})).result;
@@ -25,6 +26,10 @@ export function createDeviceContinuity({request,storage,report=()=>{},now=()=>pe
       const ctx={...result,learner,id,revision:profile?.revision||old?.revision||0,generation:session?.generation||old?.generation||0,
         turns:old?.turns||[],stagedCount:old?.stagedCount,finalStaged:old?.finalStaged,dirty:old?.dirty,elapsed_ms:Math.round(now()-start)};
       contexts.set(k,ctx);
+      if(pendingTurns.has(k)){
+        ctx.turns.push(...pendingTurns.get(k));pendingTurns.delete(k);
+        if(ctx.turns.length){ctx.dirty=ctx.turns.length;void checkpoint(learner,id)}
+      }
       report(result.outcome==='included'?'Medulla context loaded on this device.':
         result.outcome==='absent'?'Medulla found no saved context.':'Medulla context is unconfirmed.');
       return ctx;
@@ -52,7 +57,12 @@ export function createDeviceContinuity({request,storage,report=()=>{},now=()=>pe
     }catch{return {saved:false,status:'local_storage_unavailable'}}
   }
   function record(learner,id,user,assistant){
-    const ctx=get(learner,id);if(!ctx||!user?.trim()||!assistant?.trim())return;
+    const ctx=get(learner,id);if(!user?.trim()||!assistant?.trim())return;
+    if(!ctx){
+      const k=key(learner,id),rows=pendingTurns.get(k)||[];
+      if(rows.length<40)rows.push({turn_number:rows.length+1,user:String(user).slice(0,10000),assistant:String(assistant).slice(0,10000)});
+      pendingTurns.set(k,rows);return;
+    }
     ctx.turns.push({turn_number:ctx.turns.length+1,user:String(user).slice(0,10000),assistant:String(assistant).slice(0,10000)});
     ctx.dirty=(ctx.dirty||0)+1;
     void checkpoint(learner,id,{defer:true});
@@ -63,6 +73,6 @@ export function createDeviceContinuity({request,storage,report=()=>{},now=()=>pe
   function syncTurns(learner,id,turns){
     const ctx=get(learner,id);if(ctx&&turns.length>ctx.turns.length)ctx.turns=turns;
   }
-  function clear(){epoch++;for(const timer of timers.values())clearTimeout(timer);timers.clear();contexts.clear();loads.clear()}
+  function clear(){epoch++;for(const timer of timers.values())clearTimeout(timer);timers.clear();contexts.clear();loads.clear();pendingTurns.clear()}
   return {load,get,record,checkpoint,syncTurns,clear};
 }

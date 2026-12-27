@@ -1,4 +1,4 @@
-import {teachingPrompt,trialSettings,selectTeachingEvidence,teachingSelectionReceipt,isDistinctBargeIn} from './device-trial.mjs?build=teaching-candidate-r7';
+import {teachingPrompt,trialSettings,selectTeachingEvidence,teachingSelectionReceipt,isDistinctBargeIn} from './device-trial.mjs?build=teaching-candidate-r8';
 
 const options={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
 const unavailable='On-device AI is unavailable here. Try a compatible desktop Chrome browser or select OpenAI backup.';
@@ -35,13 +35,13 @@ export function deviceEngine({host,report,platform=globalThis,limits={clone:6000
     const token=epoch,model=platform.LanguageModel;
     if(!model?.availability)throw Error(unavailable);
     loading=(async()=>{
-      const status=await model.availability(options);
+      const status=await bounded(()=>model.availability(options),10000,'Local model availability');
       if(token!==epoch)throw Error('Session changed.');
-      if(!['available','downloadable','downloading'].includes(status))throw Error(unavailable);
-      report(status==='available'?'Opening the device model…':'Downloading the browser model for first use…');
-      const engine=await model.create({...options,monitor(m){
+      if(status!=='available')throw Error('Local model is not ready ('+status+'). Use typed lesson navigation and editing while it is unavailable.');
+      report('Opening the local model…');
+      const engine=await bounded(()=>model.create({...options,monitor(m){
         m.addEventListener('downloadprogress',e=>{if(token===epoch)report('Downloading device model · '+Math.round(e.loaded*100)+'%')});
-      }});
+      }}),45000,'Local model opening',late=>late?.destroy());
       sync();
       if(token!==epoch){engine.destroy();throw Error('Session changed.')}
       session=engine;return session;
@@ -150,7 +150,7 @@ export function mountDevice(host,backup){
   }
   const partial=text=>{answer.textContent=text;return true};
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  let active=false,recognizer,serial=0,timer,requesting=false,disposed=false,played=0;
+  let active=false,recognizer,serial=0,timer,requesting=false,disposed=false,played=0,dictationReady=false;
   const phase=value=>host.onVoiceState(value);
   function haltMic(){
     clearTimeout(timer);
@@ -177,6 +177,7 @@ export function mountDevice(host,backup){
   }
   function listen(id){
     if(id!==serial||!active)return;
+    if(!dictationReady){active=false;startButton.disabled=false;stopButton.hidden=interrupt.hidden=true;phase('disconnected');report('Reply remains visible. Local dictation is unavailable; type your question.');return}
     haltMic();
     try{
       const mic=recognizer=new Recognition();
@@ -262,7 +263,7 @@ export function mountDevice(host,backup){
     if(id!==serial||!active)return;
     haltMic();const playId=++played;answer.textContent=text;
     const voice=host.deviceVoice();
-    if(!voice){stop();report('No local English voice found. Read the response below.');return}
+    if(!voice){answer.textContent=text;if(dictationReady)listen(id);else{active=false;startButton.disabled=false;stopButton.hidden=interrupt.hidden=true;phase('disconnected')}report('Speech output unavailable. Reply is visible below.');return}
     const u=new SpeechSynthesisUtterance(text);
     u.voice=voice;u.lang=voice.lang;
     u.onstart=()=>listenForBarge(id,text,playId);
@@ -273,34 +274,39 @@ export function mountDevice(host,backup){
   async function start(){
     sync();if(panel.hidden||active||requesting||disposed)return;
     const id=++serial;
-    active=true;startButton.disabled=true;stopButton.hidden=false;phase('connecting');
+    active=true;dictationReady=false;startButton.disabled=true;stopButton.hidden=false;phase('connecting');
+    // A click authorizes microphone activation. Availability is independent of text generation.
+    const dictation=(async()=>{
+      try{
+        if(!Recognition?.available||!('processLocally' in Recognition.prototype))return false;
+        const status=await Recognition.available({langs:['en-US'],processLocally:true});
+        if(id===serial)dictationReady=status==='available';
+        return status==='available';
+      }catch{return false}
+    })();
     try{
-      await engine.ready();
-      if(id!==serial)return;
-      if(!Recognition?.available||!('processLocally' in Recognition.prototype))throw Error('Local dictation is unavailable. Use the text box.');
-      const config={langs:['en-US'],processLocally:true};
-      const status=await Recognition.available(config);
-      if(id!==serial)return;
-      if(status!=='available'){
-        if(!['downloadable','downloading'].includes(status)||!Recognition.install)throw Error('English dictation unavailable. Use the text box.');
-        report('Installing local English dictation…');
-        if(!await Recognition.install(config))throw Error('Start again to install English dictation.');
-      }
-      if(id!==serial)return;
+      await engine.ready();if(id!==serial)return;
+      await host.deviceReady?.();if(id!==serial)return;
       interrupt.hidden=false;
-      await host.deviceReady?.();
-      if(id!==serial)return;
       const board=host.deviceContext().board;
-      if(host.snapshot()?.view==='conversation'&&host.deviceVoice()){
-        phase('responding');
-        play(await engine.ask('Open the conversation briefly. If saved context is available, naturally continue the most recent relevant topic. Otherwise greet the owner without claiming a memory.',{remember:false}),id);
-      }else if((board?.visible_text||board?.learning_document?.section_context)&&host.deviceVoice()){
-        phase('responding');
-        play(await engine.ask('Start the lesson with one concrete observation from the visible board and one short question. Use two sentences.',{remember:false}),id);
-      }else listen(id);
+      phase('responding');
+      const prompt=host.snapshot()?.view==='conversation'?
+        'Open briefly using confirmed context if available. Otherwise greet without claiming recall.':
+        'Start the lesson with one concrete observation from the authorized current material and one short question. If no material is available, ask which section to open. Do not claim saved recall.';
+      const reply=await engine.ask(prompt,{remember:false,onPartial:partial});
+      if(id!==serial)return;
+      answer.textContent=reply;
+      // Dictation can finish independently; never delay the visible reply for it.
+      if(host.deviceVoice())play(reply,id);
+      else{
+        const ready=await Promise.race([dictation, new Promise(resolve=>setTimeout(()=>resolve(false),1500))]);
+        if(id!==serial)return;
+        if(ready)listen(id);else{active=false;startButton.disabled=false;stopButton.hidden=interrupt.hidden=true;phase('disconnected')}
+        report('Reply visible. '+(ready?'Listening locally.':'Local dictation unavailable; type your question.')+' Speech output unavailable.');
+      }
     }catch(e){
       if(id!==serial)return;
-      stop();report(e.name==='Error'?e.message:'Device setup failed. Try Start again or choose OpenAI backup.');
+      stop();report('Local model: '+e.message+' Lesson navigation and editing remain available.');
     }
   }
   async function text(path,body){
