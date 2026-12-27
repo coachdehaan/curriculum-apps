@@ -79,7 +79,7 @@ async function api(path,{method='GET',body,timeoutMs=12000}={}){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
     if(!ownerSession.connected)throw Object.assign(Error('Connect your owner account to use the private Academy.'),{status:401});
-    const cloudRoute=['/api/voice/status','/api/voice/start','/api/voice/conversation_start','/api/ai-text/provider-status','/api/ai-text/send','/api/ai-text/vision','/api/ai-text/practice-intent'].includes(path);
+    const cloudRoute=['/api/voice/status','/api/voice/start','/api/voice/conversation_start','/api/voice/conversation_memory_evaluate','/api/ai-text/provider-status','/api/ai-text/send','/api/ai-text/vision','/api/ai-text/practice-intent'].includes(path);
     const response=await ownerSession.request(path,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(cloudRoute?{'X-Vox-Cloud-Backup':'1'}:{})},body:body?JSON.stringify(body):undefined,signal:controller.signal});
     const data=await response.json();
     if(!response.ok){const e=Error((cloudRoute?'HTTP '+response.status+' · ':'')+(data.error||'The request was not completed'));e.status=response.status;e.noCommit=data.no_commit===true;throw e}setConnected(true);return data;

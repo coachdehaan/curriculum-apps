@@ -1,6 +1,6 @@
 {
   "edition": "isolated-v87-restoration",
-  "built": "2026-12-27T22:03:02.120164+00:00",
+  "built": "2026-12-27T22:21:06.841930+00:00",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy-v87-restoration/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -14,8 +14,8 @@
     },
     {
       "path": "app.js",
-      "bytes": 129405,
-      "sha256": "58802fb74d2b38ffa1143017215a7be7cdfe66ea33ae9cf7c1f04cf5ad29678f"
+      "bytes": 129447,
+      "sha256": "6dfe8b014b1fceb65b2f7a7c78d702292bcdfa39a46e3aa87ce4908a9037ddbe"
     },
     {
       "path": "avatar-renderer.mjs",
@@ -193,14 +193,14 @@
       "sha256": "b8f9d35dee894c7f7c578e72b83bf7ba6287056409787ac33c40d0d1f2e1bdcc"
     }
   ],
-  "source_commit": "06381e47250a64634241d82ccacdf39ddf2c72ec",
+  "source_commit": "cc0efedac573c3c8809237e4dd40043ccc14728e",
   "teachers_first_revision": 4,
   "restoration": {
     "pages_base": "fe4d84ae1b86995d88d5dcadce8933757fc3ba9e",
     "source_base": "8f1f9ecc7a15f85600e66f51a2e0a341072089c1",
     "worker_reference": "dee411fa5f448eaa908b4c134088edc875ea0f11",
     "agent_reference": "2.3.2",
-    "scope": "V87 stage and voice with explicit entry controls and owner-authenticated cloud request compatibility",
+    "scope": "V87 live tutor with owner memory cloud-selection compatibility. Matching Worker source is required for automatic memory evaluation.",
     "base_built": "2026-12-18T15:46:11.471Z"
   }
 }
