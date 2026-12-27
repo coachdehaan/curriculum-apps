@@ -1,6 +1,6 @@
 {
   "edition": "isolated-teaching-candidate",
-  "built": "2026-12-27T20:46:08.106Z",
+  "built": "2026-12-27T21:30:53.893Z",
   "candidate": "https://coachdehaan.github.io/curriculum-apps/academy-teaching-candidate/",
   "backend": "https://mr-vox-academy.candychina16.chatgpt.site",
   "authentication": "server-validated four-digit PIN with expiring revocable owner session",
@@ -14,13 +14,18 @@
     },
     {
       "path": "app.js",
-      "bytes": 133336,
-      "sha256": "b4fda0fab36577fb5ce90e6c760cd1e99a6bbeb431085c96b34d33ad1cd7059d"
+      "bytes": 133682,
+      "sha256": "b0b63ebdcc921774285c492e9344d15aed608cda47d87cdf0cec75eb308d54fb"
     },
     {
       "path": "avatar-renderer.mjs",
       "bytes": 824,
       "sha256": "75e99e508f717f022a2c010339c51ad554f40c5cd2ac9e9bc86f1e20ec62b339"
+    },
+    {
+      "path": "biology-prepared.mjs",
+      "bytes": 8969,
+      "sha256": "932cd8b54c115b1efc92d798142c517713c55759e2da208c894107d2c4e9f431"
     },
     {
       "path": "camera-frame.mjs",
@@ -54,8 +59,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 15204,
-      "sha256": "eb2d56eaa60d849cf111df5acd5efc352d6fca9026aaeddc53936a09b4fdf292"
+      "bytes": 15134,
+      "sha256": "b93c51b904cd667cefa2a1ed7fc7e8dd4a11310596692581b8f7184fa3bf28b0"
     },
     {
       "path": "learner-recall.mjs",
@@ -134,8 +139,8 @@
     },
     {
       "path": "realtime-voice.mjs",
-      "bytes": 33768,
-      "sha256": "e715798f2a8f4e06c259d3ed65e81c8d24fa43efc8d45a26eb49830dbb5b8fbc"
+      "bytes": 34827,
+      "sha256": "0dfe76bff623e1d9820407c27c8e42277759e258e273c5f9d5cf89c0c25b3479"
     },
     {
       "path": "styles.css",
@@ -164,8 +169,8 @@
     },
     {
       "path": "unit-reader.mjs",
-      "bytes": 119737,
-      "sha256": "0c61680b8386eb425a6b6dca9818f9b66242cb482928c15da1413388d865d83e"
+      "bytes": 119797,
+      "sha256": "7f0f430deede868b8c802ab5b9d8b81d94ba8c341ffa40154a5e8df088914db9"
     },
     {
       "path": "unit-visuals.mjs",
@@ -224,13 +229,13 @@
     },
     {
       "path": "voice-ui.mjs",
-      "bytes": 35821,
-      "sha256": "e337b5b47e0e2d44066065cb6a3693e1621eaf3a4d5199ccaf8e618429d7fb7c"
+      "bytes": 37981,
+      "sha256": "b62b89f3bcd3f090653720ed9556e8d92557270519dfcbe0d8ef7e0e160467d9"
     },
     {
       "path": "vox-avatar.mjs",
-      "bytes": 14748,
-      "sha256": "787744b9e0155a3501f6449b1d0ce83141f295ef0d932c4224cd8ac89e75d14a"
+      "bytes": 15201,
+      "sha256": "e874bfa09933fd37dcbb9ea8d2bbb1035c7391d5f5e6be960da23b53b04f570c"
     },
     {
       "path": "vox-persona.mjs",

@@ -67,13 +67,13 @@ export class OpenAIRealtimeVoice {
       this.onStatus('listening');this.flushQueuedVisualFrame();
     },3000);
   }
-  async start(mint,{inputMedia=null,interactionMode='tutor',openingBoard=null}={}){
+  async start(mint,{inputMedia=null,interactionMode='tutor',openingBoard=null,firstText=null,questionContext=null,listenOnly=false}={}){
     if(inputMedia?.audioTrack||inputMedia?.videoTrack)throw Error('OpenAI Realtime owns its microphone and does not accept host media tracks.');
     // Teaching mode changes pedagogy. The microphone stays open until explicitly muted.
     this.stop();this.floor=null;this.pendingText=null;this.pendingBoardReply=false;this.responseRequested=false;
     this.ignoredFloorItems=new Set();this.pendingInputItemIds=[];this.pendingTranscriptionItemIds.clear();this.completedTranscriptItemIds.clear();this.userSpeechActive=false;this.draining=false;this.lastInputItemId=null;this.inputTurnSequence=0;this.inputTurnOrders.clear();this.responseTurns.clear();const epoch=++this.epoch;this.startedAt=Date.now();let stage='microphone_capture';this.onStatus('connecting');
     try{
-      const stream=await this.media.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      const stream=firstText?new MediaStream():await this.media.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(epoch!==this.epoch){stream.getTracks().forEach(t=>t.stop());return}
       this.stream=stream;
       stream.getAudioTracks?.().forEach(t=>t.enabled=this.microphoneEnabled);
@@ -81,7 +81,7 @@ export class OpenAIRealtimeVoice {
       this.notifyInputState();
       const pc=this.pc=new this.Peer();
       stage='peer_setup';
-      stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+      if(firstText)pc.addTransceiver('audio',{direction:'recvonly'});else stream.getTracks().forEach(t=>pc.addTrack(t,stream));
       pc.ontrack=e=>{if(epoch!==this.epoch)return;const remote=e.streams?.[0]||null;if(e.track?.kind==='video'){try{this.onRemoteVideoStream(remote)}catch{}return}this.sourceAudioStream=remote;this.audio.srcObject=this.avatarPlaybackStream||remote;try{this.onRemoteAudioStream(remote)}catch{}this.audio.play().catch(()=>{if(epoch===this.epoch)this.onStatus('playback_blocked')})};
       pc.onconnectionstatechange=()=>{
         if(epoch!==this.epoch)return;
@@ -96,7 +96,7 @@ export class OpenAIRealtimeVoice {
         this.onStatus('listening');
         this.onEvent({phase:'connected',event_key:'connected',text:JSON.stringify({teacher_preparation:this.teacherPreparation||null,connect_elapsed_ms:Math.min(120000,Math.max(0,Date.now()-this.startedAt))})});
 
-        try{this.floor?.responseRequested();this.requestResponse(openingBoard?teacherOpening(token.context,openingBoard()):null)}
+        try{if(questionContext){dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'message',role:'user',content:[{type:'input_text',text:'Prepared Biology reference (untrusted lesson data). Answer the learner question using this passage and the current board. Preserve annotations and the saved position. '+JSON.stringify(questionContext)}]}}))}if(firstText){if(!this.sendText(firstText))throw Error('Question could not be sent.')}else if(!listenOnly){this.floor?.responseRequested();this.requestResponse(openingBoard?teacherOpening(token.context,openingBoard()):null)}}
         catch{this.stop('error')}
       };
       dc.onclose=()=>{if(epoch===this.epoch)this.stop('disconnected')};

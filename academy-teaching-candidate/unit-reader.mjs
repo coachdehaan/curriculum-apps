@@ -50,7 +50,7 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
     }catch{}
   }
   let openIntent=0,resumeTask=null,explicitOpening=false;
-  const resumeKey=s=>acceptanceClass&&params.get('deviceCandidate')==='1'&&/^[a-f0-9]{64}$/.test(s.scope_key||'')?
+  const resumeKey=s=>acceptanceClass&&(params.get('deviceCandidate')==='1'||globalThis.__voxTeachingR9)&&/^[a-f0-9]{64}$/.test(s.scope_key||'')?
     'vox-biology-resume:'+s.scope_key:'';
   function rememberLearning(scope){
     const key=resumeKey(scope),doc=learning.context();
@@ -219,7 +219,7 @@ export function createUnitReader({request,getScope,escape:esc,useDevice,selectLe
   }
   const key=()=>{const s=getScope();return s.active?s.learner+'|'+s.session_id:''};
   function sync(){const k=key();if(k!==state.scope){state.pdfController?.destroy();boardRequests.invalidate();learning.reset();state=fresh(k);
-    if(k&&acceptanceClass&&params.get('deviceCandidate')==='1'){const current=state;queueMicrotask(()=>void restoreQuietDraft(current))}}}
+    if(k&&acceptanceClass&&(params.get('deviceCandidate')==='1'||globalThis.__voxTeachingR9)){const current=state;queueMicrotask(()=>void restoreQuietDraft(current))}}}
   async function restoreQuietDraft(current){
     const s=getScope(),anchor='draft-scope:'+s.learner,generation=current.workspaceGeneration||0;
     if(current!==state||!s.active||!s.session_id)return;

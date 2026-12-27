@@ -91,7 +91,7 @@ function deviceTurn(user,assistant){
 async function preloadDeviceOwner(){
   const id=uid();loginContext=null;void loadSharedPersona(id);
 }
-let cloudSelected=false;
+let cloudSelected=globalThis.__voxTeachingR9===true;
 let bootstrap=null,state=null,ownerConversation=null,entryMode='home',learner='student_alpha',sid='',tab=location.hash.slice(1)||'lesson',busy=false,connected=false,lastResult=null,lastAction='',drafts={},follow=true,notesScroll=0,lastNotesCueKey=null,pending=null,generation=0,dismissedDiagramEventId=null,dismissedSimulationEventId=null,simulationSaving=false;const simulationDrafts=new Map();
 const boundNotesBoxes=new WeakSet();
 let learnerRecall={scope:'',status:'idle',evidence:[]};const confirmedLearnerSaves=new Set();
@@ -150,7 +150,7 @@ function controls(){
   const read=$('#read-cue');if(read)read.disabled=busy||!connected||!!pending||voices.length===0;
   const retention=$('#start-retention');if(retention)retention.disabled=busy||!connected||!!pending||!state?.retention_eligible;
   const startLive=$('#start-live-entry');
-  if(startLive)startLive.disabled=busy||!connected||!!pending||!bootstrap?.voice_experiment?.enabled||!window.academyLiveVoice;
+  if(startLive){startLive.disabled=busy||!connected||!!pending||!bootstrap?.voice_experiment?.enabled||!window.academyLiveVoice;if(globalThis.__voxTeachingR9)startLive.textContent='Start Live Class · Cedar (uses API)'}
   const simulationSave=document.querySelector('[data-simulation-save]');if(simulationSave)simulationSave.disabled=busy||!!pending||simulationSaving||!window.academyLiveVoice?.runId?.();
   $('#opening').hidden=true;
   for(const id of ['enter-live-conversation','enter-live-class']){const e=document.getElementById(id);if(e)e.disabled=busy||!connected||!!pending;}
@@ -915,9 +915,12 @@ function installDeviceAI({mountDevice}){
   });
   controls();
 }
-if(cloudSelected)await import('./voice-ui.mjs?build=teaching-candidate-r8');
+if(cloudSelected)await import('./voice-ui.mjs?build=teaching-candidate-r9');
 else await import('./device-ai.mjs?build=teaching-candidate-r8').then(installDeviceAI);
 
+if(globalThis.__voxTeachingR9){
+  await import('./biology-prepared.mjs?build=teaching-candidate-r9').then(m=>m.mountPreparedBiology({host:window.academyVoiceHost,voice:()=>window.academyLiveVoice,board:()=>unitReader}));
+}
 if(new URLSearchParams(location.search).get('development')==='1'){
   const notice=document.createElement('p');notice.className='subtle';notice.setAttribute('role','status');
   notice.textContent=new URLSearchParams(location.search).get('localVox')==='1'

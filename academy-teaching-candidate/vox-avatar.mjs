@@ -166,7 +166,7 @@ export function mountAvatarRenderer({canvas,status,empty,controls,fileInput,save
   function updateFace(t,dt){
     if(!morphMeshes.length)return;
     if(analyser&&phase==='speaking'){analyser.getFloatTimeDomainData(timeData);analyser.getFloatFrequencyData(freqData);voice=speechChannels(timeData,freqData)}
-    else voice=speechChannels([]);
+    else if(phase==='speaking'&&!analyser){const pulse=.12+.15*Math.max(0,Math.sin(t*15))*Math.max(0,Math.sin(t*6));voice={jawOpen:pulse,mouthFunnel:pulse*.15,mouthPucker:0,mouthSmileLeft:0,mouthSmileRight:0}}else voice=speechChannels([]);
     let blink=0;
     if(t>nextBlink+.16)nextBlink=t+2.3+Math.random()*3.8;
     if(t>=nextBlink)blink=Math.sin(clamp((t-nextBlink)/.16)*Math.PI);
