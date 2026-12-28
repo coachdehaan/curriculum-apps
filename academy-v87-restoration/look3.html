@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mr. Vox · Perspective lab V3</title>
+<link rel="stylesheet" href="./look3.css">
+</head>
+<body class="look-demo">
+<main>
+<header><span><b>V</b> VOX ACADEMY</span><span>TEACHER STUDIO &nbsp; / &nbsp; 03</span></header>
+<div class="look-grid">
+<section class="look-portrait" aria-label="Mr. Vox portrait">
+<canvas aria-label="3D Mr. Vox"></canvas>
+<p id="look-load" role="status">Loading the 3D teacher…</p>
+<div class="look-tag">Mr. Vox <span>3D MODEL</span></div>
+</section>
+<aside>
+<div class="look-label">VISUAL EXPERIMENT</div>
+<h1>Eyes first. <br>Shoulders follow.</h1>
+<p>Lean to one side and switch between V3 and V2. Try Listening for a forward lean or Thinking for a quick glance.</p>
+<div id="look-controls"></div>
+<p id="look-status" role="status"></p>
+</aside>
+</div>
+<footer><span>Visual preview only · No sign-in, microphone or AI session</span>
+<a href="./look3-class.html">Try in the V87 classroom →</a></footer>
+</main>
+<script type="module">
+import {mountAvatarRenderer} from './look3-renderer.mjs';
+const q=s=>document.querySelector(s);
+const face=mountAvatarRenderer({canvas:q('canvas'),empty:q('#look-load'),status:q('#look-status')});
+const preview=q('[data-acting]');
+preview.addEventListener('change',()=>face.setVoiceState(preview.value));
+document.addEventListener('visibilitychange',()=>face.setVisible(!document.hidden));
+</script>
+</body>
+</html>
