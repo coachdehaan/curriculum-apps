@@ -1,8 +1,8 @@
 // Imported only by the two experimental pages. The query avoids the lab's import-map alias.
 import {mountAvatarRenderer as original} from './vox-avatar.mjs?look-base=v87';
 import * as THREE from './vendor/three/three.module.js';
-import {makeView} from './look-motion.mjs';
-import {controls} from './look-controls.mjs';
+import {makeView} from './look-motion.mjs?v=2';
+import {controls} from './look-controls.mjs?v=2';
 export function mountAvatarRenderer(opts){
   const ctrl=controls(opts.canvas);
   const draw=makeView(THREE);

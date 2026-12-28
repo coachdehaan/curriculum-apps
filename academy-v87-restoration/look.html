@@ -24,10 +24,10 @@
 </aside>
 </div>
 <footer><span>Visual preview only · No sign-in, microphone or AI session</span>
-<a href="./look-class.html">Try in the V87 classroom →</a></footer>
+<a href="./look-class.html?v=2">Try in the V87 classroom →</a></footer>
 </main>
 <script type="module">
-import {mountAvatarRenderer} from './look-renderer.mjs';
+import {mountAvatarRenderer} from './look-renderer.mjs?v=2';
 const q=s=>document.querySelector(s);
 const face=mountAvatarRenderer({canvas:q('canvas'),empty:q('#look-load'),status:q('#look-status')});
 document.addEventListener('visibilitychange',()=>face.setVisible(!document.hidden));

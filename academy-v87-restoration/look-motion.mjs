@@ -78,8 +78,12 @@ export function makeView(T){
       m[8]-=m[0]*dx/(.77-dz);
       m[9]-=m[5]*dy/(.77-dz);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-      turn(head,0,.165*neck.x,.10*neck.y);
-      eyes.forEach((eye,i)=>turn(eye,i+1,.155*gaze.x-.072*neck.x,.105*gaze.y-.056*neck.y));
+      turn(head,0,.210*neck.x,.13*neck.y);
+      // Eyes lead, then relax as the head catches up. Limit rapid reversals
+      // to keep the irises in view even at maximum strength.
+      const yaw=.28*bound((.245*gaze.x-.076*neck.x)/.28);
+      const pitch=.175*bound((.155*gaze.y-.061*neck.y)/.175);
+      eyes.forEach((eye,i)=>turn(eye,i+1,yaw,pitch));
       return render();
     }finally{
       if(head)head.quaternion.copy(saved[0]);

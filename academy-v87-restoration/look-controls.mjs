@@ -1,4 +1,4 @@
-import {neutral,Tracker,facePoint,smooth} from './look-motion.mjs';
+import {neutral,Tracker,facePoint,smooth} from './look-motion.mjs?v=2';
 export function controls(canvas) {
   const scene=canvas.parentElement;
   scene.classList.add('look-scene');
@@ -6,7 +6,7 @@ export function controls(canvas) {
   panel.className='look-tools';
   panel.setAttribute('aria-label','Perspective experiment');
   panel.innerHTML=`
-    <div class="look-head"><strong>Perspective lab</strong><span data-mode>Off</span></div>
+    <div class="look-head"><strong>Perspective lab · v2</strong><span data-mode>Off</span></div>
     <div class="look-row">
       <button data-camera>Start camera</button>
       <button data-pointer>Try pointer</button>
@@ -143,8 +143,8 @@ export function controls(canvas) {
       const p={x:target.x*scale,y:target.y*scale,z:target.z*scale};
       const gaze=effect.value==='depth'?zero:p;
       smooth(pose.view,effect.value==='gaze'?zero:p,dt,.105);
-      smooth(pose.neck,gaze,dt,phase==='speaking'?.28:.20);
-      smooth(pose.gaze,gaze,dt,phase==='listening'?.045:.072);
+      smooth(pose.neck,gaze,dt,phase==='speaking' ? .28 : .22);
+      smooth(pose.gaze,gaze,dt,phase==='listening' ? .035 : .048);
       dot.style.transform='translate('+target.x*19+'px,'+(-target.y*12)+'px)';
       scene.style.setProperty('--look-x',pose.view.x*24+'px');
       scene.style.setProperty('--look-y',-pose.view.y*15+'px');
