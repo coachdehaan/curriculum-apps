@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mr. Vox · Perspective lab</title>
+<link rel="stylesheet" href="./look.css">
+</head>
+<body class="look-demo">
+<main>
+<header><span><b>V</b> VOX ACADEMY</span><span>TEACHER STUDIO &nbsp; / &nbsp; 01</span></header>
+<div class="look-grid">
+<section class="look-portrait" aria-label="Mr. Vox portrait">
+<canvas aria-label="3D Mr. Vox"></canvas>
+<p id="look-load" role="status">Loading the 3D teacher…</p>
+<div class="look-tag">Mr. Vox <span>3D MODEL</span></div>
+</section>
+<aside>
+<div class="look-label">VISUAL EXPERIMENT</div>
+<h1>Move your head. <br>Watch his eyes.</h1>
+<p>Lean to the side and watch the room shift behind Mr. Vox. Compare the depth effect with the way he turns toward you.</p>
+<div id="look-controls"></div>
+<p id="look-status" role="status"></p>
+</aside>
+</div>
+<footer><span>Visual preview only · No sign-in, microphone or AI session</span>
+<a href="./look-class.html">Try in the V87 classroom →</a></footer>
+</main>
+<script type="module">
+import {mountAvatarRenderer} from './look-renderer.mjs';
+const q=s=>document.querySelector(s);
+const face=mountAvatarRenderer({canvas:q('canvas'),empty:q('#look-load'),status:q('#look-status')});
+document.addEventListener('visibilitychange',()=>face.setVisible(!document.hidden));
+</script>
+</body>
+</html>
