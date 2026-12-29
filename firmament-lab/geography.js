@@ -42,9 +42,11 @@
  }
  function sampleElevation(src,lat,lon){
   if(!src)return null;const {data,w,h}=src;
-  let x=(wrapLon(lon)+180)/360*w-.5,y=(90-clamp(lat,-90,90))/180*h-.5;
+  // The vendored ETOPO1-derived PNG has its first row at 90� S (unlike Blue Marble).
+  let x=(wrapLon(lon)+180)/360*w-.5,y=(90+clamp(lat,-90,90))/180*h-.5;
   let xi=((Math.round(x)%w)+w)%w,yi=clamp(Math.round(y),0,h-1);
   return Math.round(data[(yi*w+xi)*4]/255*6000);
  }
  return {EARTH_RADIUS_KM,MAP_RADIUS_KM,EQUATOR_RADIUS_KM,toXY,fromXY,rawImage,reprojectRaster,sampleElevation};
 });
+
