@@ -15,57 +15,59 @@ button,.file,select{font:inherit;color:var(--text);border:1px solid #365066;back
 .stage{position:relative;height:clamp(360px,35vw,540px);touch-action:none;overflow:hidden}.stage canvas{display:block;width:100%;height:100%;cursor:grab}.stage canvas:active{cursor:grabbing}.hud{pointer-events:none;position:absolute;top:12px;left:12px;background:#081522bb;border:1px solid #314357;border-radius:7px;padding:8px 10px;font-size:11px;line-height:1.75;color:#cddbe6;max-width:48%}.hud b{font-weight:600;color:#ecf6fa}.legend{position:absolute;bottom:9px;left:12px;right:12px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;pointer-events:none;text-shadow:0px 1px 5px #000;color:#b8c4ce;font-size:10px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.chip2{background:#091521d9;padding:3px 6px;border-radius:4px}.scene-foot{padding:9px 14px;color:#9cb0c1;border-top:1px solid #233245;font-size:12px;min-height:50px}
 .panel{margin-top:14px;display:grid;grid-template-columns:1.5fr 1fr;gap:14px}.block{border:1px solid var(--line);border-radius:11px;background:#0c1927;padding:15px}.block h2{margin-bottom:12px}.ranges{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 22px}.range-row{min-width:0}.range-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.val{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}.checks{display:flex;gap:15px;flex-wrap:wrap;margin-top:13px}.checks label{display:flex;align-items:center;gap:5px}.data{display:grid;grid-template-columns:1fr auto;gap:6px 12px;color:#b5c7d7;font-size:12px}.data div:nth-child(even){color:#f2f6fa;font-variant-numeric:tabular-nums;text-align:right}.small{font-size:11px;color:var(--muted);margin-top:10px}.note{margin-top:13px;color:#8ea3b6;font-size:12px;border-top:1px solid var(--line);padding-top:12px}.notice{border-left:2px solid #dea955;padding:8px 10px;background:#45361944;color:#e1c99b;margin-top:13px;font-size:12px}.source{color:#87d1e5;text-decoration:none}.source:hover{text-decoration:underline}
 @media(max-width:900px){.sceneGrid,.panel{grid-template-columns:1fr}.stage{height:440px}.ranges{grid-template-columns:repeat(2,1fr)}}@media(max-width:500px){.stage{height:350px}.ranges{grid-template-columns:1fr}.hud{font-size:10px}.controls{gap:6px}button,.file{padding:7px 9px}}
+/* Single-stage astronomy workspace */
+main{max-width:1800px;padding:18px clamp(12px,2vw,30px) 28px}.sceneGrid{grid-template-columns:1fr}.stage{height:clamp(470px,68vh,900px)}.scene-head{padding:10px 15px}.hud{font-size:12px;max-width:38%;line-height:1.65}.timeline{display:grid;gap:8px;background:#101b29;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}.clockRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.clockRow input,.clockRow select{font:inherit;background:#18283b;color:var(--text);border:1px solid #365066;border-radius:7px;padding:7px}.clockLabel{font-size:12px;color:#b5c7d7}.timelineTrack{display:grid;gap:3px}.timelineTrack input{margin:0}.rangeEnds{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.fineTime{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}.dateReadout{font-weight:600;color:var(--cyan);font-variant-numeric:tabular-nums}.scene-foot{min-height:0}.controls{margin-bottom:12px}.moonKey{color:#e7edff}.scene:fullscreen{width:100vw;height:100vh;border:0;border-radius:0;background:#070e19}.scene:fullscreen .stage{height:calc(100vh - 55px)}.scene:fullscreen .scene-foot{display:none}@media(max-width:700px){.stage{height:56vh;min-height:390px}.hud{font-size:10px;max-width:52%}.timeline{padding:9px}.clockRow{gap:6px}.clockRow input{max-width:100%}.fineTime{grid-template-columns:auto 1fr auto}.scene-head{font-size:12px}main{padding-top:12px}}
 </style>
 </head>
 <body>
 <main>
 <header>
-<div><div class="eyebrow">MR. D × G-DOG · EXPLORATORY COSMOLOGY</div><h1>Firmament Lab</h1><p class="sub">Two synchronized 3D experiments on the geometry of your Earth-plane reference: moving luminaries versus an electromagnetic projection hypothesis.</p></div>
+<div><div class="eyebrow">MR. D × G-DOG · EXPLORATORY COSMOLOGY</div><h1>Firmament Lab</h1><p class="sub">An interactive EM projection hypothesis driven by date-specific Sun, Moon, planet and star coordinates.</p></div>
 <div class="chip">Hypothesis visualization · not an established cosmology</div>
 </header>
 <div class="controls">
-<button id="play" class="primary">❚❚ Pause</button><button id="reset">Reset</button>
-<button id="orbit" class="active">Orbit camera</button><button id="top">Top view</button><button id="section">Cross-section</button><button id="auto">Auto rotate</button><button id="pan" title="Drag to move both views (or Shift + drag)">Pan</button><div class="zoom-control" role="group" aria-label="Camera zoom"><button id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button><input type="range" id="zoomRange" aria-label="Zoom level" min="0.65" max="12" step="0.05" value="1"><button id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button><span class="zoom-value" id="zoomV">1.00×</span><button id="fit">Fit</button></div>
+<button id="reset">Reset view</button>
+<button id="orbit" class="active">Orbit camera</button><button id="top">Top view</button><button id="section">Cross-section</button><button id="auto">Auto rotate</button><button id="pan" title="Drag to pan (or Shift + drag)">Pan</button><div class="zoom-control" role="group" aria-label="Camera zoom"><button id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button><input type="range" id="zoomRange" aria-label="Zoom level" min="0.65" max="12" step="0.05" value="1"><button id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button><span class="zoom-value" id="zoomV">1.00×</span><button id="fit">Fit</button></div>
 <div class="spacer"></div>
-<select class="mapSelect" id="mapMode" aria-label="Earth surface"><option value="custom" selected>Custom Earth · fitted coastlines</option><option value="geographic">Geographic AE · NASA terrain</option><option value="artistic">Original artistic terrain</option><option value="reference">Original source image</option></select><button id="placeObserver" title="Click inside either Earth plane to move the observer">Place observer</button><span class="chip" id="imageStatus">Preparing custom Earth…</span>
+<select class="mapSelect" id="mapMode" aria-label="Earth surface"><option value="custom" selected>Custom Earth · fitted coastlines</option><option value="geographic">Geographic AE · NASA terrain</option><option value="artistic">Original artistic terrain</option><option value="reference">Original source image</option></select><button id="placeObserver" title="Click inside the Earth plane to move the observer">Place observer</button><span class="chip" id="imageStatus">Preparing custom Earth…</span><button id="fullscreen" title="Expand the scene to fullscreen">Fullscreen</button>
 </div>
-<div class="sceneGrid">
-<section class="scene"><div class="scene-head"><h2 class="aTitle">A — Biblical firmament interpretation</h2><span class="tag">KINEMATIC</span></div><div class="stage" id="stageA"><canvas id="canvasA"></canvas><div class="hud" id="hudA"></div><div class="legend"><span class="chip2"><i class="dot" style="background:#ffca6e"></i>Sun</span><span class="chip2"><i class="dot" style="background:#d4e6ff"></i>Moon</span><span class="chip2"><i class="dot" style="background:#74ccdb"></i>Dome</span></div></div><div class="scene-foot">Physical luminaries move inside a stationary dome. Scripture-inspired geometry; radii, heights and trajectories are illustrative assumptions.</div></section>
-<section class="scene"><div class="scene-head"><h2 class="bTitle">B — EM projection hypothesis</h2><span class="tag">FEP · WORKING MODEL</span></div><div class="stage" id="stageB"><canvas id="canvasB"></canvas><div class="hud" id="hudB"></div><div class="legend"><span class="chip2"><i class="dot" style="background:#ffc465"></i>Excitation ray</span><span class="chip2"><i class="dot" style="background:#52ddf2"></i>Field / shell</span><span class="chip2"><i class="dot" style="background:#ff89c7"></i>Observer line of sight</span></div></div><div class="scene-foot">A rotating excitation direction intersects an ellipsoidal shell; moving luminous patches represent apparent celestial bodies. No established emission mechanism is assumed.</div></section>
+<div class="timeline" aria-label="Celestial timeline">
+ <div class="clockRow"><button id="play" class="primary">▶ Play</button><button id="now">Now</button><button id="backHour" title="One hour backward">−1 h</button><button id="forwardHour" title="One hour forward">+1 h</button><label class="clockLabel" for="dateTime">Date &amp; time (UTC)</label><input id="dateTime" type="datetime-local" min="1900-01-01T00:00" max="2100-12-31T23:59" step="60" aria-label="UTC date and time"><label for="speed">Playback</label><select id="speed" aria-label="Simulation playback speed"><option value="-86400">−1 day/s</option><option value="-3600">−1 hour/s</option><option value="-60">−1 minute/s</option><option value="1">Real time</option><option value="60">1 minute/s</option><option value="3600" selected>1 hour/s</option><option value="86400">1 day/s</option></select><label for="span">Scroll range</label><select id="span"><option value="7">±7 days</option><option value="30">±30 days</option><option value="365" selected>±1 year</option><option value="3650">±10 years</option></select><span class="dateReadout" id="localClock"></span></div>
+ <div class="timelineTrack"><label for="dateScrub">Date scroll bar</label><input type="range" id="dateScrub" min="0" max="1" step="1" value="0"><div class="rangeEnds"><span id="rangeStart"></span><span id="rangeEnd"></span></div></div>
+ <div class="fineTime"><label for="time">UTC time of day</label><input id="time" type="range" min="0" max="1439" step="1" value="0"><span class="dateReadout" id="timeV"></span></div>
 </div>
+<div class="sceneGrid"><section class="scene" id="projectionScene"><div class="scene-head"><h2 class="bTitle">EM projection model</h2><span class="tag" id="skyStatus">Loading celestial catalog…</span></div><div class="stage" id="stageB"><canvas id="canvasB"></canvas><div class="hud" id="hudB"></div><div class="legend"><span class="chip2"><i class="dot" style="background:#ffc465"></i>Sun</span><span class="chip2 moonKey"><i class="dot" style="background:#d8e7fa"></i>Moon phase</span><span class="chip2"><i class="dot" style="background:#b6e7ff"></i>Catalog stars / planets</span><span class="chip2"><i class="dot" style="background:#ff89c7"></i>Observer sight line</span></div></div><div class="scene-foot">Actual geocentric celestial coordinates drive a continuous, hypothetical dome projection. The rendering is not a validated optical model; reference observer angles below use standard astronomy.</div></section></div>
 <div class="panel">
 <section class="block"><h2>Experiment controls</h2><div class="ranges">
-<div class="range-row"><div class="range-top"><label for="time">Time of day</label><span class="val" id="timeV"></span></div><input id="time" type="range" min="0" max="24" step=".01" value="8"></div>
-<div class="range-row"><div class="range-top"><label for="speed">Animation speed</label><span class="val" id="speedV"></span></div><input id="speed" type="range" min=".1" max="4" step=".1" value="1"></div>
+
 <div class="range-row"><div class="range-top"><label for="heigh">Dome apex height</label><span class="val" id="heightV"></span></div><input id="heigh" type="range" min="5000" max="20000" step="250" value="12500"></div>
-<div class="range-row"><div class="range-top"><label for="orbitRadius">Sun path radius about marked pole</label><span class="val" id="radiusV"></span></div><input id="orbitRadius" type="range" min="2000" max="18000" step="100" value="6000"></div>
-<div class="range-row"><div class="range-top"><label for="sunHeight">Physical luminary height (A)</label><span class="val" id="sunHeightV"></span></div><input id="sunHeight" type="range" min="600" max="6500" step="100" value="3200"></div>
-<div class="range-row"><div class="range-top"><label for="offset">Moon angular offset</label><span class="val" id="offsetV"></span></div><input id="offset" type="range" min="0" max="360" step="2" value="138"></div>
-<div class="range-row"><div class="range-top"><label for="relief">Terrain relief exaggeration</label><span class="val" id="reliefV"></span></div><input id="relief" type="range" min="0" max="250" step="10" value="100"></div>
+
+<div class="range-row"><div class="range-top"><label for="relief">Terrain relief exaggeration</label><span class="val" id="reliefV"></span></div><input id="relief" type="range" min="0" max="600" step="10" value="350"></div>
 <div class="range-row"><div class="range-top"><label for="lightAngle">Projection light cone half-angle (B)</label><span class="val" id="lightAngleV"></span></div><input id="lightAngle" type="range" min="15" max="75" step="1" value="40"></div>
-<div class="range-row"><div class="range-top"><label for="beam">Projection elevation (B)</label><span class="val" id="beamV"></span></div><input id="beam" type="range" min="10" max="80" step="1" value="45"></div>
+<div class="range-row"><div class="range-top"><label for="alignment">Dome longitude alignment</label><span class="val" id="alignmentV"></span></div><input id="alignment" type="range" min="-180" max="180" step="1" value="0"></div>
+<div class="range-row"><div class="range-top"><label for="mag">Star magnitude limit</label><span class="val" id="magV"></span></div><input id="mag" type="range" min="2" max="6" step="0.1" value="4.8"></div>
 <div class="range-row"><div class="range-top"><label for="obs">Observer distance from geographic pole</label><span class="val" id="obsV"></span></div><input id="obs" type="range" min="0" max="20015" step="1" value="5206"></div>
 <div class="range-row"><div class="range-top"><label for="obsAz">Observer bearing / longitude</label><span class="val" id="obsAzV"></span></div><input id="obsAz" type="range" min="-180" max="180" step=".01" value="-95.85"></div>
 <div class="range-row"><div class="range-top"><label for="obsEye">Observer eye height</label><span class="val" id="obsEyeV"></span></div><input id="obsEye" type="range" min="2" max="10000" step="2" value="2"></div>
 <div class="range-row"><label for="obsPreset">Geographic observer presets</label><div class="subrow"><select id="obsPreset"><option value="custom">Custom location</option><option value="43.18,-95.85" selected>Sheldon, Iowa</option><option value="90,0">North Pole</option><option value="51.51,-.13">London</option><option value="-33.87,151.21">Sydney</option><option value="-33.93,18.42">Cape Town</option><option value="35.68,139.69">Tokyo</option><option value="0,0">Equator · Greenwich</option></select></div></div>
-</div><div class="checks"><label><input id="grid" type="checkbox" checked> Dome grid</label><label><input id="map" type="checkbox" checked> Surface texture</label><label><input id="stars" type="checkbox" checked> Moving stars</label><label><input id="rays" type="checkbox" checked> EM rays / field lines</label><label><input id="sight" type="checkbox" checked> Observer sight lines</label><label><input id="dayNight" type="checkbox" checked> Projection day/night (B)</label><label><input id="mountains" type="checkbox"> Mountain range names</label><label><input id="latitudes" type="checkbox"> Latitude rings</label><label><input id="labels" type="checkbox" checked> Labels</label></div></section>
+</div><div class="checks"><label><input id="grid" type="checkbox" checked> Dome grid</label><label><input id="map" type="checkbox" checked> Surface texture</label><label><input id="stars" type="checkbox" checked> Catalog stars</label><label><input id="constellations" type="checkbox"> Constellation lines</label><label><input id="planets" type="checkbox" checked> Planets</label><label><input id="paths" type="checkbox" checked> Daily Sun/Moon paths</label><label><input id="subpoints" type="checkbox" checked> Geographic subpoint markers</label><label><input id="rays" type="checkbox" checked> Projection rays</label><label><input id="sight" type="checkbox" checked> Observer sight lines</label><label><input id="dayNight" type="checkbox" checked> Projection day/night</label><label><input id="mountains" type="checkbox"> Mountain range names</label><label><input id="latitudes" type="checkbox"> Latitude rings</label><label><input id="labels" type="checkbox" checked> Labels</label></div></section>
 <section class="block"><h2>Geometric calibration</h2><div class="data">
 <div>Map geometry</div><div id="geometryV"></div>
 <div>Outer boundary radius</div><div id="rimV"></div>
 <div>Equator radius</div><div id="eqV"></div>
 <div>Pole from disc center</div><div id="poleV"></div>
 <div>Observer location</div><div id="obsGeoV"></div>
-<div>Local elevation estimate</div><div id="obsHeightV"></div><div>Projection illumination at observer</div><div id="observerLightV">—</div><div>Solar footprint radius (B)</div><div id="footV">—</div>
-<div>Sun elevation at observer, A</div><div id="elevA">—</div>
-<div>Sun elevation at observer, B</div><div id="elevB">—</div>
-<div>Geometric angular difference</div><div id="elevDiff">—</div>
-</div><p class="small">Select Place observer, then click the Earth plane (Top view is easiest). Adjust the observer distance, bearing and eye height independently. Turn sight lines on/off without changing projection rays. Drag rotates; scroll zooms to 12×; Pan or Shift + drag moves the viewpoint.</p>
-<div class="notice" id="mapNotice">Custom synthetic Earth: six independently rotated, translated equal-area coastline groups at nominal 1:1 km scale, fitted to the original diagram markers. Coastlines and land colors use geographic data, but inter-region distances and orientations are not real. Relief is visually exaggerated; geometry calculations use unexaggerated sampled heights.</div></section>
+<div>Local elevation estimate</div><div id="obsHeightV"></div><div>Projection illumination at observer</div><div id="observerLightV">—</div><div>Solar footprint radius</div><div id="footV">—</div>
+<div>Sun subpoint (astronomy)</div><div id="sunSubV">—</div><div>Moon subpoint (astronomy)</div><div id="moonSubV">—</div><div>Moon phase / illuminated</div><div id="moonPhaseV">—</div><div>Sun altitude · projected / reference</div><div id="sunAltV">—</div><div>Sun azimuth · projected / reference</div><div id="sunAzV">—</div><div>Moon altitude · projected / reference</div><div id="moonAltV">—</div><div>Moon azimuth · projected / reference</div><div id="moonAzV">—</div><div>Sun angular altitude difference</div><div id="elevDiff">—</div>
+</div><p class="small">Select Place observer, then click the Earth plane (Top view is easiest). Reference angles are geometric topocentric astronomy, without atmospheric refraction. Adjust the observer distance, bearing and eye height independently. Turn sight lines on/off without changing projection rays. Drag rotates; scroll zooms to 12×; Pan or Shift + drag moves the viewpoint.</p>
+<div class="notice" id="mapNotice">Custom synthetic Earth: six independent equal-area coastline groups, fitted using the original diagram markers, dark-shape mask, and a preference against extreme rotations. Coastlines and land colors use geographic data, but inter-region distances and orientations are not real. Relief is visually exaggerated; geometry calculations use unexaggerated sampled heights.</div></section>
 </div>
-<div class="note"><b>Cartographic sources:</b> <a class="source" href="https://www.naturalearthdata.com/downloads/50m-cultural-vectors/" target="_blank" rel="noreferrer">Natural Earth 1:50m admin-0 polygons</a> (public domain; locally equal-area, rigidly repositioned by continent group);  <a class="source" href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/" target="_blank" rel="noreferrer">NASA Earth Observatory Blue Marble Next Generation, July 2004</a> (5,400 × 2,700 cloud-free shaded topography/bathymetry); <a class="source" href="https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/tiled/" target="_blank" rel="noreferrer">NOAA NCEI ETOPO1 Ice Surface</a> (coarse 0.5° land-only sample, 0–6000 m capped); <a class="source" href="https://pubs.usgs.gov/gip/70047422/report.pdf" target="_blank" rel="noreferrer">USGS map projection reference</a>. A map projection flattens geographic coordinates for visualization, not evidence of a physically flat Earth.<br><br><b>Interpretation and testability:</b> Genesis 1:6–8, 14–18 (firmament and lights); Isaiah 40:22 (circle imagery); Ecclesiastes 1:5 (sun's apparent motion). Neither those passages nor the archived FEP framework specify the numerical dome size or optical law. Model B assumes a rotating ray from the marked geographic North Pole (90° N), on the Earth plane, with shell intersection solving the ray–ellipsoid quadratic. Its straight sight lines are normal geometric optics, not a demonstrated mechanism for celestial images. A real model must match simultaneously measured celestial elevation, azimuth, parallax, eclipses, spectra, polarization, brightness, and energy budgets. The present animation is a hypothesis sandbox, not evidence against measured spherical Earth geometry or established astronomy. FEP framework recovered from archived g-dog directives (private research notes). <b>Day/night experiment:</b> the projected solar patch is assumed to illuminate a downward cone, with plane radius h·tan(half-angle) and a smooth twilight edge. This is a selectable, unvalidated radiation law, not an astronomical prediction. The custom ocean is synthetic; geographic land texture and sampled relief are remapped with their continent.</div>
+<div class="note"><b>Cartographic sources:</b> <a class="source" href="https://www.naturalearthdata.com/downloads/50m-cultural-vectors/" target="_blank" rel="noreferrer">Natural Earth 1:50m admin-0 polygons</a> (public domain; locally equal-area, rigidly repositioned by continent group);  <a class="source" href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/" target="_blank" rel="noreferrer">NASA Earth Observatory Blue Marble Next Generation, July 2004</a> (5,400 × 2,700 cloud-free shaded topography/bathymetry); <a class="source" href="https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/tiled/" target="_blank" rel="noreferrer">NOAA NCEI ETOPO1 Ice Surface</a> (coarse 0.5° land-only sample, 0–6000 m capped); <a class="source" href="https://pubs.usgs.gov/gip/70047422/report.pdf" target="_blank" rel="noreferrer">USGS map projection reference</a>. A map projection flattens geographic coordinates for visualization, not evidence of a physically flat Earth.<br><br><b>Interpretation and testability:</b> Genesis 1:6–8, 14–18 (firmament and lights); Isaiah 40:22 (circle imagery); Ecclesiastes 1:5 (sun's apparent motion). Neither those passages nor the archived FEP framework specify the numerical dome size or optical law. The EM hypothesis projects celestial points from the marked geographic North Pole (90° N). Standard geocentric right ascension and declination of date plus Greenwich apparent sidereal time determine longitude and fractional pole-to-rim distance. Height is the corresponding ellipsoidal shell surface. This is a coordinate mapping, not a derived electromagnetic law. Its straight sight lines are normal geometric optics, not a demonstrated mechanism for celestial images. A real model must match simultaneously measured celestial elevation, azimuth, parallax, eclipses, spectra, polarization, brightness, and energy budgets. The present animation is a hypothesis sandbox, not evidence against measured spherical Earth geometry or established astronomy. FEP framework recovered from archived g-dog directives (private research notes). <b>Day/night experiment:</b> the projected solar patch is assumed to illuminate a downward cone, with plane radius h·tan(half-angle) and a smooth twilight edge. This is a selectable, unvalidated radiation law, not an astronomical prediction. The custom ocean is synthetic; geographic land texture and sampled relief are remapped with their continent. <b>Celestial sources:</b> <a class="source" href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noreferrer">Astronomy Engine</a> (Sun, Moon, planets, sidereal time and lunar phase); <a class="source" href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noreferrer">d3-celestial</a> (5,044 catalog stars and constellation segments, J2000 coordinates rotated to date). Stellar proper motion is not modeled. Star/body physical distances and angular sizes are not used to set dome distances or marker sizes. South celestial pole maps to the rim; the custom map has no continuous georeferencing, so its celestial subpoint placement is an experimental overlay rather than a match to measured geography. The geographic AE map option provides geographic subpoint alignment. Optional geographic subpoint markers show the corresponding point on identifiable fitted land; custom ocean has no geographic coordinates, so markers there are omitted.</div>
 </main>
-<script src="./geography.js?v=6.1"></script>
-<script src="./custom-earth.js"></script>
+<script src="./geography.js?v=7"></script>
+<script src="./custom-earth.js?v=7"></script>
+<script src="./astronomy.browser.min.js"></script>
+<script src="./celestial.js?v=7"></script>
 <script>
 (() => {
 "use strict";
@@ -84,13 +86,12 @@ const marks=[
   ['North America',409,232,'#ffb74f'],['Europe',500,360,'#77ff78'],
   ['Africa',455,544,'#5fe9ff'],['Australia',711,328,'#a2ff55']
 ];
-const A=$('canvasA'),B=$('canvasB'),texture=document.createElement('canvas');texture.width=2560;texture.height=2361;
+const B=$('canvasB'),texture=document.createElement('canvas');texture.width=2560;texture.height=2361;
 const tx=texture.getContext('2d');
-let textureVersion=0;const floorCache=new WeakMap(); let uploaded=null, running=true, autorotate=false, az=-0.92, el=0.56, zoom=1, panX=0, panY=0, panMode=false, placeMode=false, sim=8, lastTime=performance.now();
-let state={}; let geographicMap=null,referenceImage=null,enhancedImage=null,heightGrid=null,geoFailed=false,terrainFailed=false,customMap=null,customData=null,nasaRaw=null,customFailed=false; 
-const rand=(()=>{let x=77831;return()=>((x=(1664525*x+1013904223)>>>0)/4294967296)})();
-const sky=Array.from({length:190},()=>({a:rand()*TAU,k:0.06+rand()*.90,r:0.8+rand()*1.8,c:rand()>.86?'#b7e9ff':'#e8f2ff',tw:rand()*TAU}));
-const distant=Array.from({length:150},()=>[rand(),rand(),.3+rand()*.95,rand()*.7+.13]);
+let textureVersion=0;const floorCache=new WeakMap(); let uploaded=null, running=false, autorotate=false, az=-0.92, el=0.56, zoom=1, panX=0, panY=0, panMode=false, placeMode=false, sim=8,simMs=Date.now(),timelineAnchor=simMs,lastTime=performance.now();
+let state={}; let geographicMap=null,referenceImage=null,enhancedImage=null,heightGrid=null,geoFailed=false,terrainFailed=false,customMap=null,customData=null,nasaRaw=null,customFailed=false;
+let catalog=null,catalogDate=null,catalogDay=null,ephem=null,ephemKey=null,tracks=null,trackDay=null,referenceKey=null,refSun=null,refMoon=null; 
+
 function mapSetup(){ textureVersion++;
  tx.setTransform(texture.width/771,0,0,texture.height/711,0,0);
  tx.clearRect(0,0,771,711);
@@ -126,10 +127,10 @@ function applySurface(){
 }
 function changeMap(mode){
  mapMode=mode;configureGeometry(mode);$('obsPreset').disabled=mode!=='geographic'&&mode!=='custom';$('mapMode').value=mode;
- $('obs').max=Math.floor(R+Math.hypot(P[0],P[1]));$('orbitRadius').max=Math.floor((R-Math.hypot(P[0],P[1]))*.90);
+ $('obs').max=Math.floor(R+Math.hypot(P[0],P[1]));
  if(mode==='geographic'||mode==='custom'){ $('obsPreset').value='43.18,-95.85';setObserverPreset() }
  else{ $('obs').value=4200;$('obsAz').value=90;$('obsPreset').value='custom' }
- $('mapNotice').textContent=mode==='custom'?'Custom synthetic Earth: six continent groups from 1:50m Natural Earth, independently equal-area projected, rotated and translated at nominal 1:1 horizontal scale. Fit is approximate (anchor shifts up to about 2,200 km); small seams possible. Ocean geography is synthetic. Relief is visually exaggerated; calculations use unexaggerated sampled heights.':mode==='geographic'?'North-polar azimuthal equidistant projection: geographic North Pole at center, equator ≈10,008 km, South Pole/antipode at rim ≈20,015 km. Shapes and distances away from the center are distorted; Antarctica is stretched near the outer rim. NASA terrain has real geographic feature locations.':'The original illustration has a marked pole offset from the disc center and an approximate 10,000 km scale line. It is not georeferenced; artistic terrain and original overlay do not establish actual geography.';
+ $('mapNotice').textContent=mode==='custom'?'Refined custom Earth: 1:50m Natural Earth pieces at 1:1 nominal scale, optimized for source-image dark shapes, label targets and more recognizable orientation. Africa shifts about 3,200 km from its marker in this compromise; small seams and synthetic ocean remain. Elevation exaggeration is visual; geometry uses sampled physical height.':mode==='geographic'?'North-polar azimuthal equidistant projection: geographic North Pole at center, equator ≈10,008 km, South Pole/antipode at rim ≈20,015 km. Shapes and distances away from the center are distorted; Antarctica is stretched near the outer rim. NASA terrain has real geographic feature locations.':'The original illustration has a marked pole offset from the disc center and an approximate 10,000 km scale line. It is not georeferenced; artistic terrain and original overlay do not establish actual geography.';
  applySurface();fitView();
 }
 $('mapMode').onchange=()=>changeMap($('mapMode').value);
@@ -142,10 +143,11 @@ terrainImage.onerror=()=>{terrainFailed=true;applySurface()};
 terrainImage.src='./earth-terrain.png';
 const nasaImage=new Image();
 function buildCustom(){if(!nasaRaw||!customData||customMap||customFailed)return;try{customMap=CustomEarth.make(customData,nasaRaw,2304,document);if(mapMode==='custom'&&$('obsPreset').value!=='custom')setObserverPreset()}catch(e){customFailed=true;console.error('Custom Earth:',e)}nasaRaw=null;applySurface()}
-fetch('./custom-earth-data.json').then(r=>{if(!r.ok)throw Error('Coastline data '+r.status);return r.json()}).then(d=>{customData=d;buildCustom()}).catch(e=>{customFailed=true;console.error(e);applySurface()});
+fetch('./custom-earth-data.json?v=7').then(r=>{if(!r.ok)throw Error('Coastline data '+r.status);return r.json()}).then(d=>{customData=d;buildCustom()}).catch(e=>{customFailed=true;console.error(e);applySurface()});
 nasaImage.onload=()=>{try{nasaRaw=G.rawImage(nasaImage,document);geographicMap=G.reprojectRaster(nasaRaw,2400,document);buildCustom()}catch(e){geoFailed=true;customFailed=true;console.error('Geographic map projection:',e)}applySurface()};
 nasaImage.onerror=()=>{geoFailed=true;customFailed=true;applySurface()};
 nasaImage.src='./blue-marble-topography.jpg';
+fetch('./celestial-catalog.json').then(r=>{if(!r.ok)throw Error('Catalog '+r.status);return r.json()}).then(d=>{catalog=FirmamentSky.prepareCatalog(d);catalogDay=null;$('skyStatus').textContent=d.stars.length.toLocaleString()+' catalog stars · date-based ephemerides'}).catch(e=>{$('skyStatus').textContent='Star catalog unavailable · body ephemerides active';console.error(e)});
 const heightImage=new Image();
 heightImage.onload=()=>{try{heightGrid=G.rawImage(heightImage,document);textureVersion++}catch(e){console.warn('Height sample unavailable')}};
 heightImage.src='./etopo1-heightmap.png';
@@ -169,21 +171,15 @@ function shellIntersection(o,d,H){
 }
 function ray(a,e){return [Math.cos(a)*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)]}
 function setState(){
- state={H:+$('heigh').value,rad:+$('orbitRadius').value,h:+$('sunHeight').value,off:+$('offset').value*D,beam:+$('beam').value*D,
- relief:+$('relief').value,lightAngle:+$('lightAngle').value*D,dayNight:$('dayNight').checked,observer:+$('obs').value,observerAz:+$('obsAz').value*D,eye:+$('obsEye').value,sight:$('sight').checked,mountains:$('mountains').checked,latitudes:$('latitudes').checked,grid:$('grid').checked,map:$('map').checked,stars:$('stars').checked,rays:$('rays').checked,labels:$('labels').checked};
+ state={H:+$('heigh').value,rotation:+$('alignment').value,mag:+$('mag').value,relief:+$('relief').value,lightAngle:+$('lightAngle').value*D,dayNight:$('dayNight').checked,observer:+$('obs').value,observerAz:+$('obsAz').value*D,eye:+$('obsEye').value,sight:$('sight').checked,mountains:$('mountains').checked,latitudes:$('latitudes').checked,grid:$('grid').checked,map:$('map').checked,stars:$('stars').checked,constellations:$('constellations').checked,planets:$('planets').checked,paths:$('paths').checked,subpoints:$('subpoints').checked,rays:$('rays').checked,labels:$('labels').checked};
  const limit=maxObserverRange(state.observerAz);$('obs').max=Math.floor(limit);state.observer=Math.min(state.observer,limit);if(+$('obs').value>limit)$('obs').value=Math.floor(limit);
- $('obsAzV').textContent=(state.observerAz/D).toFixed(1)+'°';$('obsEyeV').textContent=fnum(state.eye)+' m';
- $('geometryV').textContent=mapMode==='custom'?'Custom equal-area pieces':mapMode==='geographic'?'North-polar AE':'Original image geometry';$('reliefV').textContent=state.relief===0?'Flat':state.relief+'×';$('lightAngleV').textContent=deg(state.lightAngle);$('eqV').textContent=mapMode==='custom'?'Reference ring: '+fnum(EQ)+' km':fnum(EQ)+' km';$('poleV').textContent=mapMode==='geographic'?'0 km (center)':'≈ 2,070 km W, 265 km N';
- $('timeV').textContent=Math.floor(sim).toString().padStart(2,'0')+':'+Math.floor(sim%1*60).toString().padStart(2,'0');
- $('speedV').textContent=(+$('speed').value).toFixed(1)+'×';
- $('heightV').textContent=fnum(state.H)+' km';$('radiusV').textContent=fnum(state.rad)+' km';$('sunHeightV').textContent=fnum(state.h)+' km';
- $('offsetV').textContent=$('offset').value+'°';$('beamV').textContent=$('beam').value+'°';$('obsV').textContent=fnum(state.observer)+' km';$('rimV').textContent=fnum(R)+' km';
+ $('obsAzV').textContent=(state.observerAz/D).toFixed(1)+'°';$('obsEyeV').textContent=fnum(state.eye)+' m';$('geometryV').textContent=mapMode==='custom'?'Refined custom equal-area pieces':mapMode==='geographic'?'North-polar AE':'Original image geometry';$('reliefV').textContent=state.relief===0?'Flat':state.relief+'×';$('lightAngleV').textContent=deg(state.lightAngle);$('alignmentV').textContent=state.rotation+'°';$('magV').textContent=state.mag.toFixed(1);$('eqV').textContent=mapMode==='custom'?'Reference ring: '+fnum(EQ)+' km':fnum(EQ)+' km';$('poleV').textContent=mapMode==='geographic'?'0 km (center)':'≈ 2,070 km W, 265 km N';$('heightV').textContent=fnum(state.H)+' km';$('obsV').textContent=fnum(state.observer)+' km';$('rimV').textContent=fnum(R)+' km';
 }
 function cameraBasis(w,h){
- const target=[0,0,state.H*.24], dist=R*3.45;
+ const target=[0,0,state.H*.28], dist=R*3.4;
  const eye=add(target,[dist*Math.cos(el)*Math.cos(az),dist*Math.cos(el)*Math.sin(az),dist*Math.sin(el)]);
  const forward=norm(sub(target,eye)),right=norm(cross(forward,[0,0,1])),up=norm(cross(right,forward));
- return {eye,forward,right,up,f:Math.min(w,h)*1.33*zoom,cx:w*(.5+panX),cy:h*(.51+panY)};
+ return {eye,forward,right,up,f:Math.min(w,h)*1.65*zoom,cx:w*(.5+panX),cy:h*(.51+panY)};
 }
 function camera(w,h){
  const {eye,forward,right,up,f,cx,cy}=cameraBasis(w,h);
@@ -243,7 +239,7 @@ function ground(ctx,pr){
  for(let i=0;i<rim.length-1;i++){let p=rim[i],q=rim[i+1];polygon(ctx,pr,[p,q,[q[0],q[1],-450],[p[0],p[1],-450]],i%2?'#233b4c':'#293f50')}
  polygon(ctx,pr,rim,'#243543','#d1aec2');
  if(state.map){
-  const relief=state.relief>0&&heightGrid&&(mapMode==='custom'&&customMap||mapMode==='geographic'),n=relief?44:18,x0=CX-RPX,y0=CY-RPX,step=2*RPX/n,vertices=[],tris=[];
+  const relief=state.relief>0&&heightGrid&&(mapMode==='custom'&&customMap||mapMode==='geographic'),n=relief?(zoom>2?72:56):18,x0=CX-RPX,y0=CY-RPX,step=2*RPX/n,vertices=[],tris=[];
   for(let j=0;j<=n;j++){let row=[];for(let i=0;i<=n;i++){let u=x0+i*step,v=y0+j*step,w=pixel(u,v),z=relief&&Math.hypot(w[0],w[1])<R?terrainZ(w[0],w[1]):0;row.push({s:[u,v],p:pr([w[0],w[1],z])})}vertices.push(row)}
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){let a=vertices[j][i],b=vertices[j][i+1],c=vertices[j+1][i+1],d=vertices[j+1][i];for(let t of [[a,b,c],[a,c,d]]){let p=t.map(v=>v.p);if(!p.every(Boolean))continue;let x=p.map(v=>v[0]),y=p.map(v=>v[1]);if(Math.max(...x)<0||Math.min(...x)>ctx.canvas.width||Math.max(...y)<0||Math.min(...y)>ctx.canvas.height)continue;tris.push({s:t.map(v=>v.s),p,depth:p.reduce((a,v)=>a+v[2],0)/3})}}
   const a=rim.map(pr);if(a.every(Boolean)){ctx.save();ctx.beginPath();ctx.moveTo(a[0][0],a[0][1]);for(let i=1;i<a.length;i++)ctx.lineTo(a[i][0],a[i][1]);ctx.closePath();ctx.clip();if(relief)tris.sort((a,b)=>b.depth-a.depth);for(let t of tris)triangle(ctx,texture,t.s,t.p);ctx.restore()}
@@ -263,7 +259,7 @@ function domeGlass(ctx,pr){
 }
 function backdrop(ctx,w,h){
  let g=ctx.createRadialGradient(w*.51,h*.38,10,w*.5,h*.5,Math.max(w,h)*.65);g.addColorStop(0,'#132b40');g.addColorStop(.5,'#091b2c');g.addColorStop(1,'#050d18');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
- for(let [x,y,r,op] of distant){ctx.globalAlpha=op;ctx.fillStyle='#b1cddb';ctx.beginPath();ctx.arc(x*w,y*h,r,0,TAU);ctx.fill()}ctx.globalAlpha=1;
+ 
 }
 function cachedGround(canvas,ctx,pr,w,h){
  const key=[canvas.width,canvas.height,az.toFixed(5),el.toFixed(5),zoom.toFixed(5),panX.toFixed(5),panY.toFixed(5),state.H,state.map,state.relief,textureVersion].join('|');
@@ -306,23 +302,7 @@ function observerAzimuth(p,o){
 }
 function formatGeo(lat,lon){return Math.abs(lat).toFixed(2)+'° '+(lat>=0?'N':'S')+', '+Math.abs(lon).toFixed(2)+'° '+(lon>=0?'E':'W')}
 function elev(p,o){let d=sub(p,o);return Math.atan2(d[2],Math.hypot(d[0],d[1]))}
-function capHeight(p){let r2=(p[0]*p[0]+p[1]*p[1])/(R*R);return state.H*Math.sqrt(Math.max(0,1-r2))}
-function physical(a,r,z){
- let p=add(P,cart(r,a,z));
- // Explicitly constrain physical bodies to lie just within the assumed dome.
- p[2]=Math.min(p[2],Math.max(70,capHeight(p)*.84));return p
-}
-function drawField(ctx,pr,a){
- if(!state.rays)return;
- // Qualitative schematic of coupled ground-shell paths. NOT a Maxwell field solution.
- for(let k=0;k<10;k++){
-  let ang=k*TAU/10,pts=[];
-  for(let i=0;i<=24;i++){let s=i/24,rr=R*(.17+.64*s),z=state.H*.54*Math.sin(Math.PI*s);pts.push(cart(rr,ang,z))}
-  path(ctx,pr,pts,'#5ac9db39',1,[4,7]);
-  let t=((sim*.32+k*.08)%1),i=Math.floor(t*24);dot3(ctx,pr,pts[i],'#6cdef2',1.6)
- }
- for(let j=1;j<=3;j++){let r=R*(.22+.19*j)+Math.sin(a*2+j)*150;path(ctx,pr,ring(r,55),'#4e9fe340',1,[4,7])}
-}
+
 function fit(canvas){
  let w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
@@ -333,74 +313,42 @@ function nightOverlay(canvas,ctx,pr,w,h,groundLayer,sun){
  if(!state.dayNight||!groundLayer)return;const f=CustomEarth.footprint(sun,state.lightAngle);
  if(!nightLayer)nightLayer=document.createElement('canvas');if(nightLayer.width!==canvas.width||nightLayer.height!==canvas.height){nightLayer.width=canvas.width;nightLayer.height=canvas.height}
  const lc=nightLayer.getContext('2d');lc.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);lc.globalAlpha=1;lc.globalCompositeOperation='source-over';lc.clearRect(0,0,w,h);lc.drawImage(groundLayer,0,0,w,h);lc.globalCompositeOperation='source-in';lc.fillStyle='rgba(3,9,28,.82)';lc.fillRect(0,0,w,h);
- lc.globalCompositeOperation='destination-out';let prev=0;for(let k=1;k<=16;k++){let q=1.15-.30*k/16,L=CustomEarth.lightAt(f.x+q*f.radius,f.y,f);lc.globalAlpha=(L-prev)/Math.max(1e-9,1-prev);polygon(lc,pr,ring(q*f.radius,0,[f.x,f.y,0],72),'#fff');prev=L}
+ lc.globalCompositeOperation='destination-out';let prev=0;for(let k=1;k<=16;k++){let q=1.15-.30*k/16,L=CustomEarth.lightAt(f.x+q*f.radius,f.y,f);lc.globalAlpha=(L-prev)/Math.max(1e-9,1-prev);if(q*f.radius>=Math.hypot(f.x,f.y)+R+1000){lc.fillStyle='#fff';lc.fillRect(0,0,w,h)}else polygon(lc,pr,ring(q*f.radius,0,[f.x,f.y,0],72),'#fff');prev=L}
  lc.globalAlpha=1;lc.globalCompositeOperation='source-over';ctx.drawImage(nightLayer,0,0,w,h);
 }
-function draw(canvas,mode,sun,moon,o,a){
- const [ctx,w,h]=fit(canvas);if(w<20||h<20)return;
- const pr=camera(w,h);backdrop(ctx,w,h);
- domeGlass(ctx,pr);domeLineSet(ctx,pr,false);
- // Rotating stars are loci on the inside of the dome, not a measured star catalog.
- if(state.stars){const sorted=sky.map(st=>({st,p:surface(st.a+a*.997,st.k*Math.PI/2,state.H*.985)})).sort((a,b)=>pr(b.p)[2]-pr(a.p)[2]);for(let {st,p} of sorted){let m=pr(p);if(!m)continue;ctx.globalAlpha=.56+.38*Math.sin(sim*.7+st.tw)**2;dot3(ctx,pr,p,st.c,st.r*.65)}ctx.globalAlpha=1}
- const gl=cachedGround(canvas,ctx,pr,w,h);
- if(mode==='B')nightOverlay(canvas,ctx,pr,w,h,gl,sun);
- // Exaggerated relief is visual only; frame calculations retain real height.
- if(state.map&&state.relief>0)o=[o[0],o[1],terrainZ(o[0],o[1])+state.eye/1000];
- if(mapMode==='geographic'&&state.latitudes){for(const [v,lab] of [[0,'Equator'],[23.44,'Tropic of Cancer'],[-23.44,'Tropic of Capricorn'],[66.56,'Arctic Circle']]){const rr=G.toXY(v,0)[1];path(ctx,pr,ring(rr,10),'#c7eeed70',.8,[4,4]);label(ctx,pr,[rr,0,10],lab,'#d4f8f6')}}
- if((mapMode==='geographic'||mapMode==='custom'&&customMap)&&state.mountains){for(const [name,la,lo] of [['Rockies',45,-113],['Andes',-20,-69],['Himalayas',28,85],['Alps',46.5,10],['Urals',60,60],['Atlas',31,-6],['Appalachians',37,-81],['Great Dividing Range',-28,151],['East African Rift',-3,35],['Transantarctic Mtns',-79,160]]){const region=la<-70?'Antarctica':name==='Rockies'||name==='Appalachians'?'North America':name==='Andes'?'South America':name==='Great Dividing Range'?'Oceania':name==='Atlas'||name==='East African Rift'?'Africa':'Eurasia';const xy=mapMode==='geographic'?G.toXY(la,lo):customMap.point(region,la,lo),p=[xy[0],xy[1],15+terrainZ(xy[0],xy[1])];dot3(ctx,pr,p,'#f1dfab',2);label(ctx,pr,p,name,'#f1dfab',[5,-6])}}
- // Include the image's scale reference and marked observer.
- path(ctx,pr,[P,[P[0],P[1],state.H*.91]],'#d8b1e95a',1,[5,6]);
- dot3(ctx,pr,P,'#ffefff',4);label(ctx,pr,P,'Geographic pole · 90° N','#ffe6f9');
- dot3(ctx,pr,o,'#ff89c7',4.2);label(ctx,pr,o,'Observer','#ffafd7',[8,10]);
- if(mode==='A'){
-  let sunRing=Array.from({length:101},(_,i)=>physical(i/100*TAU,state.rad,state.h));
-  let moonRing=Array.from({length:101},(_,i)=>physical(i/100*TAU,state.rad*.92,state.h*.86));
-  path(ctx,pr,sunRing,'#ffba6090',1.5,[6,5]);path(ctx,pr,moonRing,'#c6e5ff73',1,[4,5]);
-  path(ctx,pr,[sun,[sun[0],sun[1],0]],'#f5bc655e',1,[4,5]);
-  if(state.sight){path(ctx,pr,[o,sun],'#ff9dd07a',1,[4,6]);path(ctx,pr,[o,moon],'#b6d1ec56',1,[4,6])}
-  let bodies=[{p:sun,type:'sun'},{p:moon,type:'moon'}].sort((a,b)=>pr(b.p)[2]-pr(a.p)[2]);
-  for(let body of bodies){let isSun=body.type==='sun';glow(ctx,pr,body.p,isSun?'#ff9c25':'#9bbad9',isSun?'#fff1ab':'#edf5ff',isSun?460:310);label(ctx,pr,body.p,isSun?'Sun · body':'Moon · body',isSun?'#ffe2a2':'#d2e9ff',[10,-14])}
- }else{
-  drawField(ctx,pr,a);
-  const sn=norm([sun[0]/R**2,sun[1]/R**2,sun[2]/state.H**2]),mn=norm([moon[0]/R**2,moon[1]/R**2,moon[2]/state.H**2]);
-  const sunOrbit=Array.from({length:101},(_,i)=>shellIntersection(origin,ray(i/100*TAU,state.beam),state.H));
-  const moonOrbit=Array.from({length:101},(_,i)=>shellIntersection(origin,ray(i/100*TAU,Math.min(88*D,state.beam+9*D)),state.H));
-  path(ctx,pr,sunOrbit,'#ffc26d6a',1.1,[5,6]);path(ctx,pr,moonOrbit,'#b5e0fc61',1,[4,6]);
-  if(state.rays){
-   for(let [p,c] of [[sun,'#ffca6b'],[moon,'#85d8ee']]){
-    path(ctx,pr,[origin,p],c+'26',6);path(ctx,pr,[origin,p],c+'b0',1.4);
-    for(let i=0;i<4;i++){let t=(sim*.36+i/4)%1;dot3(ctx,pr,add(origin,mul(sub(p,origin),t)),c,2.2)}
-   }
-   dot3(ctx,pr,origin,'#78fcf4',6);label(ctx,pr,origin,'90° N projection source','#a2f1f1',[-30,18]);
-  }
-  if(state.sight){for(const p of [sun,moon])path(ctx,pr,[o,p],'#ff91c9a8',1.2,[5,5])}
-  glow(ctx,pr,sun,'#ff9d24','#fff0a5',560,true,sn);glow(ctx,pr,moon,'#aecde3','#eefaff',370,true,mn);
-  label(ctx,pr,sun,'Sun image · shell','#ffdc91',[12,-15]);label(ctx,pr,moon,'Moon image · shell','#c7e8ff',[12,-15]);
- }
- domeLineSet(ctx,pr,true);
- label(ctx,pr,[0,0,state.H],'Firmament apex','#a5dfe8',[8,-8]);
+function shell(lat,lon){return FirmamentSky.shellPoint(lat,lon,P,R,state.H,state.rotation)}
+function groundSubpoint(lat,lon){if(mapMode==='geographic')return G.toXY(lat,lon);if(mapMode!=='custom'||!customMap)return null;for(const g of customMap.data.groups){const p=customMap.point(g.name,lat,lon);if(!p||Math.hypot(...p)>R)continue;const q=customMap.locate(...p);if(q&&q.region===g.name&&Math.abs(q.lat-lat)<.3&&Math.abs(FirmamentSky.wrap(q.lon-lon))<.3)return p}return null}
+function moonDisc(ctx,pr,p,sun,fraction){const m=pr(p),sp=pr(sun);if(!m)return;let r=Math.max(6,Math.min(23,440*m[3])),a=sp?Math.atan2(sp[1]-m[1],sp[0]-m[0]):0;ctx.save();ctx.translate(m[0],m[1]);ctx.rotate(a);ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle='#202e40';ctx.fill();ctx.strokeStyle='#a0b8d5';ctx.lineWidth=.8;ctx.stroke();const k=1-2*fraction;ctx.beginPath();ctx.moveTo(0,-r);for(let i=0;i<=48;i++){let y=-r+2*r*i/48;ctx.lineTo(Math.sqrt(Math.max(0,r*r-y*y)),y)}for(let i=48;i>=0;i--){let y=-r+2*r*i/48;ctx.lineTo(k*Math.sqrt(Math.max(0,r*r-y*y)),y)}ctx.closePath();ctx.fillStyle='#e5e9e4';ctx.fill();ctx.restore()}
+function renderCatalog(ctx,pr,ep){if(!catalog||(!state.stars&&!state.constellations))return;let day=Math.floor(simMs/86400000);if(day!==catalogDay||!catalogDate){catalogDate=FirmamentSky.catalogOfDate(catalog,simMs);catalogDay=day}
+ const point=eq=>shell(eq[1],FirmamentSky.wrap(eq[0]-15*ep.gast));
+ if(state.constellations){for(const line of catalogDate.lines)path(ctx,pr,line.map(point),'#97c9e64d',.8)}
+ if(state.stars){for(const st of catalogDate.stars){if(st.mag>state.mag)continue;let p=point(st.eq),m=pr(p);if(!m)continue;ctx.globalAlpha=Math.max(.22,Math.min(.95,1-.115*(st.mag+1)));let c=st.bv===null?'#eaf3ff':st.bv<.25?'#c9dfff':st.bv<.85?'#eef4ff':'#ffe4b6',r=Math.max(.55,Math.min(2.8,2.25-.29*st.mag))*Math.min(1.7,Math.sqrt(zoom));dot3(ctx,pr,p,c,r);if(st.name&&st.mag<.6&&state.labels){ctx.globalAlpha=1;label(ctx,pr,p,st.name,'#d5e7f7',[5,-8])}}ctx.globalAlpha=1}
 }
-function frame(now){
- let dt=Math.min(100,(now-lastTime))/1000;lastTime=now;
- if(running){sim=(sim+dt*.80*(+$('speed').value))%24;$('time').value=sim}
- if(autorotate)az+=dt*.16;
- setState();
- let a=-sim/24*TAU;
- let physSun=physical(a,state.rad,state.h),physMoon=physical(a+state.off,state.rad*.92,state.h*.86);
- let projSun=shellIntersection(origin,ray(a,state.beam),state.H),projMoon=shellIntersection(origin,ray(a+state.off,Math.min(88*D,state.beam+9*D)),state.H);
- let o=observerPosition();
- draw(A,'A',physSun,physMoon,o,a);draw(B,'B',projSun,projMoon,o,a);
- let eA=elev(physSun,o),eB=elev(projSun,o);
- const gg=sourceLocation(o[0],o[1]);
- $('obsGeoV').textContent=gg?formatGeo(gg.lat,gg.lon)+(gg.region?' · '+gg.region:''):mapMode==='custom'?'Synthetic ocean / no geographic source':'Diagram only';
- $('obsHeightV').textContent=state.localElevation===null?'Not available':fnum(state.localElevation)+' m (coarse)';
- const aA=observerAzimuth(physSun,o),aB=observerAzimuth(projSun,o);
-
- $('elevA').textContent=deg(eA);$('elevB').textContent=deg(eB);$('elevDiff').textContent=deg(Math.abs(eA-eB));
- $('hudA').innerHTML='<b>Sun height</b> '+fnum(physSun[2])+' km<br><b>Observer elevation</b> '+deg(eA)+'<br><b>Sun azimuth</b> '+(aA===null?'—':aA.toFixed(1)+'°')+'<br><b>Moon height</b> '+fnum(physMoon[2])+' km';
- const footprint=CustomEarth.footprint(projSun,state.lightAngle),light=CustomEarth.lightAt(o[0],o[1],footprint),phase=light>.85?'Day':light<.15?'Night':'Twilight';$('observerLightV').textContent=state.dayNight?phase+' · '+Math.round(light*100)+'%':'Disabled';$('footV').textContent=state.dayNight?fnum(footprint.radius)+' km':'Disabled';
- $('hudB').innerHTML='<b>Sun patch height</b> '+fnum(projSun[2])+' km<br><b>Observer elevation</b> '+deg(eB)+'<br><b>Sun azimuth</b> '+(aB===null?'—':aB.toFixed(1)+'°')+'<br><b>Excitation angle</b> '+deg(state.beam)+(state.dayNight?'<br><b>Observer light</b> '+phase:'');
- requestAnimationFrame(frame)
+function draw(canvas,ep,o){const [ctx,w,h]=fit(canvas);if(w<20||h<20)return;const pr=camera(w,h),sun=shell(ep.bodies.Sun.lat,ep.bodies.Sun.lon),moon=shell(ep.bodies.Moon.lat,ep.bodies.Moon.lon);backdrop(ctx,w,h);domeGlass(ctx,pr);domeLineSet(ctx,pr,false);const gl=cachedGround(canvas,ctx,pr,w,h);nightOverlay(canvas,ctx,pr,w,h,gl,sun);renderCatalog(ctx,pr,ep);
+ if(state.map&&state.relief>0)o=[o[0],o[1],terrainZ(o[0],o[1])+state.eye/1000];
+ if(mapMode==='geographic'&&state.latitudes){for(const [v,lab] of [[0,'Equator'],[23.44,'Tropic of Cancer'],[-23.44,'Tropic of Capricorn'],[66.56,'Arctic Circle']]){let rr=G.toXY(v,0)[1];path(ctx,pr,ring(rr,10),'#c7eeed70',.8,[4,4]);label(ctx,pr,[rr,0,10],lab,'#d4f8f6')}}
+ if((mapMode==='geographic'||mapMode==='custom'&&customMap)&&state.mountains){for(const [name,la,lo,region] of [['Rockies',45,-113,'North America'],['Andes',-20,-69,'South America'],['Himalayas',28,85,'Eurasia'],['Alps',46.5,10,'Eurasia'],['Urals',60,60,'Eurasia'],['Atlas',31,-6,'Africa'],['Appalachians',37,-81,'North America'],['Great Dividing Range',-28,151,'Oceania'],['East African Rift',-3,35,'Africa'],['Transantarctic Mtns',-79,160,'Antarctica']]){let xy=mapMode==='geographic'?G.toXY(la,lo):customMap.point(region,la,lo),p=[xy[0],xy[1],15+terrainZ(xy[0],xy[1])];dot3(ctx,pr,p,'#f1dfab',2);label(ctx,pr,p,name,'#f1dfab',[5,-6])}}
+ if(state.subpoints){for(const [name,c] of [['Sun','#ffcb6b'],['Moon','#b8dfff']]){const b=ep.bodies[name],xy=groundSubpoint(b.lat,b.lon);if(xy){const p=[xy[0],xy[1],terrainZ(xy[0],xy[1])+20];dot3(ctx,pr,p,c,3.5);label(ctx,pr,p,name+' geo subpoint',c,[6,12])}}}
+ if(state.paths){let day=Math.floor(simMs/86400000);if(!tracks||day!==trackDay){tracks={Sun:FirmamentSky.dailyTrack('Sun',simMs),Moon:FirmamentSky.dailyTrack('Moon',simMs)};trackDay=day}for(const [name,c] of [['Sun','#ffc26d7a'],['Moon','#c2e6fc70']])path(ctx,pr,tracks[name].map(v=>shell(v.lat,v.lon)),c,1.2,[5,6])}
+ dot3(ctx,pr,origin,'#78fcf4',5);label(ctx,pr,origin,'90° N projection source','#a2f1f1',[-30,18]);dot3(ctx,pr,o,'#ff89c7',4.2);label(ctx,pr,o,'Observer','#ffafd7',[8,10]);
+ if(state.rays){for(const [p,c] of [[sun,'#ffca6b'],[moon,'#85d8ee']]){path(ctx,pr,[origin,p],c+'26',5);path(ctx,pr,[origin,p],c+'c0',1.5);for(let i=0;i<3;i++){let t=(sim*.26+i/3)%1;dot3(ctx,pr,add(origin,mul(sub(p,origin),t)),c,2)}}}
+ if(state.sight)for(const p of [sun,moon])path(ctx,pr,[o,p],'#ff91c9b0',1.3,[5,5]);
+ if(state.planets){for(const name of FirmamentSky.planets){const b=ep.bodies[name];if(!b)continue;const p=shell(b.lat,b.lon);dot3(ctx,pr,p,name==='Mars'?'#f5ab83':name==='Venus'?'#fff2cd':'#d9dfeb',3.1);label(ctx,pr,p,name,'#e5e7e9',[6,-10])}}
+ const sn=norm([sun[0]/R**2,sun[1]/R**2,sun[2]/state.H**2]);glow(ctx,pr,sun,'#ff9d24','#fff0a5',560,true,sn);moonDisc(ctx,pr,moon,sun,ep.bodies.Moon.illumination);label(ctx,pr,sun,'Sun image','#ffdc91',[12,-15]);label(ctx,pr,moon,'Moon · '+Math.round(ep.bodies.Moon.illumination*100)+'% lit','#c7e8ff',[12,-16]);domeLineSet(ctx,pr,true);label(ctx,pr,[0,0,state.H],'Firmament apex','#a5dfe8',[8,-8]);return {sun,moon}
+}
+const DAY=86400000,MIN=60000;
+function pause(){running=false;$('play').textContent='▶ Play'}
+function formatUtc(ms){return new Date(ms).toISOString().slice(0,16).replace('T',' ')}
+function bounds(recenter=false){if(recenter)timelineAnchor=simMs;let d=+$('span').value||365,lo=Math.max(Date.UTC(1900,0,1),timelineAnchor-d*DAY),hi=Math.min(Date.UTC(2101,0,1)-MIN,timelineAnchor+d*DAY);$('dateScrub').min=Math.floor(lo/MIN);$('dateScrub').max=Math.ceil(hi/MIN);$('rangeStart').textContent=formatUtc(lo).slice(0,10);$('rangeEnd').textContent=formatUtc(hi).slice(0,10)}
+let lastClockMinute=null;
+function updateTimeline(force=false){let t=new Date(simMs),m=Math.floor(simMs/MIN);if(m<+$('dateScrub').min||m>+$('dateScrub').max)bounds(true);if(force||m!==lastClockMinute){$('dateScrub').value=m;if(document.activeElement!==$('dateTime')||force)$('dateTime').value=t.toISOString().slice(0,16);$('time').value=t.getUTCHours()*60+t.getUTCMinutes();$('timeV').textContent=t.toISOString().slice(11,16)+' UTC';$('localClock').textContent=t.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})+' local';lastClockMinute=m}sim=(simMs%DAY+DAY)%DAY/3600000}
+function setTime(ms,recenter=false){if(!Number.isFinite(ms)||ms<Date.UTC(1900,0,1)||ms>Date.UTC(2101,0,1))return;simMs=ms;pause();if(recenter)bounds(true);updateTimeline(true)}
+function frame(now){let dt=Math.min(100,now-lastTime)/1000;lastTime=now;if(running){let n=simMs+dt*(+$('speed').value||1)*1000;if(n>=Date.UTC(1900,0,1)&&n<=Date.UTC(2101,0,1))simMs=n;else pause()}if(autorotate)az+=dt*.16;updateTimeline();setState();
+ let step=Math.abs(+$('speed').value)>60?60000:1000,key=Math.floor(simMs/step)+'|'+state.planets;if(key!==ephemKey||!ephem){ephem=FirmamentSky.compute(simMs,state.planets);ephemKey=key}
+ const o=observerPosition(),v=draw(B,ephem,o);if(!v){requestAnimationFrame(frame);return}const {sun,moon}=v,gg=state.observer<1?{lat:90,lon:0,region:'Marked pole'}:sourceLocation(o[0],o[1]);$('obsGeoV').textContent=gg?formatGeo(gg.lat,gg.lon)+(gg.region?' · '+gg.region:''):mapMode==='custom'?'Synthetic ocean / no geographic source':'Diagram only';$('obsHeightV').textContent=state.localElevation===null?'Not available':fnum(state.localElevation)+' m (coarse)';
+ let rk=gg?ephemKey+'|'+gg.lat.toFixed(5)+'|'+gg.lon.toFixed(5)+'|'+state.eye+'|'+state.localElevation:'none';if(rk!==referenceKey){refSun=gg?FirmamentSky.horizon('Sun',ephem.date.getTime(),gg.lat,gg.lon,(state.localElevation||0)+state.eye):null;refMoon=gg?FirmamentSky.horizon('Moon',ephem.date.getTime(),gg.lat,gg.lon,(state.localElevation||0)+state.eye):null;referenceKey=rk}let eS=elev(sun,o)/D,eM=elev(moon,o)/D,aS=observerAzimuth(sun,o),aM=observerAzimuth(moon,o),hS=refSun,hM=refMoon,fmt=v=>v===null||!Number.isFinite(v)?'—':v.toFixed(1)+'°',sp=ephem.bodies.Sun,mp=ephem.bodies.Moon;
+ $('sunSubV').textContent=formatGeo(sp.lat,sp.lon);$('moonSubV').textContent=formatGeo(mp.lat,mp.lon);$('moonPhaseV').textContent=mp.phaseName+' · '+Math.round(mp.illumination*100)+'%';$('sunAltV').textContent=fmt(eS)+' / '+fmt(hS?.alt??null);$('sunAzV').textContent=fmt(aS)+' / '+fmt(hS?.az??null);$('moonAltV').textContent=fmt(eM)+' / '+fmt(hM?.alt??null);$('moonAzV').textContent=fmt(aM)+' / '+fmt(hM?.az??null);$('elevDiff').textContent=hS?fmt(Math.abs(eS-hS.alt)):'—';
+ let footprint=CustomEarth.footprint(sun,state.lightAngle),light=CustomEarth.lightAt(o[0],o[1],footprint),phase=light>.85?'Day':light<.15?'Night':'Twilight';$('observerLightV').textContent=state.dayNight?phase+' · '+Math.round(light*100)+'%':'Disabled';$('footV').textContent=state.dayNight?fnum(footprint.radius)+' km':'Disabled';$('hudB').innerHTML='<b>'+formatUtc(simMs)+' UTC</b><br><b>Sun patch</b> '+fnum(sun[2])+' km · '+fmt(eS)+' alt<br><b>Moon patch</b> '+fnum(moon[2])+' km · '+mp.phaseName+' ('+Math.round(mp.illumination*100)+'%)<br><b>Sun reference alt</b> '+fmt(hS?.alt??null)+(state.dayNight?'<br><b>Projected observer light</b> '+phase:'');requestAnimationFrame(frame)
 }
 function updateZoom(){ $('zoomRange').value=zoom; $('zoomV').textContent=zoom.toFixed(2)+'×'; }
 function setZoom(next,anchorX=0,anchorY=0){
@@ -409,9 +357,9 @@ function setZoom(next,anchorX=0,anchorY=0){
  zoom=z;updateZoom();
 }
 function fitView(z=1){zoom=z;panX=0;panY=0;updateZoom()}
-function setPan(active){if(active)setPlace(false);panMode=active;$('pan').classList.toggle('active',active);$('stageA').classList.toggle('pan-mode',active);$('stageB').classList.toggle('pan-mode',active)}
+function setPan(active){if(active)setPlace(false);panMode=active;$('pan').classList.toggle('active',active);$('stageB').classList.toggle('pan-mode',active)}
 function setPlace(active){
- placeMode=active;$('placeObserver').classList.toggle('active',active);$('placeObserver').textContent=active?'Click Earth plane':'Place observer';$('stageA').classList.toggle('pick-mode',active);$('stageB').classList.toggle('pick-mode',active);
+ placeMode=active;$('placeObserver').classList.toggle('active',active);$('placeObserver').textContent=active?'Click Earth plane':'Place observer';$('stageB').classList.toggle('pick-mode',active);
  if(active){setPan(false);autorotate=false;$('auto').classList.remove('active')}
 }
 $('placeObserver').onclick=()=>setPlace(!placeMode);
@@ -423,11 +371,13 @@ $('fit').onclick=()=>fitView();
 $('pan').onclick=()=>setPan(!panMode);
 updateZoom();
 $('play').onclick=()=>{running=!running;$('play').textContent=running?'❚❚ Pause':'▶ Play'};
-$('reset').onclick=()=>{sim=8;$('time').value=8;$('speed').value=1;$('heigh').value=12500;$('orbitRadius').value=6000;$('sunHeight').value=3200;$('offset').value=138;$('beam').value=45;$('relief').value=100;$('lightAngle').value=40;$('dayNight').checked=true;$('obsEye').value=2;if(mapMode==='geographic'||mapMode==='custom'){$('obsPreset').value='43.18,-95.85';setObserverPreset()}else{$('obs').value=4200;$('obsAz').value=90}setPlace(false);running=true;$('play').textContent='❚❚ Pause';autorotate=false;$('auto').classList.remove('active');setPan(false);camSet(-.92,.56,1,'orbit')};
-$('orbit').onclick=()=>camSet(-.92,.56,1,'orbit');$('top').onclick=()=>camSet(-Math.PI/2,1.55,.99,'top');$('section').onclick=()=>camSet(-Math.PI/2,.055,1.04,'section');
-$('auto').onclick=()=>{autorotate=!autorotate;$('auto').classList.toggle('active',autorotate)};
-$('time').oninput=()=>{running=false;$('play').textContent='▶ Play';sim=+$('time').value%24};
-for(const canvas of [A,B]){
+$('now').onclick=()=>setTime(Date.now(),true);$('backHour').onclick=()=>setTime(simMs-3600000);$('forwardHour').onclick=()=>setTime(simMs+3600000);
+$('span').onchange=()=>{bounds(true);updateTimeline(true)};$('dateScrub').oninput=()=>setTime(+$('dateScrub').value*MIN);$('dateTime').onchange=()=>setTime(new Date($('dateTime').value+'Z').getTime(),true);$('time').oninput=()=>setTime(Math.floor(simMs/DAY)*DAY+(+$('time').value)*MIN);
+$('reset').onclick=()=>{$('heigh').value=12500;$('relief').value=350;$('lightAngle').value=40;$('alignment').value=0;$('mag').value=4.8;$('dayNight').checked=true;$('obsEye').value=2;if(mapMode==='geographic'||mapMode==='custom'){$('obsPreset').value='43.18,-95.85';setObserverPreset()}else{$('obs').value=4200;$('obsAz').value=90}setPlace(false);autorotate=false;$('auto').classList.remove('active');setPan(false);camSet(-.92,.56,1,'orbit')};
+$('orbit').onclick=()=>camSet(-.92,.56,1,'orbit');$('top').onclick=()=>camSet(-Math.PI/2,1.55,1.05,'top');$('section').onclick=()=>camSet(-Math.PI/2,.055,1.04,'section');$('auto').onclick=()=>{autorotate=!autorotate;$('auto').classList.toggle('active',autorotate)};
+$('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else $('projectionScene').requestFullscreen?.().catch(e=>console.warn('Fullscreen unavailable',e))};
+bounds(true);updateTimeline(true);
+for(const canvas of [B]){
  let prev=null;canvas.addEventListener('pointerdown',e=>{
  if(placeMode){const r=canvas.getBoundingClientRect(),p=pickGround(r.width,r.height,e.clientX-r.left,e.clientY-r.top);if(p){setObserverFromWorld(p[0],p[1]);setPlace(false)}else $('placeObserver').textContent='Click inside the disc';e.preventDefault();return}
  prev=[e.clientX,e.clientY,panMode||e.shiftKey||e.button===1];canvas.setPointerCapture(e.pointerId);autorotate=false;$('auto').classList.remove('active');e.preventDefault()});
