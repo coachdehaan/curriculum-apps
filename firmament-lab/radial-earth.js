@@ -1,5 +1,5 @@
 /* Radial ring-distance cartography. Geographic land widths use WGS84 parallel arc lengths;
-   extra circumference is allocated to ocean gaps. A hypothetical disc, not a global isometry. */
+   extra circumference is allocated to ocean gaps. A hypothetical disc, not a global isometry. Positive longitude is counterclockwise viewed from +Z. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RadialEarth=api})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const D=Math.PI/180,TAU=2*Math.PI,A=6378.137,F=1/298.257223563,E2=F*(2-F),e4=E2*E2,e6=e4*E2;
@@ -51,8 +51,8 @@ function build(data,w=W,h=H){
  function angleAt(lat,lon){const [j,k,t]=rowAt(lat),u=mod(lon+180,360)/dx,i=Math.min(w-1,Math.floor(u)),f=u-i,a=j*(w+1)+i,b=k*(w+1)+i;return -Math.PI+ORIENTATION*D+lerp(offset[j],offset[k],t)+lerp(lerp(table[a],table[a+1],f),lerp(table[b],table[b+1],f),t)}
  function lonAt(lat,angle){const [j,k,t]=rowAt(lat),a=j*(w+1),b=k*(w+1),target=mod(angle+Math.PI-ORIENTATION*D-lerp(offset[j],offset[k],t),TAU);let lo=0,hi=w;while(hi-lo>1){const m=(lo+hi)>>1;if(lerp(table[a+m],table[b+m],t)<=target)lo=m;else hi=m}const p=lerp(table[a+lo],table[b+lo],t),q=lerp(table[a+hi],table[b+hi],t),frac=(target-p)/Math.max(1e-12,q-p);return wrap(-180+(lo+clamp(frac,0,1))*dx)}
  function isLand(lat,lon){const j=clamp(Math.floor((90-lat)/dy),0,h-1),i=clamp(Math.floor(mod(lon+180,360)/dx),0,w-1);return !!mask[j*w+i]}
- function toWorld(lat,lon,modelR=RADIUS){let a=angleAt(lat,lon),r=radial(lat)*modelR/RADIUS;return [r*Math.sin(a),r*Math.cos(a)]}
- function fromWorld(x,y,modelR=RADIUS){const rr=Math.hypot(x,y);if(rr>modelR+1e-6)return null;if(rr<1e-8)return {lat:90,lon:0,land:false};const lat=latitude(rr/modelR*RADIUS),lon=lonAt(lat,Math.atan2(x,y));return {lat,lon,land:isLand(lat,lon)}}
+ function toWorld(lat,lon,modelR=RADIUS){let a=angleAt(lat,lon),r=radial(lat)*modelR/RADIUS;return [r*Math.sin(a),-r*Math.cos(a)]}
+ function fromWorld(x,y,modelR=RADIUS){const rr=Math.hypot(x,y);if(rr>modelR+1e-6)return null;if(rr<1e-8)return {lat:90,lon:0,land:false};const lat=latitude(rr/modelR*RADIUS),lon=lonAt(lat,Math.atan2(x,-y));return {lat,lon,land:isLand(lat,lon)}}
  function ringInfo(lat,modelR=RADIUS){const r=radial(lat),geo=TAU*parallelRadius(lat),scale=modelR/RADIUS,rr=rows[clamp(Math.round((90-lat)/dy-.5),0,h-1)];return {lat,r,modelR:r*scale,geographicRing:geo,planarRing:TAU*r*scale,landKm:rr.landKm,landFraction:rr.landFraction,oceanStretch:rr.seaScale,scale}}
  return {table,offset,rows,mask,w,h,polygons:land.polygons,points:land.points,landAreaKm2:area,toWorld,fromWorld,angleAt,lonAt,isLand,ringInfo};
 }
@@ -60,7 +60,7 @@ function make(data,src,n,doc){
  const map=build(data),cn=doc.createElement('canvas');cn.width=cn.height=n;const ctx=cn.getContext('2d'),img=ctx.createImageData(n,n),out=img.data,half=n/2,iceArea=data.iceRim?.areaKm2||12256391,inner=Math.sqrt(RADIUS**2-iceArea/Math.PI),sw=src.w,sh=src.h,sp=src.data;
  // Latitude (WGS84 inverse) is looked up on a fine radial table, not integrated at each image pixel.
  const res=16384,latTable=new Float64Array(res+1);for(let i=0;i<=res;i++)latTable[i]=latitude(i/res*RADIUS);
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i+.5-half)/half,y=(half-j-.5)/half,rr=Math.hypot(x,y);if(rr>1)continue;const pos=rr*res,idx=Math.min(res-1,Math.floor(pos)),lat=latTable[idx]+(latTable[idx+1]-latTable[idx])*(pos-idx),lon=map.lonAt(lat,Math.atan2(x,y)),land=rr*RADIUS<inner&&map.isLand(lat,lon),k=(j*n+i)*4;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i+.5-half)/half,y=(half-j-.5)/half,rr=Math.hypot(x,y);if(rr>1)continue;const pos=rr*res,idx=Math.min(res-1,Math.floor(pos)),lat=latTable[idx]+(latTable[idx+1]-latTable[idx])*(pos-idx),lon=map.lonAt(lat,Math.atan2(x,-y)),land=rr*RADIUS<inner&&map.isLand(lat,lon),k=(j*n+i)*4;
   const U=mod((lon+180)/360*sw-.5,sw),V=clamp((90-lat)/180*sh-.5,0,sh-1),u0=Math.floor(U),u1=(u0+1)%sw,v0=Math.floor(V),v1=Math.min(sh-1,v0+1),fx=U-u0,fy=V-v0;
   let a=(v0*sw+u0)*4,b=(v0*sw+u1)*4,c=(v1*sw+u0)*4,d=(v1*sw+u1)*4;
   const channel=q=>(sp[a+q]*(1-fx)+sp[b+q]*fx)*(1-fy)+(sp[c+q]*(1-fx)+sp[d+q]*fx)*fy;let red=channel(0),green=channel(1),blue=channel(2);
